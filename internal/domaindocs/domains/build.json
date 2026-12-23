@@ -1,0 +1,28 @@
+{
+	"overview": {
+		"en": [
+			"The build workspace of an environment: one directory on the host of its Arcane process, named by the buildsDirectory setting (/builds by default), where hand-made build contexts live for `image.build`. `build.workspace_get` lists the whole tree with each entry's absolute path, which `image.build` takes as contextDir for a folder, its relativePath, which the other actions take, and the fileTreeRevision that changes need. `build.workspace_file_get` reads a text file such as a Dockerfile, and `build.workspace_file_download` fetches the bytes of a binary file too, up to the server's download limit (ARCANE_MCP_MAX_DOWNLOAD_BYTES, 4 MiB by default), so a file larger than that needs the limit raised. `build.workspace_upload` writes one non-empty file of any size from a chunked upload made on [Uploads](/arcane-mcp/reference/tools/upload/), and `build.workspace_update` creates, edits, renames, moves and deletes files and folders in one call. Arcane creates the directory when it is missing, so a fresh install without a writable /builds needs a volume there or another buildsDirectory, set on [Settings](/arcane-mcp/reference/tools/settings/).",
+			"`build.workspace_update` asks for confirmation, because its delete and update_file changes remove or overwrite files with no way back, and its changes are applied in order without a rollback: when one fails, the earlier ones stay. A stale fileTreeRevision is refused, but the revision only covers paths and kinds, so an update_file guards against a concurrent edit with its baseline. `build.workspace_upload` replaces a file of the same name without asking. The build itself, its history and the resulting images are on [Images](/arcane-mcp/reference/tools/image/), and a project's own build sections are rebuilt from its directory on [Projects](/arcane-mcp/reference/tools/project/)."
+		],
+		"es": [
+			"El espacio de trabajo de compilación de un entorno: un directorio en el host de su proceso de Arcane, el que indica el ajuste buildsDirectory (/builds por defecto), donde viven los contextos de compilación hechos a mano para `image.build`. `build.workspace_get` lista el árbol completo con la ruta absoluta de cada entrada, que `image.build` toma como contextDir para una carpeta, su relativePath, que toman las demás acciones, y el fileTreeRevision que necesitan los cambios. `build.workspace_file_get` lee un fichero de texto como un Dockerfile, y `build.workspace_file_download` descarga también los bytes de un fichero binario, hasta el límite de descarga del servidor (ARCANE_MCP_MAX_DOWNLOAD_BYTES, 4 MiB por defecto), así que un fichero mayor necesita subir ese límite. `build.workspace_upload` escribe un fichero no vacío de cualquier tamaño a partir de una subida por trozos hecha en [Subidas](/arcane-mcp/es/reference/tools/upload/), y `build.workspace_update` crea, edita, renombra, mueve y elimina ficheros y carpetas en una sola llamada. Arcane crea el directorio cuando falta, así que una instalación nueva sin un /builds con permiso de escritura necesita un volumen ahí u otro buildsDirectory, fijado en [Ajustes](/arcane-mcp/es/reference/tools/settings/).",
+			"`build.workspace_update` pide confirmación, porque sus cambios delete y update_file eliminan o sobrescriben ficheros sin vuelta atrás, y sus cambios se aplican en orden sin deshacerse: cuando uno falla, los anteriores se quedan. Un fileTreeRevision desfasado se rechaza, pero la revisión solo cubre rutas y tipos, así que un update_file se protege de una edición simultánea con su contenido de referencia. `build.workspace_upload` sustituye un fichero del mismo nombre sin preguntar. La compilación en sí, su historial y las imágenes resultantes están en [Imágenes](/arcane-mcp/es/reference/tools/image/), y las secciones build de un proyecto se recompilan desde su directorio en [Proyectos](/arcane-mcp/es/reference/tools/project/)."
+		]
+	},
+	"questions": {
+		"en": [
+			"What is in the build workspace of the local environment?",
+			"Show me the Dockerfile in the myapp build context",
+			"Create a build context named myapp with this Dockerfile and build it as myapp:dev",
+			"Upload this archive into the myapp folder of the build workspace",
+			"Delete the old-app folder from the build workspace"
+		],
+		"es": [
+			"¿Qué hay en el espacio de trabajo de compilación del entorno local?",
+			"Enséñame el Dockerfile del contexto de compilación myapp",
+			"Crea un contexto de compilación llamado myapp con este Dockerfile y compílalo como myapp:dev",
+			"Sube este archivo comprimido a la carpeta myapp del espacio de trabajo de compilación",
+			"Elimina la carpeta old-app del espacio de trabajo de compilación"
+		]
+	}
+}

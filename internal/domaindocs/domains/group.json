@@ -1,0 +1,30 @@
+{
+	"overview": {
+		"en": [
+			"User groups (since Arcane v3.2.0) gather users so that one set of role assignments grants all of them their permissions, on top of their own. Start from `group.list`, which gives the id every other action takes, then read a group's members with `group.members_get` and what it grants with `group.role_assignments_get`, globally, in one environment or on one resource. Members join by hand (`group.create`, `group.members_set`) or through an OIDC or LDAP group claim mapped with `group.idp_mapping_create`, at their next OIDC sign-in or at the next LDAP sync.",
+			"Every change needs a global administrator, and reading the claim mappings too. `group.members_set` replaces every manual member and `group.role_assignments_set` every assignment of the group, `group.update` does the same when it passes memberUserIds or roleAssignments, and `group.delete` and `group.idp_mapping_delete` remove what they name, so these ask for confirmation. A change that would leave no global administrator is refused. The users themselves are in [Users](/arcane-mcp/reference/tools/user/), the roles and a user's own assignments in [Roles](/arcane-mcp/reference/tools/role/), and the claim mappings that grant roles directly in [OIDC](/arcane-mcp/reference/tools/oidc/)."
+		],
+		"es": [
+			"Los grupos de usuarios (desde Arcane v3.2.0) reúnen usuarios para que un solo conjunto de asignaciones de rol les dé a todos sus permisos, además de los suyos propios. Empieza por `group.list`, que da el id que piden las demás acciones, y lee los miembros de un grupo con `group.members_get` y lo que concede con `group.role_assignments_get`, de forma global, en un entorno o sobre un recurso. Los miembros entran a mano (`group.create`, `group.members_set`) o por una reclamación de grupo OIDC o LDAP asociada con `group.idp_mapping_create`, en su siguiente inicio de sesión OIDC o en la siguiente sincronización LDAP.",
+			"Todo cambio requiere un administrador global, y leer las asociaciones de reclamaciones también. `group.members_set` sustituye todos los miembros manuales y `group.role_assignments_set` todas las asignaciones del grupo, `group.update` hace lo mismo cuando pasa memberUserIds o roleAssignments, y `group.delete` y `group.idp_mapping_delete` eliminan lo que nombran, así que piden confirmación. Un cambio que dejaría sin ningún administrador global se rechaza. Los usuarios están en [Usuarios](/arcane-mcp/es/reference/tools/user/), los roles y las asignaciones propias de un usuario en [Roles](/arcane-mcp/es/reference/tools/role/), y las asociaciones de reclamaciones que conceden roles directamente en [OIDC](/arcane-mcp/es/reference/tools/oidc/)."
+		]
+	},
+	"questions": {
+		"en": [
+			"Which groups exist and how many members does each have?",
+			"Who belongs to the platform team group, and who came from the directory?",
+			"What roles does the operators group grant, and in which environments?",
+			"Add this user to the deployers group without removing anyone.",
+			"Let the platform team group view only the billing project on the production environment.",
+			"Map the OIDC group arcane-admins to the admins group."
+		],
+		"es": [
+			"¿Qué grupos hay y cuántos miembros tiene cada uno?",
+			"¿Quién pertenece al grupo del equipo de plataforma, y quién vino del directorio?",
+			"¿Qué roles concede el grupo de operadores y en qué entornos?",
+			"Añade este usuario al grupo de despliegue sin quitar a nadie.",
+			"Deja que el grupo del equipo de plataforma solo vea el proyecto de facturación en el entorno de producción.",
+			"Asocia el grupo OIDC arcane-admins al grupo de administradores."
+		]
+	}
+}

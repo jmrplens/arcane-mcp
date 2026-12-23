@@ -1,0 +1,28 @@
+{
+	"overview": {
+		"en": [
+			"Volume backups are snapshots of one Docker volume's files, kept in the environment's local backup storage, on an S3 destination, or both. Start from `volume_backup.list` with a volume name: it gives every backup's id (the backupId the other actions take), its status, trigger, destination and policyId. `volume_backup.create` starts a backup in the background, and `volume_backup.policy_update` schedules them per volume with a five-field cron and a retention count. The files of a backup can be listed, browsed one folder at a time or checked one path at a time before a restore, and a backup with a local copy can be downloaded as a .tar.gz archive or copied to S3 later with `volume_backup.upload_to_s3`. `volume_backup.discover` imports backups that have no record yet, from the local storage or from an S3 destination written by this or another Arcane instance. On a remote environment the backups run on, and are stored by, that environment's agent.",
+			"Restoring a backup (`volume_backup.restore`, the whole volume or chosen paths), replacing a volume with an uploaded archive (`volume_backup.upload`) and deleting a backup are destructive. A restore or upload stops the containers using the volume, takes a safety backup first and starts them again, and refuses a volume mounted by Arcane's own containers. Changing a volume's policies deletes the policies left out, though not their backups. Backups of every volume at once, the centralized volume policies and Arcane's own system backups are in [Backups](/arcane-mcp/reference/tools/backup/), the S3 targets in [S3 destinations](/arcane-mcp/reference/tools/s3_destination/), and the volumes themselves in [Volumes](/arcane-mcp/reference/tools/volume/)."
+		],
+		"es": [
+			"Las copias de seguridad de volúmenes son instantáneas de los archivos de un volumen de Docker, guardadas en el almacenamiento de copias local del entorno, en un destino S3 o en ambos. Se empieza por `volume_backup.list` con el nombre de un volumen: da el id de cada copia (el backupId que piden las demás acciones), su estado, su origen, su destino y su policyId. `volume_backup.create` inicia una copia en segundo plano, y `volume_backup.policy_update` las programa por volumen con un cron de cinco campos y un número de copias que conservar. Los archivos de una copia se pueden listar, explorar carpeta a carpeta o comprobar ruta a ruta antes de restaurar, y una copia guardada en local se puede descargar como archivo .tar.gz o copiar más tarde a S3 con `volume_backup.upload_to_s3`. `volume_backup.discover` importa las copias que aún no tienen registro, del almacenamiento local o de un destino S3 escrito por esta u otra instancia de Arcane. En un entorno remoto las copias las hace, y las guarda, el agente de ese entorno.",
+			"Restaurar una copia (`volume_backup.restore`, el volumen entero o las rutas elegidas), sustituir un volumen por un archivo subido (`volume_backup.upload`) y borrar una copia son acciones destructivas. Una restauración o una subida detiene los contenedores que usan el volumen, hace antes una copia de seguridad previa y los vuelve a arrancar, y rechaza un volumen montado por los propios contenedores de Arcane. Cambiar las políticas de un volumen borra las que se omiten, aunque no sus copias. Las copias de todos los volúmenes a la vez, las políticas centralizadas de volúmenes y las copias de sistema del propio Arcane están en [Copias de seguridad](/arcane-mcp/es/reference/tools/backup/), los destinos S3 en [Destinos S3](/arcane-mcp/es/reference/tools/s3_destination/) y los propios volúmenes en [Volúmenes](/arcane-mcp/es/reference/tools/volume/)."
+		]
+	},
+	"questions": {
+		"en": [
+			"Which backups of the app-data volume failed, and why?",
+			"Back up the postgres-data volume to S3 now",
+			"Back up the app-data volume every night at 3 and keep the last 7",
+			"Restore config/app.yml in app-data from yesterday's backup",
+			"Which files does the newest backup of app-data hold?"
+		],
+		"es": [
+			"¿Qué copias del volumen app-data fallaron y por qué?",
+			"Haz ahora una copia del volumen postgres-data en S3",
+			"Haz una copia del volumen app-data cada noche a las 3 y conserva las 7 últimas",
+			"Restaura config/app.yml en app-data desde la copia de ayer",
+			"¿Qué archivos contiene la copia más reciente de app-data?"
+		]
+	}
+}

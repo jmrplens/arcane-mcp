@@ -1,0 +1,147 @@
+{
+  "$schema": "https://raw.githubusercontent.com/modelcontextprotocol/mcpb/main/schemas/mcpb-manifest-v0.3.schema.json",
+  "manifest_version": "0.3",
+  "name": "arcane-mcp",
+  "display_name": "Arcane MCP Server",
+  "version": "3.0.0",
+  "description": "Manage Docker through Arcane from Claude: containers, Compose projects, images, volumes, networks and Swarm.",
+  "long_description": "Exposes every capability of Arcane, the Docker management UI, as MCP tools: each Arcane API operation is one catalog action, from containers, images and Compose projects to volumes, networks, Swarm, environments, registries, templates and settings.\n\nBy default it serves a low-token dynamic surface (two find/execute tools); a meta surface (one tool per domain) and an individual surface (one tool per action) can be chosen in the extension settings. Destructive actions ask for confirmation, and read-only and safe (preview) modes are available.\n\nThe extension talks only to the Arcane server you configure. It sends no telemetry and stores nothing.\n\nAn independent community project, not affiliated with or endorsed by the Arcane project.",
+  "author": {
+    "name": "José M. Requena Plens",
+    "email": "mail@jmrp.eu",
+    "url": "https://github.com/jmrplens"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/jmrplens/arcane-mcp"
+  },
+  "homepage": "https://docs.jmrp.io/arcane-mcp/",
+  "documentation": "https://docs.jmrp.io/arcane-mcp/",
+  "support": "https://github.com/jmrplens/arcane-mcp/issues",
+  "icon": "icon.png",
+  "server": {
+    "type": "binary",
+    "entry_point": "server/arcane-mcp",
+    "mcp_config": {
+      "command": "${__dirname}/server/arcane-mcp",
+      "args": [],
+      "env": {
+        "ARCANE_URL": "${user_config.arcane_url}",
+        "ARCANE_API_KEY": "${user_config.arcane_api_key}",
+        "ARCANE_ENVIRONMENT_ID": "${user_config.environment_id}",
+        "ARCANE_MCP_TOOL_SURFACE": "${user_config.tool_surface}",
+        "ARCANE_MCP_READ_ONLY": "${user_config.read_only}",
+        "ARCANE_MCP_SAFE_MODE": "${user_config.safe_mode}",
+        "ARCANE_SKIP_TLS_VERIFY": "${user_config.skip_tls_verify}",
+        "ARCANE_MCP_LOG_LEVEL": "${user_config.log_level}",
+        "ARCANE_MCP_ICONS": "${user_config.icons}",
+        "ARCANE_MCP_OUTPUT_SCHEMAS": "${user_config.output_schemas}"
+      },
+      "platform_overrides": {
+        "win32": {
+          "command": "${__dirname}/server/arcane-mcp.exe"
+        },
+        "linux": {
+          "command": "/bin/sh",
+          "args": [
+            "${__dirname}/server/linux/launch.sh"
+          ]
+        }
+      }
+    }
+  },
+  "tools_generated": true,
+  "prompts_generated": true,
+  "keywords": [
+    "arcane",
+    "docker",
+    "containers",
+    "compose",
+    "swarm",
+    "devops",
+    "self-hosted"
+  ],
+  "license": "MIT",
+  "privacy_policies": [
+    "https://github.com/jmrplens/arcane-mcp/blob/main/PRIVACY.md"
+  ],
+  "compatibility": {
+    "claude_desktop": ">=0.10.0",
+    "platforms": [
+      "darwin",
+      "win32",
+      "linux"
+    ]
+  },
+  "user_config": {
+    "arcane_url": {
+      "type": "string",
+      "title": "Arcane URL",
+      "description": "Address of your Arcane server, e.g. https://arcane.example.com or http://192.168.1.10:3552.",
+      "required": true
+    },
+    "arcane_api_key": {
+      "type": "string",
+      "title": "Arcane API key",
+      "description": "An Arcane API key (a personal one from your Account page in Arcane, or a scoped one from System → API Keys). Every action runs with its permissions.",
+      "sensitive": true,
+      "required": true
+    },
+    "environment_id": {
+      "type": "string",
+      "title": "Default environment ID",
+      "description": "Environment used when a request names none. 0 is Arcane's local Docker.",
+      "default": "0",
+      "required": false
+    },
+    "tool_surface": {
+      "type": "string",
+      "title": "Tool surface",
+      "description": "\"dynamic\" (two find/execute tools, lowest token use, recommended), \"meta\" (one tool per domain) or \"individual\" (one tool per action).",
+      "default": "dynamic",
+      "required": false
+    },
+    "read_only": {
+      "type": "boolean",
+      "title": "Read-only mode",
+      "description": "Expose only read-only actions: nothing can change Arcane.",
+      "default": false,
+      "required": false
+    },
+    "safe_mode": {
+      "type": "boolean",
+      "title": "Safe mode",
+      "description": "Mutating actions return a preview of the exact request instead of running.",
+      "default": false,
+      "required": false
+    },
+    "skip_tls_verify": {
+      "type": "boolean",
+      "title": "Skip TLS verification",
+      "description": "Accept a self-signed certificate on your Arcane server. Leave off unless you need it.",
+      "default": false,
+      "required": false
+    },
+    "log_level": {
+      "type": "string",
+      "title": "Log level",
+      "description": "\"debug\", \"info\", \"warn\" or \"error\", written to Claude Desktop's MCP log. Use \"debug\" when reporting an issue.",
+      "default": "info",
+      "required": false
+    },
+    "icons": {
+      "type": "boolean",
+      "title": "Icons",
+      "description": "Send the brand icon with the server, tools, prompts and resources. Turn off only if the client refuses them.",
+      "default": true,
+      "required": false
+    },
+    "output_schemas": {
+      "type": "boolean",
+      "title": "Output schemas",
+      "description": "Declare an output schema on every tool and make each result fit it. Turn off only if the client mishandles them.",
+      "default": true,
+      "required": false
+    }
+  }
+}

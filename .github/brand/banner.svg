@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 400" width="1280" height="400" role="img" aria-label="Arcane MCP Server — Arcane for your AI assistant: one action catalog, three MCP tool surfaces">
+  <rect width="1280" height="400" fill="#0d1117"/>
+  <g fill="#0d1117" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M 0 12 L 24 12 L 48 12 L 72 12 L 96 36 L 120 36 L 144 36" stroke="#2dd4bf" stroke-opacity="0.32"/>
+    <path d="M 1272 36 L 1248 36 L 1224 36 L 1200 36 L 1176 60 L 1152 60 L 1128 60 L 1104 60" stroke="#30363d" stroke-opacity="1"/>
+    <path d="M 1272 60 L 1248 60 L 1224 60 L 1200 60 L 1176 84 L 1152 84 L 1128 84 L 1104 84 L 1080 108 L 1056 108 L 1032 108 L 1008 108 L 984 108 L 960 108 L 936 108 L 912 108" stroke="#30363d" stroke-opacity="1"/>
+    <path d="M 1272 108 L 1248 108 L 1224 108 L 1200 108 L 1176 108 L 1152 108 L 1128 108 L 1104 108" stroke="#30363d" stroke-opacity="1"/>
+    <path d="M 1272 132 L 1248 132 L 1224 132 L 1200 132 L 1176 132 L 1152 132 L 1128 132" stroke="#30363d" stroke-opacity="1"/>
+    <path d="M 1272 180 L 1248 180 L 1224 180 L 1200 180 L 1176 180 L 1152 204" stroke="#30363d" stroke-opacity="1"/>
+    <path d="M 1272 204 L 1248 204 L 1224 204 L 1200 204 L 1176 204" stroke="#30363d" stroke-opacity="1"/>
+    <path d="M 1272 252 L 1248 252 L 1224 252 L 1200 252 L 1176 252 L 1152 252 L 1128 228" stroke="#30363d" stroke-opacity="1"/>
+    <path d="M 1272 276 L 1248 276 L 1224 276 L 1200 276 L 1176 276 L 1152 300 L 1128 300" stroke="#2dd4bf" stroke-opacity="0.32"/>
+    <path d="M 1272 300 L 1248 300 L 1224 300 L 1200 324 L 1176 324" stroke="#2dd4bf" stroke-opacity="0.32"/>
+    <path d="M 1272 348 L 1248 348 L 1224 348 L 1200 348 L 1176 348 L 1152 348 L 1128 324" stroke="#2dd4bf" stroke-opacity="0.32"/>
+    <circle cx="144" cy="36" r="3.5" stroke="#2dd4bf" stroke-opacity="0.32"/>
+    <circle cx="1104" cy="60" r="3.5" stroke="#30363d" stroke-opacity="1"/>
+    <circle cx="912" cy="108" r="3.5" stroke="#30363d" stroke-opacity="1"/>
+    <circle cx="1104" cy="108" r="3.5" stroke="#30363d" stroke-opacity="1"/>
+    <circle cx="1128" cy="132" r="3.5" stroke="#30363d" stroke-opacity="1"/>
+    <circle cx="1152" cy="204" r="3.5" stroke="#30363d" stroke-opacity="1"/>
+    <circle cx="1176" cy="204" r="3.5" stroke="#30363d" stroke-opacity="1"/>
+    <circle cx="1128" cy="228" r="3.5" stroke="#30363d" stroke-opacity="1"/>
+    <circle cx="1128" cy="300" r="3.5" stroke="#2dd4bf" stroke-opacity="0.32"/>
+    <circle cx="1176" cy="324" r="3.5" stroke="#2dd4bf" stroke-opacity="0.32"/>
+    <circle cx="1128" cy="324" r="3.5" stroke="#2dd4bf" stroke-opacity="0.32"/>
+  </g>
+  <rect x="0.5" y="0.5" width="1279" height="399" fill="none" stroke="#21262d"/>
+  <g transform="translate(84 56) scale(4.5)">
+    <path d="M 25.36 25.63 L 11.22 17.46 L 32 5.46 L 52.78 17.46 L 38.64 25.63 A 9.2 9.2 0 0 0 25.36 25.63 Z" fill="#99f6e4" stroke="#99f6e4" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M 29.8 40.93 L 29.8 57.27 L 9.02 45.27 L 9.02 21.27 L 23.16 29.44 A 9.2 9.2 0 0 0 29.8 40.93 Z" fill="#2dd4bf" stroke="#2dd4bf" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M 40.84 29.44 L 54.98 21.27 L 54.98 45.27 L 34.2 57.27 L 34.2 40.93 A 9.2 9.2 0 0 0 40.84 29.44 Z" fill="#0d9488" stroke="#0d9488" stroke-width="1.6" stroke-linejoin="round"/>
+    <circle cx="32" cy="32" r="5.2" fill="#fbbf24"/>
+  </g>
+  <text x="440" y="186" font-family="DejaVu Sans, Verdana, sans-serif" font-weight="bold" font-size="58" fill="#e6edf3">Arcane MCP Server</text>
+  <text x="442" y="238" font-family="DejaVu Sans, Verdana, sans-serif" font-size="25" fill="#8b949e">Every Arcane capability for your AI assistant —</text>
+  <text x="442" y="274" font-family="DejaVu Sans, Verdana, sans-serif" font-size="25" fill="#8b949e">one action catalog, three MCP tool surfaces.</text>
+  <text x="442" y="326" font-family="DejaVu Sans Mono, Menlo, Consolas, monospace" font-size="20" fill="#2dd4bf">dynamic · meta · individual</text>
+</svg>

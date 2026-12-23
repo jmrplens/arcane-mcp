@@ -1,0 +1,920 @@
+# Release pipeline for arcane-mcp.
+#
+# Dormant until the owner acts: it runs only on a pushed v* tag or a manual
+# dispatch, and a dispatch is always a rehearsal that publishes nothing.
+# How to cut, rehearse and verify a release:
+# site/src/content/docs/development/release.md.
+#
+#   preflight ─┬► gate (ci.yml) ─┬► build ─► reproduce ─► publish (un-draft, Latest)
+#              └► e2e (e2e.yml) ─┘
+#                                                                 ├─► publish-image ──────────────────┐
+#                                                                 ├─► publish-npm ────────────────────┤
+#                                                                 ├─► publish-pypi ──► upload-pypi ───┼─► verify-published ─┬─► publish-registry
+#                                                                 └─► publish-nuget ─► upload-nuget ──┘                     ├─► publish-homebrew (newest only)
+#                                                                                                                           └─► publish-winget
+#
+# preflight   the tag (or, on a dispatch, the version VERSION holds) is a plain
+#             vX.Y.Z, VERSION holds it, the changelog page has a "## vX.Y.Z"
+#             section in English and Spanish (a warning in a rehearsal), a
+#             pushed tag points at a commit on main, and whether it is the
+#             newest stable release (scripts/release-order.sh).
+# gate        the whole CI workflow on the tagged commit, called rather than
+#             copied, so a release never ships a tree CI has not passed.
+# e2e         the live suite (e2e.yml) on the tagged commit, beside the gate:
+#             the Docker-in-Docker estate of real Arcane instances, every
+#             scenario on all three surfaces through the built binary, over
+#             stdio and over Streamable HTTP (D59). Called rather than copied,
+#             as gitlab-mcp-server's release does; build waits for it, so
+#             nothing is built, signed or published from a tree the live suite
+#             has not passed. Rehearsals run it too.
+# build       GoReleaser (.goreleaser.yml): raw binaries, universal darwin
+#             binary, archives, SBOMs, THIRD_PARTY_NOTICES, checksums.txt signed
+#             keyless with cosign, into a DRAFT GitHub release; then the
+#             signature is verified and SLSA build provenance is attested for
+#             every asset in checksums.txt; the Claude Desktop extensions
+#             (scripts/build-mcpb.sh) are packed from the raw binaries,
+#             attached to the draft and attested too; the provenance
+#             bundles are attached as arcane-mcp.intoto.jsonl.
+# reproduce   every binary rebuilt from a fresh checkout and compared byte
+#             for byte with checksums.txt (cmd/reproduce_release); publish
+#             waits for it.
+# publish     the last step: the draft becomes the release, marked Latest only
+#             when preflight says it is the newest stable one. With immutable
+#             releases on, nothing can be attached after this, so every job
+#             that adds an asset must be in its `needs`.
+# publish-image  publish-image.yml: multi-arch image smoke-tested, pushed to
+#             ghcr.io and Docker Hub, signed and attested; :latest only for
+#             the newest release.
+# publish-npm publish-npm.yml: the npm launcher and its six platform
+#             packages, through npm trusted publishing.
+# publish-pypi  publish-pypi.yml: the six PyPI wheels, built and validated;
+# upload-pypi the upload, from this file through PyPI trusted publishing
+#             (which does not accept a reusable workflow's token).
+# publish-nuget  publish-nuget.yml: the seven NuGet packages of the .NET
+#             tool, built and validated;
+# upload-nuget  their provenance attestation and the push, from this file
+#             through nuget.org trusted publishing (NuGet/login does not work
+#             in a reusable workflow either).
+# verify-published  every channel read back from where users get it (the
+#             GitHub release, npm, PyPI, NuGet, the image) and held to the
+#             signed checksums.txt and the build jobs' digests, with no write
+#             permission; the registry, Homebrew and winget wait for it.
+# publish-homebrew  publish-homebrew.yml: the formula of the tap
+#             jmrplens/homebrew-tap, newest release only, pushed with a
+#             deploy key.
+# publish-winget  publish-winget.yml: the manifests rendered and validated,
+#             and the version's pull request to microsoft/winget-pkgs (komac).
+# publish-registry  publish-registry.yml: server.json stamped with the
+#             bundles' SHA-256 and the image digest, published to the MCP
+#             Registry (newest release only).
+#
+# Rehearsal (workflow_dispatch). Runs preflight, the gate, the live suite and the build of the
+# dispatched ref, as the version VERSION holds (the optional input must match
+# it), in the `release-rehearsal` environment: GoReleaser runs as a snapshot
+# with --skip=publish,sign, so there is no GitHub release, no tag, no
+# signature or attestation in a public transparency log; publish-image builds
+# and smoke-tests the image and pushes nothing; publish-registry stamps and
+# validates server.json and publishes nothing; publish-npm builds, validates
+# and packs the npm packages; publish-pypi builds and validates the wheels and
+# publish-nuget the NuGet packages, and upload-pypi and upload-nuget are
+# skipped; verify-published reads the run's own packages back from local
+# stand-ins for the registries; publish-homebrew commits the formula to a
+# local clone of the tap and pushes nothing; publish-winget validates the
+# manifests and runs komac dry.
+# The artefacts are kept as the workflow artifact `release-dist` for 7 days.
+#
+# Channel hooks. Every channel is a reusable workflow of its own,
+# .github/workflows/publish-<channel>.yml with `on: workflow_call`, called
+# from here with the inputs below (PyPI and NuGet upload from a job of this
+# file, because their trusted publishing refuses a reusable workflow's
+# token).
+#
+#   inputs:  release_tag  string   vX.Y.Z
+#            version      string   X.Y.Z
+#            newest       boolean  move "newest release" pointers (latest tags)
+#            rehearsal    boolean  build and validate, publish nothing
+#            artifact     string   workflow artifact with dist/ (release-dist)
+#
+# Two stages: assets of the release itself (the .mcpb bundles) are attached
+# by the build job, before publish, because an immutable release takes none
+# afterwards; "distribute" channels (the image, the MCP Registry, npm, PyPI,
+# NuGet, Homebrew, winget) run after publish, the way publish-image does.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Version tag to rehearse as (e.g. v3.0.0). Empty reads VERSION on the dispatched ref; a value must match it. Nothing is published."
+        required: false
+        default: ""
+        type: string
+
+# One release at a time, and never cancelled half way.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+# Each job asks for what it needs; the default is nothing.
+permissions: {}
+
+env:
+  REHEARSAL: ${{ github.event_name == 'workflow_dispatch' }}
+  # Exact versions, not ranges: these binaries run in the job that holds the
+  # signing identity, so SHA-pinning the actions alone would leave the code
+  # that actually signs unpinned. Bump deliberately (and keep GoReleaser on
+  # v2: .goreleaser.yml is a version 2 config); mk/release.mk names the
+  # same versions for local runs.
+  GORELEASER_VERSION: "v2.20.6"
+  COSIGN_VERSION: "v3.1.6"
+  SYFT_VERSION: "v1.57.2"
+  SYFT_SHA256: "ad92bd3ec1b94a3df01d4d0aec199afa9c42b72e86da436ff5f837914d32706b"
+
+jobs:
+  preflight:
+    name: Preflight
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      release_tag: ${{ steps.order.outputs.release_tag }}
+      version: ${{ steps.order.outputs.version }}
+      newest: ${{ steps.order.outputs.newest }}
+    steps:
+      # Full history and every tag: the tag list decides "newest", and main's
+      # history decides whether the tagged commit was merged.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Resolve the tag, hold it to VERSION and the changelog, decide whether it is the newest
+        id: order
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          if [ "$REHEARSAL" = "true" ]; then
+            TAG="${INPUT_TAG:-v$(tr -d '[:space:]' < VERSION)}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          git tag --list 'v*' | bash scripts/release-order.sh "$TAG" | tee -a "$GITHUB_OUTPUT"
+
+      # A release is cut from main. A rehearsal may run on any branch (that
+      # is what it is for), and says so.
+      - name: The tagged commit is on main
+        run: |
+          set -euo pipefail
+          if git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "$GITHUB_SHA is on main"
+          elif [ "$REHEARSAL" = "true" ]; then
+            echo "::notice::rehearsing ${GITHUB_REF_NAME} (${GITHUB_SHA}), which is not on main; a release tag there would be refused"
+          else
+            echo "::error::${GITHUB_REF_NAME} points at ${GITHUB_SHA}, which is not on main: tag a commit of main"
+            exit 1
+          fi
+
+  gate:
+    name: Gate (CI)
+    needs: [preflight]
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+
+  # The live suite, beside the gate rather than behind it: neither uses what
+  # the other produces, and the gate is much the shorter (the live suite
+  # takes well over an hour a leg, within e2e.yml's own limits: go test
+  # -timeout 150m, timeout-minutes 180, which a called workflow keeps). Both legs of
+  # e2e.yml (stdio and Streamable HTTP) run, in parallel on runners of their
+  # own, so the second costs runner minutes and no wall-clock time; HTTP is
+  # half of what a release ships. Each leg uploads its coverage record as an
+  # artifact of this run, which make e2e-coverage-adopt can take
+  # (E2E_ADOPT_RUN).
+  e2e:
+    name: E2E gate
+    needs: [preflight]
+    uses: ./.github/workflows/e2e.yml
+    permissions:
+      contents: read
+
+  build:
+    name: Build, sign, attest
+    needs: [preflight, gate, e2e]
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    # `release` admits only v* tags (a deployment-branch policy set on
+    # GitHub); a rehearsal runs in `release-rehearsal`, which holds nothing.
+    environment: ${{ github.event_name == 'workflow_dispatch' && 'release-rehearsal' || 'release' }}
+    permissions:
+      contents: write # GoReleaser creates the draft release
+      id-token: write # cosign keyless signing, provenance attestations
+      attestations: write # actions/attest-build-provenance
+    env:
+      RELEASE_TAG: ${{ needs.preflight.outputs.release_tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: go.mod
+          # No Actions cache: this job signs what it compiles, so its inputs
+          # come from go.sum, not from a cache another run wrote.
+          cache: false
+
+      # syft and GoReleaser read the module cache through this variable.
+      - name: Locate the module cache
+        run: echo "GOMODCACHE=$(go env GOMODCACHE)" >> "$GITHUB_ENV"
+
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: ${{ env.COSIGN_VERSION }}
+
+      # Fetched by hand, pinned by SHA-256 and checked against anchore's
+      # signed checksums, rather than through an action that runs an install
+      # script from a branch head in a job that holds the signing identity.
+      - name: Install syft
+        run: |
+          set -euo pipefail
+          TARBALL="syft_${SYFT_VERSION#v}_linux_amd64.tar.gz"
+          BASE="https://github.com/anchore/syft/releases/download/${SYFT_VERSION}"
+          cd "$RUNNER_TEMP"
+          curl -fsSL --proto '=https' --tlsv1.2 --retry 3 -o "$TARBALL" "$BASE/$TARBALL"
+          echo "${SYFT_SHA256}  ${TARBALL}" | sha256sum -c -
+          curl -fsSL --proto '=https' --tlsv1.2 --retry 3 -o checksums.txt "$BASE/syft_${SYFT_VERSION#v}_checksums.txt"
+          curl -fsSL --proto '=https' --tlsv1.2 --retry 3 -o checksums.sigstore.json "$BASE/syft_${SYFT_VERSION#v}_checksums.txt.sigstore.json"
+          cosign verify-blob \
+            --bundle checksums.sigstore.json \
+            --certificate-identity "https://github.com/anchore/syft/.github/workflows/release.yaml@refs/heads/main" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            checksums.txt
+          grep " ${TARBALL}\$" checksums.txt | sha256sum -c -
+          tar xzf "$TARBALL" syft
+          sudo install -m 0755 syft /usr/local/bin/syft
+          rm -f "$TARBALL" checksums.txt checksums.sigstore.json syft
+          syft version
+
+      # A rehearsal is a snapshot built as RELEASE_TAG's version
+      # (.goreleaser.yml snapshot.version_template): no release, no signature.
+      # --parallelism=1: the universal darwin binary stacks the two darwin
+      # builds in the order they finished, so parallel builds make its bytes
+      # vary from run to run; one at a time keeps every asset reproducible
+      # (each go build still uses every core).
+      - uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
+        with:
+          distribution: goreleaser
+          version: ${{ env.GORELEASER_VERSION }}
+          args: ${{ env.REHEARSAL == 'true' && 'release --clean --parallelism=1 --snapshot --skip=publish,sign' || 'release --clean --parallelism=1' }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # GoReleaser keeps the binaries in per-target directories; the asset
+      # names exist only in dist/artifacts.json. Stage them under those names
+      # in dist/assets with everything else a channel needs.
+      - name: Stage the release assets
+        run: |
+          set -euo pipefail
+          mkdir -p dist/assets
+          jq -r '.[] | select(.type == "Binary" and (.name | startswith("arcane-mcp-"))) | [.name, .path] | @tsv' dist/artifacts.json \
+            | while IFS=$'\t' read -r name path; do cp "$path" "dist/assets/$name"; done
+          cp dist/*.tar.gz dist/*.zip dist/*.sbom.json dist/checksums.txt THIRD_PARTY_NOTICES dist/assets/
+          if [ -f dist/checksums.txt.sigstore.json ]; then cp dist/checksums.txt.sigstore.json dist/assets/; fi
+          (cd dist/assets && sha256sum --check --strict checksums.txt)
+          test "$(find dist/assets -name 'arcane-mcp-*' ! -name '*.sbom.json' | wc -l)" -eq 7
+
+      - name: The linux/amd64 binary reports the release version
+        run: |
+          set -euo pipefail
+          chmod +x dist/assets/arcane-mcp-linux-amd64
+          OUT="$(dist/assets/arcane-mcp-linux-amd64 --version)"
+          echo "$OUT"
+          case "$OUT" in "arcane-mcp ${RELEASE_TAG#v} "*) ;; *) echo "::error::expected version ${RELEASE_TAG#v}"; exit 1;; esac
+
+      # The Claude Desktop extensions, packed from the staged raw binaries.
+      # GoReleaser does not build them, so they are not in the signed
+      # checksums.txt; their build provenance is attested below and their
+      # SHA-256 goes into server.json (publish-registry.yml).
+      - name: Build the Claude Desktop extensions (.mcpb)
+        run: bash scripts/build-mcpb.sh "${RELEASE_TAG#v}" dist/assets
+
+      # Attached to the draft before publish: an immutable release takes no
+      # asset once it is published.
+      - name: Attach the extensions to the draft
+        if: env.REHEARSAL != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "$RELEASE_TAG" dist/assets/*.mcpb --repo "$GITHUB_REPOSITORY"
+
+      - name: Verify the checksums signature
+        if: env.REHEARSAL != 'true'
+        working-directory: dist/assets
+        run: |
+          cosign verify-blob \
+            --bundle checksums.txt.sigstore.json \
+            --certificate-identity "https://github.com/${GITHUB_REPOSITORY}/.github/workflows/release.yml@refs/tags/${RELEASE_TAG}" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            checksums.txt
+
+      # SLSA build provenance for every asset named in checksums.txt and for
+      # the extensions, kept in GitHub's attestation store and, through the
+      # step after these two, attached to the release as
+      # arcane-mcp.intoto.jsonl.
+      # Verify: gh attestation verify <file> --repo jmrplens/arcane-mcp
+      #   (or offline: --bundle arcane-mcp.intoto.jsonl)
+      - name: Attest build provenance
+        id: attest-assets
+        if: env.REHEARSAL != 'true'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-checksums: dist/assets/checksums.txt
+
+      - name: Attest build provenance (extensions)
+        id: attest-extensions
+        if: env.REHEARSAL != 'true'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/assets/*.mcpb
+
+      # The two attestations above as a release asset, so the release carries
+      # its own provenance: a user verifies a download against it with
+      # `gh attestation verify --bundle`, which needs no GitHub login, and
+      # OpenSSF Scorecard counts a release as having provenance only through
+      # an asset ending in .intoto.jsonl. One line per attestation, each the
+      # Sigstore bundle exactly as the step wrote it to bundle-path.
+      #
+      # scripts/release_provenance.py holds the lines' subjects to exactly
+      # the lines of checksums.txt plus the SHA-256 of every .mcpb, and every
+      # one of those files in dist/assets to its digest. At the tag each file
+      # is then verified against the bundle under this workflow's identity at
+      # the tag, and only then is the asset attached, while the release is
+      # still a draft (an immutable release takes no asset once published).
+      #
+      # A rehearsal mints nothing, so it writes the same subjects as unsigned
+      # in-toto statements and runs the same subject and digest checks; the
+      # file travels in release-dist to verify-published, which reads it back
+      # from the local stand-in release.
+      - name: Write the provenance asset and attach it to the draft
+        env:
+          GH_TOKEN: ${{ env.REHEARSAL != 'true' && secrets.GITHUB_TOKEN || '' }}
+          ASSETS_BUNDLE: ${{ steps.attest-assets.outputs.bundle-path }}
+          EXTENSIONS_BUNDLE: ${{ steps.attest-extensions.outputs.bundle-path }}
+        run: |
+          set -euo pipefail
+          if [ "$REHEARSAL" = "true" ]; then
+            python3 scripts/release_provenance.py write dist/assets
+          else
+            python3 scripts/release_provenance.py write dist/assets --bundle "$ASSETS_BUNDLE" --bundle "$EXTENSIONS_BUNDLE"
+          fi
+          python3 scripts/release_provenance.py check dist/assets
+          if [ "$REHEARSAL" = "true" ]; then
+            echo "rehearsal: the statements are unsigned, so nothing was verified or attached"
+            exit 0
+          fi
+          gh --version
+          identity="https://github.com/${GITHUB_REPOSITORY}/.github/workflows/release.yml@refs/tags/${RELEASE_TAG}"
+          cd dist/assets
+          for file in $(awk '{print $2}' checksums.txt) *.mcpb; do
+            gh attestation verify "$file" --bundle arcane-mcp.intoto.jsonl \
+              --repo "$GITHUB_REPOSITORY" --cert-identity "$identity" < /dev/null > /dev/null
+            echo "ok  ${file}: verified against arcane-mcp.intoto.jsonl"
+          done
+          gh release upload "$RELEASE_TAG" arcane-mcp.intoto.jsonl --repo "$GITHUB_REPOSITORY" --clobber
+
+      - name: Summary
+        run: |
+          {
+            if [ "$REHEARSAL" = "true" ]; then echo "### Rehearsal of ${RELEASE_TAG} (nothing published)"; else echo "### Draft release ${RELEASE_TAG}"; fi
+            echo
+            echo '| Asset | Bytes |'
+            echo '| --- | ---: |'
+            find dist/assets -type f -printf '| %f | %s |\n' | sort
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # The build, for the channel workflows and for inspection.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-dist
+          path: dist/assets/
+          retention-days: 7
+          if-no-files-found: error
+
+  # Every binary rebuilt from a fresh checkout of the commit the build job
+  # built (the tag, or a rehearsal's ref), with the go.mod toolchain and the
+  # recipe .goreleaser.yml declares, and held byte for byte to the build's
+  # checksums.txt; the universal macOS binary is assembled from the two
+  # darwin rebuilds in the published slice order (cmd/reproduce_release,
+  # D29). Read-only, no credential, and nothing is restored from a cache, so
+  # the rebuild depends on the commit and go.sum alone. The release is not
+  # published unless it passes; a rehearsal runs it too.
+  reproduce:
+    name: Reproduce the binaries
+    needs: [preflight, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      RELEASE_TAG: ${{ needs.preflight.outputs.release_tag }}
+    steps:
+      # Full history, as the build job's checkout. GoReleaser stamps git's
+      # abbreviated commit, whose length depends on the object count; the
+      # command finds the release's length rather than assuming this clone's.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: go.mod
+          cache: false
+      # Outside the checkout: an untracked file in it would make Go stamp
+      # vcs.modified=true into every rebuilt binary.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-dist
+          path: ${{ runner.temp }}/published
+      # At a tag, the checksums.txt compared with is held to its keyless
+      # signature first, as the build job and verify-published hold it; a
+      # rehearsal signs nothing.
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        if: github.event_name == 'push'
+        with:
+          cosign-release: ${{ env.COSIGN_VERSION }}
+      - name: Verify the checksums signature
+        if: github.event_name == 'push'
+        working-directory: ${{ runner.temp }}/published
+        run: |
+          cosign verify-blob \
+            --bundle checksums.txt.sigstore.json \
+            --certificate-identity "https://github.com/${GITHUB_REPOSITORY}/.github/workflows/release.yml@refs/tags/${RELEASE_TAG}" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            checksums.txt
+      - name: Rebuild and compare
+        run: go run ./cmd/reproduce_release -src . -published "$RUNNER_TEMP/published" -tag "$RELEASE_TAG"
+
+  publish:
+    name: Publish the release
+    needs: [preflight, build, reproduce]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: release
+    permissions:
+      contents: write # un-draft the release
+    steps:
+      # GitHub marks a release it publishes Latest unless told otherwise, and
+      # installers read /releases/latest, so a backport says --latest=false.
+      - name: Publish the draft
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ needs.preflight.outputs.release_tag }}
+          NEWEST: ${{ needs.preflight.outputs.newest }}
+        run: gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --draft=false "--latest=${NEWEST}"
+
+  # Container images (publish-image.yml): after the release is published,
+  # and in a rehearsal (publish skipped) as a build and smoke test that
+  # pushes nothing. Docker Hub's secrets are passed by name; publish-image's
+  # jobs run in the `release` environment, where they are kept.
+  publish-image:
+    name: Container images
+    needs: [preflight, build, publish]
+    if: ${{ !cancelled() && needs.build.result == 'success' && contains(fromJSON('["success","skipped"]'), needs.publish.result) }}
+    uses: ./.github/workflows/publish-image.yml
+    permissions:
+      contents: read
+      packages: write # push to ghcr.io
+      id-token: write # cosign keyless, attestations
+      attestations: write
+    with:
+      release_tag: ${{ needs.preflight.outputs.release_tag }}
+      version: ${{ needs.preflight.outputs.version }}
+      newest: ${{ needs.preflight.outputs.newest == 'true' }}
+      rehearsal: ${{ github.event_name == 'workflow_dispatch' }}
+      artifact: release-dist
+    secrets:
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+
+  # npm (publish-npm.yml): the six platform packages, then the launcher,
+  # through npm trusted publishing (the trusted publisher of each package
+  # names this file, release.yml, and the `release` environment). A
+  # rehearsal builds, validates and packs.
+  publish-npm:
+    name: npm
+    needs: [preflight, build, publish]
+    if: ${{ !cancelled() && needs.build.result == 'success' && contains(fromJSON('["success","skipped"]'), needs.publish.result) }}
+    uses: ./.github/workflows/publish-npm.yml
+    permissions:
+      contents: read
+      id-token: write # npm trusted publishing and provenance
+    with:
+      release_tag: ${{ needs.preflight.outputs.release_tag }}
+      version: ${{ needs.preflight.outputs.version }}
+      newest: ${{ needs.preflight.outputs.newest == 'true' }}
+      rehearsal: ${{ github.event_name == 'workflow_dispatch' }}
+      artifact: release-dist
+
+  # PyPI, in two jobs. publish-pypi.yml builds and validates the wheels
+  # (channel contract); upload-pypi uploads them from here, because PyPI's
+  # trusted publishing does not accept a token minted inside a reusable
+  # workflow (pypa/gh-action-pypi-publish#166). The pending trusted publisher
+  # on PyPI names this file, release.yml, and the `release` environment.
+  publish-pypi:
+    name: PyPI wheels
+    needs: [preflight, build, publish]
+    if: ${{ !cancelled() && needs.build.result == 'success' && contains(fromJSON('["success","skipped"]'), needs.publish.result) }}
+    uses: ./.github/workflows/publish-pypi.yml
+    permissions:
+      contents: read
+    with:
+      release_tag: ${{ needs.preflight.outputs.release_tag }}
+      version: ${{ needs.preflight.outputs.version }}
+      newest: ${{ needs.preflight.outputs.newest == 'true' }}
+      rehearsal: ${{ github.event_name == 'workflow_dispatch' }}
+      artifact: release-dist
+
+  # The upload: the wheels publish-pypi validated, uploaded by
+  # scripts/upload-pypi.sh with the OIDC identity and no other write. The
+  # artifact is held to the digests publish-pypi recorded right after its
+  # validation (a job output, which no other job of the run can rewrite,
+  # unlike an artifact). The script installs twine and pypi-attestations from
+  # the hash-pinned lock .github/requirements/pypi-upload.txt (no image, no
+  # action resolved at run time: pypa/gh-action-pypi-publish ran a container
+  # named by a registry tag here), signs a PEP 740 attestation per
+  # wheel with this workflow's identity, mints the PyPI upload token from the
+  # job's OIDC token and uploads with --skip-existing, so a re-run completes a
+  # partial upload. Never in a rehearsal (publish-pypi runs the script's
+  # --dry-run instead). Artifacts last 7 days: a re-run after that needs
+  # publish-pypi re-run too.
+  upload-pypi:
+    name: PyPI upload
+    needs: [preflight, publish-pypi]
+    if: ${{ github.event_name == 'push' && needs.publish-pypi.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: release
+    permissions:
+      contents: read # the script and its lock, at the tag
+      id-token: write # PyPI trusted publishing and attestations
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: pypi-wheels
+          path: dist/pypi
+      - name: The six wheels publish-pypi validated
+        working-directory: dist/pypi
+        env:
+          VERSION: ${{ needs.preflight.outputs.version }}
+          WHEELS_SHA256: ${{ needs.publish-pypi.outputs.wheels_sha256 }}
+        run: |
+          set -euo pipefail
+          ls -l
+          test "$(printf '%s\n' "$WHEELS_SHA256" | grep -c "  jmrplens_arcane_mcp-${VERSION}-py3-none-.*\.whl$")" -eq 6
+          printf '%s\n' "$WHEELS_SHA256" | sha256sum --strict -c -
+          test "$(find . -type f | wc -l)" -eq 6
+      - name: Upload to PyPI (trusted publishing, PEP 740 attestations)
+        env:
+          VERSION: ${{ needs.preflight.outputs.version }}
+        run: bash scripts/upload-pypi.sh dist/pypi "$VERSION"
+
+  # NuGet, in two jobs like PyPI. publish-nuget.yml builds and validates the
+  # packages (channel contract); upload-nuget attests and pushes them from
+  # here: nuget.org's trusted publishing policy names this file, release.yml,
+  # and the `release` environment, and NuGet/login fails inside a reusable
+  # workflow (NuGet/login#6, #9 for the same repository: nuget.org matches
+  # job_workflow_ref, the called workflow; NuGetGallery#11000).
+  publish-nuget:
+    name: NuGet packages
+    needs: [preflight, build, publish]
+    if: ${{ !cancelled() && needs.build.result == 'success' && contains(fromJSON('["success","skipped"]'), needs.publish.result) }}
+    uses: ./.github/workflows/publish-nuget.yml
+    permissions:
+      contents: read
+    with:
+      release_tag: ${{ needs.preflight.outputs.release_tag }}
+      version: ${{ needs.preflight.outputs.version }}
+      newest: ${{ needs.preflight.outputs.newest == 'true' }}
+      rehearsal: ${{ github.event_name == 'workflow_dispatch' }}
+      artifact: release-dist
+
+  # The push: the validated packages, the pinned SDK and NuGet/login, with
+  # the OIDC identity. The artifact is held to the digests publish-nuget
+  # recorded right after its validation (a job output, which no other job of
+  # the run can rewrite, unlike an artifact); after the 7-day artifact
+  # retention a re-run needs publish-nuget re-run too. The attestation names
+  # the packages as packed (the binaries inside are already attested through
+  # checksums.txt); nuget.org adds its repository signature on top, which a
+  # verifier strips first.
+  # Runtime packages are pushed before the pointer that names them, and
+  # --skip-duplicate makes a re-run complete a partial push. The temporary
+  # API key lives one hour and reaches only `dotnet nuget push`. Never in a
+  # rehearsal.
+  upload-nuget:
+    name: NuGet push
+    needs: [preflight, publish-nuget]
+    if: ${{ github.event_name == 'push' && needs.publish-nuget.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: release
+    permissions:
+      id-token: write # nuget.org trusted publishing (NuGet/login) and the attestation
+      attestations: write # actions/attest-build-provenance
+    env:
+      VERSION: ${{ needs.preflight.outputs.version }}
+      # publish-nuget.yml installs the same SDK (test/release holds them equal).
+      DOTNET_SDK_VERSION: "11.0.101"
+      DOTNET_SDK_SHA512: "295c0ef8402bc44557afca3ec502aae5cff0fd3b0311e3aa617b15b04d5346bec039012c109fc27f116ab4db2b96f3af0846d72b38dfc5fd7d1aa2c0fc2d6c06"
+      DOTNET_NOLOGO: "1"
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: nuget-packages
+          path: dist/nuget
+
+      - name: The seven packages publish-nuget validated
+        working-directory: dist/nuget
+        env:
+          PACKAGES_SHA256: ${{ needs.publish-nuget.outputs.packages_sha256 }}
+        run: |
+          set -euo pipefail
+          ls -l
+          test "$(printf '%s\n' "$PACKAGES_SHA256" | grep -c "  jmrplens-arcane-mcp[a-z0-9.-]*\.${VERSION}\.nupkg$")" -eq 7
+          printf '%s\n' "$PACKAGES_SHA256" | sha256sum --strict -c -
+          test "$(find . -type f | wc -l)" -eq 7
+
+      # Verify: remove .signature.p7s from the package nuget.org serves, then
+      # gh attestation verify <file> -R jmrplens/arcane-mcp
+      #   --signer-workflow jmrplens/arcane-mcp/.github/workflows/release.yml
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/nuget/*.nupkg
+
+      - name: Install the .NET SDK
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSL --proto '=https' --tlsv1.2 --retry 3 -o dotnet-sdk.tar.gz \
+            "https://builds.dotnet.microsoft.com/dotnet/Sdk/${DOTNET_SDK_VERSION}/dotnet-sdk-${DOTNET_SDK_VERSION}-linux-x64.tar.gz"
+          echo "${DOTNET_SDK_SHA512}  dotnet-sdk.tar.gz" | sha512sum -c -
+          mkdir dotnet && tar xzf dotnet-sdk.tar.gz -C dotnet && rm dotnet-sdk.tar.gz
+          echo "DOTNET_ROOT=$RUNNER_TEMP/dotnet" >> "$GITHUB_ENV"
+          "$RUNNER_TEMP/dotnet/dotnet" --version
+
+      # The policy is owned by the nuget.org user jmrplens (a public profile
+      # name, not a secret).
+      - name: NuGet login (OIDC to a one-hour API key)
+        id: login
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
+        with:
+          user: jmrplens
+
+      # The order is build_nuget.py's (test/release holds them equal). The
+      # key is read from NUGET_API_KEY, so it never appears on a command line.
+      - name: Push (runtime packages first, then the pointer)
+        env:
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+        run: |
+          set -euo pipefail
+          for id in jmrplens-arcane-mcp.linux-x64 jmrplens-arcane-mcp.linux-arm64 jmrplens-arcane-mcp.osx-x64 jmrplens-arcane-mcp.osx-arm64 jmrplens-arcane-mcp.win-x64 jmrplens-arcane-mcp.win-arm64 jmrplens-arcane-mcp; do
+            "$DOTNET_ROOT/dotnet" nuget push "dist/nuget/${id}.${VERSION}.nupkg" \
+              --source https://api.nuget.org/v3/index.json --skip-duplicate
+          done
+
+  # Post-publish verification: every channel read back, anonymously, from
+  # where users get it, and held to the release's signed checksums.txt and
+  # to the digests the build jobs handed on (scripts/verify_published.py,
+  # site: development/release, "Verifying what was published"). It holds no
+  # write permission and no OIDC identity, and everything that announces the
+  # version to a third party (the MCP Registry, the Homebrew tap, winget)
+  # waits for it. It also absorbs the wait for nuget.org's listing, which
+  # validates every push for minutes: NuGet has a 40-minute deadline from the
+  # step's start, the job a 50-minute timeout. A rehearsal publishes
+  # nothing, so the same script reads the rehearsal's own packages from
+  # local stand-ins for the registries (scripts/fake_registries.py); the
+  # image is not checked there.
+  verify-published:
+    name: Verify what was published
+    needs: [preflight, build, publish, publish-image, publish-npm, publish-pypi, upload-pypi, publish-nuget, upload-nuget]
+    if: ${{ !cancelled() && needs.build.result == 'success' && contains(fromJSON('["success","skipped"]'), needs.publish.result) && needs.publish-image.result == 'success' && needs.publish-npm.result == 'success' && needs.publish-pypi.result == 'success' && (needs.upload-pypi.result == 'success' || (github.event_name == 'workflow_dispatch' && needs.upload-pypi.result == 'skipped')) && needs.publish-nuget.result == 'success' && (needs.upload-nuget.result == 'success' || (github.event_name == 'workflow_dispatch' && needs.upload-nuget.result == 'skipped')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    permissions:
+      contents: read # the published release's checksums.txt and assets
+    env:
+      RELEASE_TAG: ${{ needs.preflight.outputs.release_tag }}
+      VERSION: ${{ needs.preflight.outputs.version }}
+      GHCR_IMAGE: ghcr.io/jmrplens/arcane-mcp
+      DOCKERHUB_IMAGE: docker.io/jmrplens/arcane-mcp
+      NPM_SHA256: ${{ needs.publish-npm.outputs.npm_sha256 }}
+      WHEELS_SHA256: ${{ needs.publish-pypi.outputs.wheels_sha256 }}
+      PACKAGES_SHA256: ${{ needs.publish-nuget.outputs.packages_sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      # The build's .mcpb bundles (not in checksums.txt) are compared with
+      # the published ones; in a rehearsal this is the whole release.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-dist
+          path: dist/assets
+
+      - name: The handoff digests
+        run: |
+          set -euo pipefail
+          printf '%s\n' "$NPM_SHA256" > "$RUNNER_TEMP/npm.sha256"
+          printf '%s\n' "$WHEELS_SHA256" > "$RUNNER_TEMP/wheels.sha256"
+          printf '%s\n' "$PACKAGES_SHA256" > "$RUNNER_TEMP/packages.sha256"
+          test "$(grep -c '\.tgz$' "$RUNNER_TEMP/npm.sha256")" -eq 7
+          test "$(grep -c '\.whl$' "$RUNNER_TEMP/wheels.sha256")" -eq 6
+          test "$(grep -c '\.nupkg$' "$RUNNER_TEMP/packages.sha256")" -eq 7
+
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        if: github.event_name == 'push'
+        with:
+          cosign-release: ${{ env.COSIGN_VERSION }}
+
+      # The checksums.txt the release serves, held to its keyless signature:
+      # the reference everything below is compared with.
+      - name: The published checksums.txt and its signature
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p published
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --dir published \
+            --pattern checksums.txt --pattern checksums.txt.sigstore.json
+          cosign verify-blob \
+            --bundle published/checksums.txt.sigstore.json \
+            --certificate-identity "https://github.com/${GITHUB_REPOSITORY}/.github/workflows/release.yml@refs/tags/${RELEASE_TAG}" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            published/checksums.txt
+
+      # The image's binary is built apart from the release binaries, so
+      # checksums.txt says nothing about it: the index publish-image pushed
+      # under <version> must carry publish-image's signature, report this
+      # version, and be the same index on Docker Hub when it is there.
+      - name: The image (digest, signature, version, Docker Hub)
+        if: github.event_name == 'push'
+        run: |
+          set -euo pipefail
+          digest="$(docker buildx imagetools inspect "${GHCR_IMAGE}:${VERSION}" --format '{{json .Manifest}}' | jq -r .digest)"
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::no image ${GHCR_IMAGE}:${VERSION}"; exit 1; }
+          cosign verify "${GHCR_IMAGE}@${digest}" \
+            --certificate-identity "https://github.com/${GITHUB_REPOSITORY}/.github/workflows/publish-image.yml@refs/tags/${RELEASE_TAG}" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" > /dev/null
+          printed="$(docker run --rm "${GHCR_IMAGE}@${digest}" --version)"
+          case "$printed" in "arcane-mcp ${VERSION} "*) echo "ok  ${GHCR_IMAGE}@${digest}: ${printed}";; *) echo "::error::the image prints ${printed}"; exit 1;; esac
+          hub="$(docker buildx imagetools inspect "${DOCKERHUB_IMAGE}:${VERSION}" --format '{{json .Manifest}}' 2>/dev/null | jq -r .digest || true)"
+          if [ -z "$hub" ] || [ "$hub" = "null" ]; then
+            echo "::notice::${DOCKERHUB_IMAGE}:${VERSION} is not there (Docker Hub is optional)"
+          elif [ "$hub" != "$digest" ]; then
+            echo "::error::${DOCKERHUB_IMAGE}:${VERSION} is ${hub}, ghcr.io serves ${digest}"; exit 1
+          else
+            echo "ok  ${DOCKERHUB_IMAGE}:${VERSION} is the same index"
+          fi
+
+      # The provenance asset the release serves, verified offline against
+      # every file it names (gh attestation verify --bundle, this workflow's
+      # identity at the tag); verify_published.py below also holds its
+      # subjects to the signed checksums.txt and the .mcpb bundles.
+      - name: The provenance asset against the published files
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p provenance
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --dir provenance
+          cmp published/checksums.txt provenance/checksums.txt
+          python3 scripts/release_provenance.py check provenance
+          identity="https://github.com/${GITHUB_REPOSITORY}/.github/workflows/release.yml@refs/tags/${RELEASE_TAG}"
+          cd provenance
+          for file in $(awk '{print $2}' checksums.txt) *.mcpb; do
+            gh attestation verify "$file" --bundle arcane-mcp.intoto.jsonl \
+              --repo "$GITHUB_REPOSITORY" --cert-identity "$identity" < /dev/null > /dev/null
+            echo "ok  ${file}: verified against arcane-mcp.intoto.jsonl"
+          done
+
+      # Deadlines from the step's start: GitHub, npm and PyPI may be retried
+      # until 15 minutes, NuGet (which validates every push first) until 40,
+      # and nothing is requested after 45 (each request times out after 60 s
+      # at most), inside the job's 50. A digest that does not match fails at
+      # once, never retried.
+      - name: Every channel against the signed checksums
+        if: github.event_name == 'push'
+        run: |
+          python3 scripts/verify_published.py "$VERSION" published/checksums.txt \
+            --npm-sha256 "$RUNNER_TEMP/npm.sha256" --wheels-sha256 "$RUNNER_TEMP/wheels.sha256" \
+            --packages-sha256 "$RUNNER_TEMP/packages.sha256" --mcpb-dir dist/assets \
+            --retry-budget 900 --retry-delay 30 --nuget-deadline 2400 --hard-deadline 2700
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: npm-packages
+          path: rehearsal/npm
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: pypi-wheels
+          path: rehearsal/pypi
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: nuget-packages
+          path: rehearsal/nuget
+
+      # The same comparison over the rehearsal's own packages, served by
+      # local stand-ins for the registries (nuget.org's repository signature
+      # added, as it is in production). The snapshot's checksums.txt is
+      # unsigned and the image was not pushed, so neither is checked.
+      - name: Every channel against the checksums (rehearsal, local stand-ins)
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          set -euo pipefail
+          echo "::notice::rehearsal: nothing was published; the packages this run built are read back from local stand-ins for the registries, and the image and the checksums signature are not checked"
+          python3 scripts/fake_registries.py --release dist/assets --npm rehearsal/npm --pypi rehearsal/pypi \
+            --nuget rehearsal/nuget --sign-nuget > "$RUNNER_TEMP/fake.url" &
+          fake=$!
+          trap 'kill "$fake"' EXIT
+          for _ in $(seq 1 50); do [ -s "$RUNNER_TEMP/fake.url" ] && break; sleep 0.2; done
+          base="$(head -n 1 "$RUNNER_TEMP/fake.url")"
+          python3 scripts/verify_published.py "$VERSION" dist/assets/checksums.txt \
+            --release-url "$base/release" --npm-url "$base/npm" --pypi-url "$base/pypi" --nuget-url "$base/nuget" \
+            --npm-sha256 "$RUNNER_TEMP/npm.sha256" --wheels-sha256 "$RUNNER_TEMP/wheels.sha256" \
+            --packages-sha256 "$RUNNER_TEMP/packages.sha256" --mcpb-dir dist/assets --retry-budget 0
+
+  # MCP Registry (publish-registry.yml): last, because the registry fetches
+  # every package server.json lists (the image by digest, the npm launcher
+  # for its mcpName, the PyPI and NuGet versions for the mcp-name line of
+  # their READMEs), and after verify-published: the listing announces those
+  # packages to every client that reads the registry, so it names only what
+  # was read back and found to be the signed bytes (and nuget.org's listing
+  # is what verify-published waits for). In a rehearsal upload-pypi and
+  # upload-nuget are skipped, which is fine there and nowhere else.
+  # OIDC only: no secret.
+  publish-registry:
+    name: MCP Registry
+    needs: [preflight, build, publish, publish-image, publish-npm, publish-pypi, upload-pypi, publish-nuget, upload-nuget, verify-published]
+    if: ${{ !cancelled() && needs.build.result == 'success' && contains(fromJSON('["success","skipped"]'), needs.publish.result) && needs.publish-image.result == 'success' && needs.publish-npm.result == 'success' && needs.publish-pypi.result == 'success' && (needs.upload-pypi.result == 'success' || (github.event_name == 'workflow_dispatch' && needs.upload-pypi.result == 'skipped')) && needs.publish-nuget.result == 'success' && (needs.upload-nuget.result == 'success' || (github.event_name == 'workflow_dispatch' && needs.upload-nuget.result == 'skipped')) && needs.verify-published.result == 'success' }}
+    uses: ./.github/workflows/publish-registry.yml
+    permissions:
+      contents: read # the published bundles
+      packages: read # resolve the image digest on ghcr.io
+      id-token: write # mcp-publisher login github-oidc
+    with:
+      release_tag: ${{ needs.preflight.outputs.release_tag }}
+      version: ${{ needs.preflight.outputs.version }}
+      newest: ${{ needs.preflight.outputs.newest == 'true' }}
+      rehearsal: ${{ github.event_name == 'workflow_dispatch' }}
+      artifact: release-dist
+
+  # Homebrew and winget announce the version to repositories other than
+  # this one, so they wait for verify-published: a version whose published
+  # packages do not match the signed checksums is never announced to a third
+  # party (a rehearsal renders and dry-runs after the rehearsal's own
+  # verification).
+  publish-homebrew:
+    name: Homebrew tap
+    needs: [preflight, build, publish, verify-published]
+    if: ${{ !cancelled() && needs.build.result == 'success' && contains(fromJSON('["success","skipped"]'), needs.publish.result) && needs.verify-published.result == 'success' }}
+    uses: ./.github/workflows/publish-homebrew.yml
+    permissions:
+      contents: read
+    with:
+      release_tag: ${{ needs.preflight.outputs.release_tag }}
+      version: ${{ needs.preflight.outputs.version }}
+      newest: ${{ needs.preflight.outputs.newest == 'true' }}
+      rehearsal: ${{ github.event_name == 'workflow_dispatch' }}
+      artifact: release-dist
+    secrets:
+      TAP_DEPLOY_KEY_B64: ${{ secrets.TAP_DEPLOY_KEY_B64 }}
+
+  publish-winget:
+    name: winget
+    needs: [preflight, build, publish, verify-published]
+    if: ${{ !cancelled() && needs.build.result == 'success' && contains(fromJSON('["success","skipped"]'), needs.publish.result) && needs.verify-published.result == 'success' }}
+    uses: ./.github/workflows/publish-winget.yml
+    permissions:
+      contents: read
+    with:
+      release_tag: ${{ needs.preflight.outputs.release_tag }}
+      version: ${{ needs.preflight.outputs.version }}
+      newest: ${{ needs.preflight.outputs.newest == 'true' }}
+      rehearsal: ${{ github.event_name == 'workflow_dispatch' }}
+      artifact: release-dist
+    secrets:
+      WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}

@@ -1,0 +1,5 @@
+{
+  "note": "The fewest actions the canonical e2e coverage record must assert on all three surfaces (status covered), as gitlab-mcp-server's assertedFloors. make check fails on a committed record below it. It only rises: make e2e-coverage-adopt raises it to the adopted record's count, and nothing lowers it but an edit by hand, which a review refuses unless the commit says why the suite asserts less. See cmd/audit_e2e_coverage/doc.go.",
+  "covered": 536,
+  "modes": 5
+}

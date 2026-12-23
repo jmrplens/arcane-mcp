@@ -1,0 +1,28 @@
+{
+	"overview": {
+		"en": [
+			"Image update checks: whether the registry holds a newer image than the one pulled under the same tag. `image_update.check_ref` asks the registry about one reference with the saved logins, `image_update.check_by_id` does the same for every local tag of an image ID from `image.list`, and `image_update.check_images` checks a list of references (or, with action all, every image of the environment) in one run and accepts registry logins for that run only, tried ahead of saved logins for the same registry path. Each check compares digests, stores its result and logs an activity. `image_update.info_by_refs` and `image_update.summary` read the stored results without contacting a registry, and `image_update.release_notes` finds the release notes of the version an update moves to, from the image's source label or GitHub.",
+			"No action of this domain is destructive: checks only read registries and store their results, and nothing is pulled or recreated. Applying an update belongs to the [Updater](/arcane-mcp/reference/tools/updater/) (`updater.container_update` for one container, `updater.run` for the pending updates), pulling an image to [Images](/arcane-mcp/reference/tools/image/), and saved registry logins to [Registries](/arcane-mcp/reference/tools/registry/)."
+		],
+		"es": [
+			"Comprobaciones de actualizaciones de imágenes: si el registro tiene una imagen más nueva que la descargada con la misma etiqueta. `image_update.check_ref` pregunta al registro por una referencia con los inicios de sesión guardados, `image_update.check_by_id` hace lo mismo para todas las etiquetas locales de un ID de imagen de `image.list`, y `image_update.check_images` comprueba una lista de referencias (o, con action all, todas las imágenes del entorno) en una sola ejecución y acepta inicios de sesión de registro solo para esa ejecución, que se prueban antes que los guardados de la misma ruta del registro. Cada comprobación compara digests, guarda su resultado y registra una actividad. `image_update.info_by_refs` e `image_update.summary` leen los resultados guardados sin contactar con ningún registro, e `image_update.release_notes` encuentra las notas de la versión a la que lleva una actualización, a partir de la etiqueta de origen de la imagen o de GitHub.",
+			"Ninguna acción de este dominio es destructiva: las comprobaciones solo leen registros y guardan sus resultados, y no se descarga ni se recrea nada. Aplicar una actualización corresponde al [Updater](/arcane-mcp/es/reference/tools/updater/) (`updater.container_update` para un contenedor, `updater.run` para las actualizaciones pendientes), descargar una imagen a [Imágenes](/arcane-mcp/es/reference/tools/image/), y los inicios de sesión de registro guardados a [Registros](/arcane-mcp/es/reference/tools/registry/)."
+		]
+	},
+	"questions": {
+		"en": [
+			"Is there a newer nginx:1.27 image than the one I have?",
+			"Check every image on the local environment for updates",
+			"How many images have updates pending?",
+			"Check ghcr.io/acme/web:2.1 for updates with this registry token",
+			"What changed in the new version of my app image?"
+		],
+		"es": [
+			"¿Hay una imagen nginx:1.27 más nueva que la que tengo?",
+			"Comprueba si hay actualizaciones de todas las imágenes del entorno local",
+			"¿Cuántas imágenes tienen actualizaciones pendientes?",
+			"Comprueba si hay actualizaciones de ghcr.io/acme/web:2.1 con este token del registro",
+			"¿Qué cambió en la nueva versión de la imagen de mi aplicación?"
+		]
+	}
+}

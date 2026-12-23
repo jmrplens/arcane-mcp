@@ -1,0 +1,28 @@
+{
+	"overview": {
+		"en": [
+			"The background tasks Arcane records per environment, as its Activity Center shows them: image pulls, builds and update checks, container and project lifecycle actions (also the container ones a webhook triggers, while a project or GitOps webhook is one job run with the outcome of each target, plus, on a remote environment, the agent's own activity for a project up, down, restart or redeploy), volume, network and project changes, backups, transfers, scans, prunes and job runs. Start from `activity.list`, which shows queued and running tasks first, filters by status, type or resource type, and gives each task's id. `activity.get` returns one task with its message log, and is how you follow the activityId that a long-running action such as `image.pull`, `project.deploy` or `system.prune_all` returns until its status is success, failed or cancelled.",
+			"`activity.cancel` stops a queued or running task: the action that started it then fails with a cancellation, while a job run is cancelled with `job.run_lifecycle` instead, and only before it starts. `activity.clear_history` is destructive: it deletes every finished task of the environment, those of every user and of scheduled work, with their messages (on a remote environment both those the manager records for it and the agent's), while Arcane also deletes old ones by itself after activityHistoryRetentionDays. The audit log of what happened is on [Events](/arcane-mcp/reference/tools/event/), and scheduled jobs and their runs are on [Jobs](/arcane-mcp/reference/tools/job/)."
+		],
+		"es": [
+			"Las tareas en segundo plano que Arcane registra por entorno, tal como las muestra su Activity Center: descargas, construcciones y comprobaciones de actualización de imágenes, acciones del ciclo de vida de contenedores y proyectos (también las de contenedores que dispara un webhook, mientras que un webhook de proyectos o de GitOps es una sola ejecución de trabajo con el resultado de cada objetivo, más, en un entorno remoto, la actividad propia del agente cuando levanta, baja, reinicia o vuelve a desplegar un proyecto), cambios de volúmenes, redes y proyectos, copias de seguridad, transferencias, análisis, limpiezas y ejecuciones de trabajos. Empieza por `activity.list`, que muestra primero las tareas en cola y en curso, filtra por estado, tipo o tipo de recurso, y da el id de cada tarea. `activity.get` devuelve una tarea con su registro de mensajes, y es la forma de seguir el activityId que devuelve una acción larga como `image.pull`, `project.deploy` o `system.prune_all` hasta que su estado sea success, failed o cancelled.",
+			"`activity.cancel` detiene una tarea en cola o en curso: la acción que la inició falla entonces con una cancelación, mientras que una ejecución de trabajo se cancela con `job.run_lifecycle` en su lugar, y solo antes de empezar. `activity.clear_history` es destructiva: borra todas las tareas terminadas del entorno, las de todos los usuarios y las del trabajo programado, con sus mensajes (en un entorno remoto, tanto las que el gestor registra para él como las del agente), mientras que Arcane también borra las antiguas por su cuenta pasado activityHistoryRetentionDays. El registro de auditoría de lo ocurrido está en [Eventos](/arcane-mcp/es/reference/tools/event/), y los trabajos programados y sus ejecuciones en [Trabajos](/arcane-mcp/es/reference/tools/job/)."
+		]
+	},
+	"questions": {
+		"en": [
+			"What is running in the background on the local environment right now?",
+			"Which project deploys failed today, and why?",
+			"Show the progress and output of the image pull I just started",
+			"Cancel the stuck container stop",
+			"Clear the finished activity history of the staging environment"
+		],
+		"es": [
+			"¿Qué se está ejecutando en segundo plano ahora mismo en el entorno local?",
+			"¿Qué despliegues de proyectos han fallado hoy, y por qué?",
+			"Muestra el progreso y la salida de la descarga de imagen que acabo de iniciar",
+			"Cancela la parada de contenedor que se ha quedado atascada",
+			"Borra el historial de actividades terminadas del entorno de staging"
+		]
+	}
+}

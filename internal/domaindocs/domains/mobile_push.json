@@ -1,0 +1,28 @@
+{
+	"overview": {
+		"en": [
+			"Mobile push sends Arcane's notifications (image and container updates, vulnerabilities found, prune reports, auto-heal restarts, metrics alerts, containers that crash or fail and, when switched on, deployments) to phones running the Arcane mobile app, through a push relay that Arcane signs its requests to. Start from `mobile_push.status`, which says whether push is on, which relay Arcane talks to and lists the calling user's own devices with the id every device action takes. The app is paired with a token from `mobile_push.pairing_token_create` and then registered with `mobile_push.device_register`, which chooses the event types and environments it receives. `mobile_push.device_update` changes those choices and `mobile_push.device_test` sends a test push through the relay. Each user sees and changes only their own devices, and a push for an environment reaches a device only if its user may list containers there (projects, for a deployment). Since Arcane v3.4.2, while push is on and at least one device is paired, Arcane also sends Live Activity events through the relay for every activity a user starts that runs longer than 5 seconds, with the activity's title, phase and progress and the environment's name, to every device that receives that environment's pushes and whose user may list activities there, whatever the device's event choices. Devices of disabled users receive no push of any kind.",
+			"Push is switched on and off by an administrator with the apnsEnabled key of `settings.update` in [Settings](/arcane-mcp/reference/tools/settings/): while it is off, pairing, registering and test pushes are refused, and turning it off, which asks for confirmation, revokes the relay channel and removes every device of every user and the queued pushes. When `mobile_push.status` shows repairRequired, the channel dates from an earlier Arcane release and delivers nothing: switching push off, which deletes every device of every user, and on again, then pairing the phones again, repairs it. `mobile_push.device_delete` unregisters one device, so it asks for confirmation. The other notification channels (email, webhooks and chat services) are configured in [Notifications](/arcane-mcp/reference/tools/notification/)."
+		],
+		"es": [
+			"Las notificaciones push envían las notificaciones de Arcane (actualizaciones de imágenes y contenedores, vulnerabilidades encontradas, informes de limpieza, reinicios por autorreparación, alertas de métricas, contenedores que fallan y, si se activan, despliegues) a teléfonos con la aplicación móvil de Arcane, a través de un relé de push al que Arcane envía sus peticiones firmadas. Empieza por `mobile_push.status`, que dice si el push está activado, con qué relé habla Arcane y lista los dispositivos propios del usuario que llama con el id que piden todas las acciones de dispositivos. La aplicación se empareja con un token de `mobile_push.pairing_token_create` y luego se registra con `mobile_push.device_register`, que elige los tipos de evento y los entornos que recibe. `mobile_push.device_update` cambia esas elecciones y `mobile_push.device_test` envía un push de prueba a través del relé. Cada usuario ve y cambia solo sus propios dispositivos, y un push de un entorno llega a un dispositivo solo si su usuario puede listar contenedores allí (proyectos, si es un despliegue). Desde Arcane v3.4.2, mientras el push está activado y hay al menos un dispositivo emparejado, Arcane también envía a través del relé eventos de Live Activity de cada actividad que inicia un usuario y dura más de 5 segundos, con el título, la fase y el progreso de la actividad y el nombre del entorno, a todos los dispositivos que reciben los push de ese entorno y cuyo usuario puede listar actividades allí, sean cuales sean los eventos elegidos para el dispositivo. Los dispositivos de usuarios desactivados no reciben ningún push.",
+			"Un administrador activa y desactiva el push con la clave apnsEnabled de `settings.update` en [Ajustes](/arcane-mcp/es/reference/tools/settings/): mientras está desactivado, el emparejamiento, el registro y los push de prueba se rechazan, y desactivarlo, que pide confirmación, revoca el canal del relé y elimina todos los dispositivos de todos los usuarios y los push en cola. Cuando `mobile_push.status` muestra repairRequired, el canal es de una versión anterior de Arcane y no entrega nada: se repara desactivando el push, lo que borra todos los dispositivos de todos los usuarios, volviéndolo a activar y emparejando otra vez los teléfonos. `mobile_push.device_delete` da de baja un dispositivo, así que pide confirmación. Los demás canales de notificación (correo, webhooks y servicios de chat) se configuran en [Notificaciones](/arcane-mcp/es/reference/tools/notification/)."
+		]
+	},
+	"questions": {
+		"en": [
+			"Is mobile push enabled, and which of my phones are registered?",
+			"Give me a pairing token for the Arcane app on my phone.",
+			"Only send vulnerability alerts from the production environment to my iPhone.",
+			"Send a test notification to my phone.",
+			"Remove my old phone from push notifications."
+		],
+		"es": [
+			"¿Están activadas las notificaciones push y qué teléfonos míos están registrados?",
+			"Dame un token de emparejamiento para la aplicación de Arcane de mi teléfono.",
+			"Envía a mi iPhone solo las alertas de vulnerabilidades del entorno de producción.",
+			"Envía una notificación de prueba a mi teléfono.",
+			"Quita mi teléfono antiguo de las notificaciones push."
+		]
+	}
+}

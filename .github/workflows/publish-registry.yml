@@ -1,0 +1,214 @@
+# MCP Registry: stamp server.json for the release and publish it.
+#
+# A reusable workflow (D29's channel contract), called by release.yml after
+# verify-published (which follows publish-image, publish-npm, publish-pypi,
+# upload-pypi, publish-nuget and upload-nuget and reads each of them back),
+# never run on its own. The registry entry
+# io.github.jmrplens/arcane-mcp declares the three per-OS desktop extension
+# bundles (release assets, by URL and SHA-256), the image by digest on
+# ghcr.io and, when it was pushed there, Docker Hub, the npm launcher
+# @jmrp.io/arcane-mcp (whose mcpName the registry checks), and the PyPI
+# package and the NuGet tool jmrplens-arcane-mcp (whose description and README must
+# carry the mcp-name line). The registry fetches every one of them when it accepts a version,
+# so this runs last.
+#
+# Only the newest stable release is published (a backport leaves the
+# registry's latest entry alone). The committed server.json is a template
+# with all-zero placeholders; this job stamps a copy
+# (scripts/update-server-json-sha.sh), checks it against the vendored
+# registry schema and rules (test/release, `make check-server-json`), and
+# publishes it with mcp-publisher, logging in with the workflow's GitHub
+# OIDC identity (no secret: the token proves the io.github.jmrplens
+# namespace).
+#
+# Rehearsal: the bundles come from the release-dist artifact, the image
+# digest is a stand-in (nothing was pushed), and instead of publishing,
+# `mcp-publisher validate` asks the registry to validate the stamped file
+# (read-only, unauthenticated). The stamped file is kept as an artifact
+# either way.
+name: Publish to the MCP Registry
+
+on:
+  workflow_call:
+    inputs:
+      release_tag:
+        description: "vX.Y.Z"
+        required: true
+        type: string
+      version:
+        description: "X.Y.Z"
+        required: true
+        type: string
+      newest:
+        description: "Only the newest release is published to the registry"
+        required: true
+        type: boolean
+      rehearsal:
+        description: "Stamp and validate, publish nothing"
+        required: true
+        type: boolean
+      artifact:
+        description: "Workflow artifact with the release assets, .mcpb bundles included"
+        required: false
+        default: release-dist
+        type: string
+
+permissions: {}
+
+env:
+  GHCR_IMAGE: ghcr.io/jmrplens/arcane-mcp
+  DOCKERHUB_IMAGE: docker.io/jmrplens/arcane-mcp
+  # The same cosign as release.yml (test/release holds them equal).
+  COSIGN_VERSION: "v3.1.6"
+  # Pinned and verified twice (SHA-256 and the registry's own keyless
+  # signature): this binary runs in a job that holds the OIDC identity the
+  # registry trusts for the namespace.
+  MCP_PUBLISHER_VERSION: "v1.8.26"
+  MCP_PUBLISHER_SHA256: "0236fbded8db89b856ac1497158895350e29343e57d6106647ee30cd570af2e6"
+
+jobs:
+  registry:
+    name: Stamp and publish server.json
+    if: ${{ inputs.newest }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: ${{ inputs.rehearsal && 'release-rehearsal' || 'release' }}
+    permissions:
+      contents: read # checkout and the published bundles
+      packages: read # resolve the image on ghcr.io
+      id-token: write # mcp-publisher login github-oidc
+    env:
+      REHEARSAL: ${{ inputs.rehearsal }}
+      RELEASE_TAG: ${{ inputs.release_tag }}
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ inputs.artifact }}
+          path: dist/assets
+
+      # What the registry will fetch is the published asset, so it has to be
+      # the file whose hash is stamped.
+      - name: The published bundles are the built ones
+        if: ${{ !inputs.rehearsal }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --dir published \
+            --pattern arcane-mcp-darwin.mcpb --pattern arcane-mcp-windows.mcpb --pattern arcane-mcp-linux.mcpb
+          for os in darwin windows linux; do
+            cmp "published/arcane-mcp-$os.mcpb" "dist/assets/arcane-mcp-$os.mcpb"
+          done
+
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: ${{ env.COSIGN_VERSION }}
+
+      - name: Log in to ghcr.io
+        if: ${{ !inputs.rehearsal }}
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # The digest of the index publish-image pushed under <version>, checked
+      # to carry publish-image's signature before it is pinned. Docker Hub is
+      # declared only if it serves the same index.
+      - name: Image digest
+        id: image
+        run: |
+          set -euo pipefail
+          if [ "$REHEARSAL" = "true" ]; then
+            echo "digest=sha256:$(printf 'rehearsal %s' "$VERSION" | sha256sum | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+            echo "registries=ghcr.io,docker.io" >> "$GITHUB_OUTPUT"
+            echo "rehearsal: a stand-in digest; nothing was pushed"
+            exit 0
+          fi
+          digest="$(docker buildx imagetools inspect "${GHCR_IMAGE}:${VERSION}" --format '{{json .Manifest}}' | jq -r .digest)"
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::no image ${GHCR_IMAGE}:${VERSION}"; exit 1; }
+          cosign verify "${GHCR_IMAGE}@${digest}" \
+            --certificate-identity "https://github.com/${GITHUB_REPOSITORY}/.github/workflows/publish-image.yml@refs/tags/${RELEASE_TAG}" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" > /dev/null
+          registries="ghcr.io"
+          hub="$(docker buildx imagetools inspect "${DOCKERHUB_IMAGE}:${VERSION}" --format '{{json .Manifest}}' 2>/dev/null | jq -r .digest || true)"
+          if [ "$hub" = "$digest" ]; then
+            registries="ghcr.io,docker.io"
+          else
+            echo "::notice::${DOCKERHUB_IMAGE}:${VERSION} is not the same index (or not pushed); server.json declares ghcr.io only"
+          fi
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          echo "registries=$registries" >> "$GITHUB_OUTPUT"
+
+      - name: Stamp server.json
+        env:
+          DIGEST: ${{ steps.image.outputs.digest }}
+          REGISTRIES: ${{ steps.image.outputs.registries }}
+        run: bash scripts/update-server-json-sha.sh "$VERSION" dist/assets "$DIGEST" "$REGISTRIES"
+
+      - name: Check the stamped server.json (schema and registry rules)
+        run: SERVER_JSON="$PWD/server.json" go test ./test/release -count=1 -run TestServerJSON
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: server-json
+          path: server.json
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Install mcp-publisher
+        run: |
+          set -euo pipefail
+          TARBALL="mcp-publisher_linux_amd64.tar.gz"
+          URL="https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}/${TARBALL}"
+          cd "$RUNNER_TEMP"
+          curl -fsSL --proto '=https' --tlsv1.2 --retry 3 -o "$TARBALL" "$URL"
+          curl -fsSL --proto '=https' --tlsv1.2 --retry 3 -o "$TARBALL.sigstore.json" "$URL.sigstore.json"
+          echo "${MCP_PUBLISHER_SHA256}  ${TARBALL}" | sha256sum -c -
+          cosign verify-blob \
+            --bundle "$TARBALL.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/${MCP_PUBLISHER_VERSION}" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            "$TARBALL"
+          tar xzf "$TARBALL" mcp-publisher
+          echo "MCP_PUBLISHER=$RUNNER_TEMP/mcp-publisher" >> "$GITHUB_ENV"
+
+      # Read-only: the registry's own validation of the stamped file. It does
+      # not fetch the packages (a rehearsal's bundles are not published), so
+      # a failure here is a server.json the registry would refuse.
+      - name: Validate with the registry (rehearsal)
+        if: ${{ inputs.rehearsal }}
+        run: |
+          "$MCP_PUBLISHER" validate
+          git --no-pager diff -- server.json
+
+      # The registry validates every package by fetching it; retry only the
+      # errors it labels transient ("wait for validation to complete" is its
+      # NuGet validator's wording for a version nuget.org has not listed yet).
+      # A version already published is success (a re-run of this job).
+      - name: Publish
+        if: ${{ !inputs.rehearsal }}
+        run: |
+          set -uo pipefail
+          "$MCP_PUBLISHER" login github-oidc
+          status=1
+          for attempt in 1 2 3 4 5 6 7 8; do
+            "$MCP_PUBLISHER" publish 2>&1 | tee publish.log
+            status=${PIPESTATUS[0]}
+            [ "$status" -eq 0 ] && break
+            grep -q "cannot publish duplicate version" publish.log && { echo "::notice::${VERSION} is already in the registry"; status=0; break; }
+            grep -qE "take a moment to appear|retry later|retry shortly|validation timed out|wait for validation to complete" publish.log || break
+            echo "::notice::the registry asked to retry (attempt ${attempt}); waiting 60s"
+            sleep 60
+          done
+          exit "$status"

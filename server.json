@@ -1,0 +1,724 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.jmrplens/arcane-mcp",
+  "title": "Arcane MCP Server",
+  "description": "Every Arcane (Docker management) capability as MCP tools: containers, Compose, images, Swarm.",
+  "version": "3.0.0",
+  "repository": {
+    "url": "https://github.com/jmrplens/arcane-mcp",
+    "source": "github",
+    "id": "1509367657"
+  },
+  "websiteUrl": "https://docs.jmrp.io/arcane-mcp/",
+  "icons": [
+    {
+      "src": "https://docs.jmrp.io/arcane-mcp/favicon.svg",
+      "mimeType": "image/svg+xml",
+      "sizes": [
+        "any"
+      ]
+    },
+    {
+      "src": "https://docs.jmrp.io/arcane-mcp/logo-512.png",
+      "mimeType": "image/png",
+      "sizes": [
+        "512x512"
+      ]
+    }
+  ],
+  "packages": [
+    {
+      "registryType": "mcpb",
+      "identifier": "https://github.com/jmrplens/arcane-mcp/releases/download/v3.0.0/arcane-mcp-darwin.mcpb",
+      "version": "3.0.0",
+      "fileSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "ARCANE_URL",
+          "description": "Arcane server URL, reachable from where the server runs (from inside the container for the image)",
+          "isRequired": true,
+          "placeholder": "https://arcane.example.com"
+        },
+        {
+          "name": "ARCANE_API_KEY",
+          "description": "Arcane API key (a personal one from your Account page in Arcane, or a scoped one from System > API Keys). Every action runs with its permissions",
+          "isRequired": true,
+          "isSecret": true
+        },
+        {
+          "name": "ARCANE_ENVIRONMENT_ID",
+          "description": "Environment used when an action's environmentId is omitted (0 is Arcane's local Docker)",
+          "isRequired": false,
+          "default": "0"
+        },
+        {
+          "name": "ARCANE_MCP_TOOL_SURFACE",
+          "description": "Tool surface: dynamic (two find/execute tools, lowest token use), meta (one tool per domain) or individual (one tool per action)",
+          "isRequired": false,
+          "default": "dynamic",
+          "choices": [
+            "dynamic",
+            "meta",
+            "individual"
+          ]
+        },
+        {
+          "name": "ARCANE_MCP_READ_ONLY",
+          "description": "Expose only read-only actions, so nothing can change Arcane",
+          "isRequired": false,
+          "default": "false",
+          "format": "boolean"
+        },
+        {
+          "name": "ARCANE_MCP_SAFE_MODE",
+          "description": "Mutating actions return a preview of the exact request instead of running",
+          "isRequired": false,
+          "default": "false",
+          "format": "boolean"
+        },
+        {
+          "name": "ARCANE_SKIP_TLS_VERIFY",
+          "description": "Skip TLS certificate verification (self-signed Arcane certificates only)",
+          "isRequired": false,
+          "default": "false",
+          "format": "boolean"
+        },
+        {
+          "name": "ARCANE_MCP_LOG_LEVEL",
+          "description": "Log verbosity, written to standard error",
+          "isRequired": false,
+          "default": "info",
+          "choices": [
+            "debug",
+            "info",
+            "warn",
+            "error"
+          ]
+        },
+        {
+          "name": "ARCANE_MCP_ICONS",
+          "description": "Send the brand icon with the server, tools, prompts and resources. Set false for a client that refuses data: URI icons",
+          "isRequired": false,
+          "default": "true",
+          "format": "boolean"
+        },
+        {
+          "name": "ARCANE_MCP_OUTPUT_SCHEMAS",
+          "description": "Declare an output schema on every tool and make each result fit it. Set false for a client that mishandles output schemas",
+          "isRequired": false,
+          "default": "true",
+          "format": "boolean"
+        }
+      ]
+    },
+    {
+      "registryType": "mcpb",
+      "identifier": "https://github.com/jmrplens/arcane-mcp/releases/download/v3.0.0/arcane-mcp-windows.mcpb",
+      "version": "3.0.0",
+      "fileSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "ARCANE_URL",
+          "description": "Arcane server URL, reachable from where the server runs (from inside the container for the image)",
+          "isRequired": true,
+          "placeholder": "https://arcane.example.com"
+        },
+        {
+          "name": "ARCANE_API_KEY",
+          "description": "Arcane API key (a personal one from your Account page in Arcane, or a scoped one from System > API Keys). Every action runs with its permissions",
+          "isRequired": true,
+          "isSecret": true
+        },
+        {
+          "name": "ARCANE_ENVIRONMENT_ID",
+          "description": "Environment used when an action's environmentId is omitted (0 is Arcane's local Docker)",
+          "isRequired": false,
+          "default": "0"
+        },
+        {
+          "name": "ARCANE_MCP_TOOL_SURFACE",
+          "description": "Tool surface: dynamic (two find/execute tools, lowest token use), meta (one tool per domain) or individual (one tool per action)",
+          "isRequired": false,
+          "default": "dynamic",
+          "choices": [
+            "dynamic",
+            "meta",
+            "individual"
+          ]
+        },
+        {
+          "name": "ARCANE_MCP_READ_ONLY",
+          "description": "Expose only read-only actions, so nothing can change Arcane",
+          "isRequired": false,
+          "default": "false",
+          "format": "boolean"
+        },
+        {
+          "name": "ARCANE_MCP_SAFE_MODE",
+          "description": "Mutating actions return a preview of the exact request instead of running",
+          "isRequired": false,
+          "default": "false",
+          "format": "boolean"
+        },
+        {
+          "name": "ARCANE_SKIP_TLS_VERIFY",
+          "description": "Skip TLS certificate verification (self-signed Arcane certificates only)",
+          "isRequired": false,
+          "default": "false",
+          "format": "boolean"
+        },
+        {
+          "name": "ARCANE_MCP_LOG_LEVEL",
+          "description": "Log verbosity, written to standard error",
+          "isRequired": false,
+          "default": "info",
+          "choices": [
+            "debug",
+            "info",
+            "warn",
+            "error"
+          ]
+        },
+        {
+          "name": "ARCANE_MCP_ICONS",
+          "description": "Send the brand icon with the server, tools, prompts and resources. Set false for a client that refuses data: URI icons",
+          "isRequired": false,
+          "default": "true",
+          "format": "boolean"
+        },
+        {
+          "name": "ARCANE_MCP_OUTPUT_SCHEMAS",
+          "description": "Declare an output schema on every tool and make each result fit it. Set false for a client that mishandles output schemas",
+          "isRequired": false,
+          "default": "true",
+          "format": "boolean"
+        }
+      ]
+    },
+    {
+      "registryType": "mcpb",
+      "identifier": "https://github.com/jmrplens/arcane-mcp/releases/download/v3.0.0/arcane-mcp-linux.mcpb",
+      "version": "3.0.0",
+      "fileSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "ARCANE_URL",
+          "description": "Arcane server URL, reachable from where the server runs (from inside the container for the image)",
+          "isRequired": true,
+          "placeholder": "https://arcane.example.com"
+        },
+        {
+          "name": "ARCANE_API_KEY",
+          "description": "Arcane API key (a personal one from your Account page in Arcane, or a scoped one from System > API Keys). Every action runs with its permissions",
+          "isRequired": true,
+          "isSecret": true
+        },
+        {
+          "name": "ARCANE_ENVIRONMENT_ID",
+          "description": "Environment used when an action's environmentId is omitted (0 is Arcane's local Docker)",
+          "isRequired": false,
+          "default": "0"
+        },
+        {
+          "name": "ARCANE_MCP_TOOL_SURFACE",
+          "description": "Tool surface: dynamic (two find/execute tools, lowest token use), meta (one tool per domain) or individual (one tool per action)",
+          "isRequired": false,
+          "default": "dynamic",
+          "choices": [
+            "dynamic",
+            "meta",
+            "individual"
+          ]
+        },
+        {
+          "name": "ARCANE_MCP_READ_ONLY",
+          "description": "Expose only read-only actions, so nothing can change Arcane",
+          "isRequired": false,
+          "default": "false",
+          "format": "boolean"
+        },
+        {
+          "name": "ARCANE_MCP_SAFE_MODE",
+          "description": "Mutating actions return a preview of the exact request instead of running",
+          "isRequired": false,
+          "default": "false",
+          "format": "boolean"
+        },
+        {
+          "name": "ARCANE_SKIP_TLS_VERIFY",
+          "description": "Skip TLS certificate verification (self-signed Arcane certificates only)",
+          "isRequired": false,
+          "default": "false",
+          "format": "boolean"
+        },
+        {
+          "name": "ARCANE_MCP_LOG_LEVEL",
+          "description": "Log verbosity, written to standard error",
+          "isRequired": false,
+          "default": "info",
+          "choices": [
+            "debug",
+            "info",
+            "warn",
+            "error"
+          ]
+        },
+        {
+          "name": "ARCANE_MCP_ICONS",
+          "description": "Send the brand icon with the server, tools, prompts and resources. Set false for a client that refuses data: URI icons",
+          "isRequired": false,
+          "default": "true",
+          "format": "boolean"
+        },
+        {
+          "name": "ARCANE_MCP_OUTPUT_SCHEMAS",
+          "description": "Declare an output schema on every tool and make each result fit it. Set false for a client that mishandles output schemas",
+          "isRequired": false,
+          "default": "true",
+          "format": "boolean"
+        }
+      ]
+    },
+    {
+      "registryType": "oci",
+      "identifier": "ghcr.io/jmrplens/arcane-mcp:3.0.0@sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "ARCANE_URL",
+          "description": "Arcane server URL, reachable from where the server runs (from inside the container for the image)",
+          "isRequired": true,
+          "placeholder": "https://arcane.example.com"
+        },
+        {
+          "name": "ARCANE_API_KEY",
+          "description": "Arcane API key (a personal one from your Account page in Arcane, or a scoped one from System > API Keys). Every action runs with its permissions",
+          "isRequired": true,
+          "isSecret": true
+        },
+        {
+          "name": "ARCANE_ENVIRONMENT_ID",
+          "description": "Environment used when an action's environmentId is omitted (0 is Arcane's local Docker)",
+          "isRequired": false,
+          "default": "0"
+        },
+        {
+          "name": "ARCANE_MCP_TOOL_SURFACE",
+          "description": "Tool surface: dynamic (two find/execute tools, lowest token use), meta (one tool per domain) or individual (one tool per action)",
+          "isRequired": false,
+          "default": "dynamic",
+          "choices": [
+            "dynamic",
+            "meta",
+            "individual"
+          ]
+        },
+        {
+          "name": "ARCANE_MCP_READ_ONLY",
+          "description": "Expose only read-only actions, so nothing can change Arcane",
+          "isRequired": false,
+          "default": "false",
+          "format": "boolean"
+        },
+        {
+          "name": "ARCANE_MCP_SAFE_MODE",
+          "description": "Mutating actions return a preview of the exact request instead of running",
+          "isRequired": false,
+          "default": "false",
+          "format": "boolean"
+        },
+        {
+          "name": "ARCANE_SKIP_TLS_VERIFY",
+          "description": "Skip TLS certificate verification (self-signed Arcane certificates only)",
+          "isRequired": false,
+          "default": "false",
+          "format": "boolean"
+        },
+        {
+          "name": "ARCANE_MCP_LOG_LEVEL",
+          "description": "Log verbosity, written to standard error",
+          "isRequired": false,
+          "default": "info",
+          "choices": [
+            "debug",
+            "info",
+            "warn",
+            "error"
+          ]
+        },
+        {
+          "name": "ARCANE_MCP_ICONS",
+          "description": "Send the brand icon with the server, tools, prompts and resources. Set false for a client that refuses data: URI icons",
+          "isRequired": false,
+          "default": "true",
+          "format": "boolean"
+        },
+        {
+          "name": "ARCANE_MCP_OUTPUT_SCHEMAS",
+          "description": "Declare an output schema on every tool and make each result fit it. Set false for a client that mishandles output schemas",
+          "isRequired": false,
+          "default": "true",
+          "format": "boolean"
+        }
+      ]
+    },
+    {
+      "registryType": "oci",
+      "identifier": "docker.io/jmrplens/arcane-mcp:3.0.0@sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "ARCANE_URL",
+          "description": "Arcane server URL, reachable from where the server runs (from inside the container for the image)",
+          "isRequired": true,
+          "placeholder": "https://arcane.example.com"
+        },
+        {
+          "name": "ARCANE_API_KEY",
+          "description": "Arcane API key (a personal one from your Account page in Arcane, or a scoped one from System > API Keys). Every action runs with its permissions",
+          "isRequired": true,
+          "isSecret": true
+        },
+        {
+          "name": "ARCANE_ENVIRONMENT_ID",
+          "description": "Environment used when an action's environmentId is omitted (0 is Arcane's local Docker)",
+          "isRequired": false,
+          "default": "0"
+        },
+        {
+          "name": "ARCANE_MCP_TOOL_SURFACE",
+          "description": "Tool surface: dynamic (two find/execute tools, lowest token use), meta (one tool per domain) or individual (one tool per action)",
+          "isRequired": false,
+          "default": "dynamic",
+          "choices": [
+            "dynamic",
+            "meta",
+            "individual"
+          ]
+        },
+        {
+          "name": "ARCANE_MCP_READ_ONLY",
+          "description": "Expose only read-only actions, so nothing can change Arcane",
+          "isRequired": false,
+          "default": "false",
+          "format": "boolean"
+        },
+        {
+          "name": "ARCANE_MCP_SAFE_MODE",
+          "description": "Mutating actions return a preview of the exact request instead of running",
+          "isRequired": false,
+          "default": "false",
+          "format": "boolean"
+        },
+        {
+          "name": "ARCANE_SKIP_TLS_VERIFY",
+          "description": "Skip TLS certificate verification (self-signed Arcane certificates only)",
+          "isRequired": false,
+          "default": "false",
+          "format": "boolean"
+        },
+        {
+          "name": "ARCANE_MCP_LOG_LEVEL",
+          "description": "Log verbosity, written to standard error",
+          "isRequired": false,
+          "default": "info",
+          "choices": [
+            "debug",
+            "info",
+            "warn",
+            "error"
+          ]
+        },
+        {
+          "name": "ARCANE_MCP_ICONS",
+          "description": "Send the brand icon with the server, tools, prompts and resources. Set false for a client that refuses data: URI icons",
+          "isRequired": false,
+          "default": "true",
+          "format": "boolean"
+        },
+        {
+          "name": "ARCANE_MCP_OUTPUT_SCHEMAS",
+          "description": "Declare an output schema on every tool and make each result fit it. Set false for a client that mishandles output schemas",
+          "isRequired": false,
+          "default": "true",
+          "format": "boolean"
+        }
+      ]
+    },
+    {
+      "registryType": "npm",
+      "identifier": "@jmrp.io/arcane-mcp",
+      "version": "3.0.0",
+      "runtimeHint": "npx",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "ARCANE_URL",
+          "description": "Arcane server URL, reachable from where the server runs (from inside the container for the image)",
+          "isRequired": true,
+          "placeholder": "https://arcane.example.com"
+        },
+        {
+          "name": "ARCANE_API_KEY",
+          "description": "Arcane API key (a personal one from your Account page in Arcane, or a scoped one from System > API Keys). Every action runs with its permissions",
+          "isRequired": true,
+          "isSecret": true
+        },
+        {
+          "name": "ARCANE_ENVIRONMENT_ID",
+          "description": "Environment used when an action's environmentId is omitted (0 is Arcane's local Docker)",
+          "isRequired": false,
+          "default": "0"
+        },
+        {
+          "name": "ARCANE_MCP_TOOL_SURFACE",
+          "description": "Tool surface: dynamic (two find/execute tools, lowest token use), meta (one tool per domain) or individual (one tool per action)",
+          "isRequired": false,
+          "default": "dynamic",
+          "choices": [
+            "dynamic",
+            "meta",
+            "individual"
+          ]
+        },
+        {
+          "name": "ARCANE_MCP_READ_ONLY",
+          "description": "Expose only read-only actions, so nothing can change Arcane",
+          "isRequired": false,
+          "default": "false",
+          "format": "boolean"
+        },
+        {
+          "name": "ARCANE_MCP_SAFE_MODE",
+          "description": "Mutating actions return a preview of the exact request instead of running",
+          "isRequired": false,
+          "default": "false",
+          "format": "boolean"
+        },
+        {
+          "name": "ARCANE_SKIP_TLS_VERIFY",
+          "description": "Skip TLS certificate verification (self-signed Arcane certificates only)",
+          "isRequired": false,
+          "default": "false",
+          "format": "boolean"
+        },
+        {
+          "name": "ARCANE_MCP_LOG_LEVEL",
+          "description": "Log verbosity, written to standard error",
+          "isRequired": false,
+          "default": "info",
+          "choices": [
+            "debug",
+            "info",
+            "warn",
+            "error"
+          ]
+        },
+        {
+          "name": "ARCANE_MCP_ICONS",
+          "description": "Send the brand icon with the server, tools, prompts and resources. Set false for a client that refuses data: URI icons",
+          "isRequired": false,
+          "default": "true",
+          "format": "boolean"
+        },
+        {
+          "name": "ARCANE_MCP_OUTPUT_SCHEMAS",
+          "description": "Declare an output schema on every tool and make each result fit it. Set false for a client that mishandles output schemas",
+          "isRequired": false,
+          "default": "true",
+          "format": "boolean"
+        }
+      ]
+    },
+    {
+      "registryType": "pypi",
+      "identifier": "jmrplens-arcane-mcp",
+      "version": "3.0.0",
+      "runtimeHint": "uvx",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "ARCANE_URL",
+          "description": "Arcane server URL, reachable from where the server runs (from inside the container for the image)",
+          "isRequired": true,
+          "placeholder": "https://arcane.example.com"
+        },
+        {
+          "name": "ARCANE_API_KEY",
+          "description": "Arcane API key (a personal one from your Account page in Arcane, or a scoped one from System > API Keys). Every action runs with its permissions",
+          "isRequired": true,
+          "isSecret": true
+        },
+        {
+          "name": "ARCANE_ENVIRONMENT_ID",
+          "description": "Environment used when an action's environmentId is omitted (0 is Arcane's local Docker)",
+          "isRequired": false,
+          "default": "0"
+        },
+        {
+          "name": "ARCANE_MCP_TOOL_SURFACE",
+          "description": "Tool surface: dynamic (two find/execute tools, lowest token use), meta (one tool per domain) or individual (one tool per action)",
+          "isRequired": false,
+          "default": "dynamic",
+          "choices": [
+            "dynamic",
+            "meta",
+            "individual"
+          ]
+        },
+        {
+          "name": "ARCANE_MCP_READ_ONLY",
+          "description": "Expose only read-only actions, so nothing can change Arcane",
+          "isRequired": false,
+          "default": "false",
+          "format": "boolean"
+        },
+        {
+          "name": "ARCANE_MCP_SAFE_MODE",
+          "description": "Mutating actions return a preview of the exact request instead of running",
+          "isRequired": false,
+          "default": "false",
+          "format": "boolean"
+        },
+        {
+          "name": "ARCANE_SKIP_TLS_VERIFY",
+          "description": "Skip TLS certificate verification (self-signed Arcane certificates only)",
+          "isRequired": false,
+          "default": "false",
+          "format": "boolean"
+        },
+        {
+          "name": "ARCANE_MCP_LOG_LEVEL",
+          "description": "Log verbosity, written to standard error",
+          "isRequired": false,
+          "default": "info",
+          "choices": [
+            "debug",
+            "info",
+            "warn",
+            "error"
+          ]
+        },
+        {
+          "name": "ARCANE_MCP_ICONS",
+          "description": "Send the brand icon with the server, tools, prompts and resources. Set false for a client that refuses data: URI icons",
+          "isRequired": false,
+          "default": "true",
+          "format": "boolean"
+        },
+        {
+          "name": "ARCANE_MCP_OUTPUT_SCHEMAS",
+          "description": "Declare an output schema on every tool and make each result fit it. Set false for a client that mishandles output schemas",
+          "isRequired": false,
+          "default": "true",
+          "format": "boolean"
+        }
+      ]
+    },
+    {
+      "registryType": "nuget",
+      "registryBaseUrl": "https://api.nuget.org/v3/index.json",
+      "identifier": "jmrplens-arcane-mcp",
+      "version": "3.0.0",
+      "runtimeHint": "dnx",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "ARCANE_URL",
+          "description": "Arcane server URL, reachable from where the server runs (from inside the container for the image)",
+          "isRequired": true,
+          "placeholder": "https://arcane.example.com"
+        },
+        {
+          "name": "ARCANE_API_KEY",
+          "description": "Arcane API key (a personal one from your Account page in Arcane, or a scoped one from System > API Keys). Every action runs with its permissions",
+          "isRequired": true,
+          "isSecret": true
+        },
+        {
+          "name": "ARCANE_ENVIRONMENT_ID",
+          "description": "Environment used when an action's environmentId is omitted (0 is Arcane's local Docker)",
+          "isRequired": false,
+          "default": "0"
+        },
+        {
+          "name": "ARCANE_MCP_TOOL_SURFACE",
+          "description": "Tool surface: dynamic (two find/execute tools, lowest token use), meta (one tool per domain) or individual (one tool per action)",
+          "isRequired": false,
+          "default": "dynamic",
+          "choices": [
+            "dynamic",
+            "meta",
+            "individual"
+          ]
+        },
+        {
+          "name": "ARCANE_MCP_READ_ONLY",
+          "description": "Expose only read-only actions, so nothing can change Arcane",
+          "isRequired": false,
+          "default": "false",
+          "format": "boolean"
+        },
+        {
+          "name": "ARCANE_MCP_SAFE_MODE",
+          "description": "Mutating actions return a preview of the exact request instead of running",
+          "isRequired": false,
+          "default": "false",
+          "format": "boolean"
+        },
+        {
+          "name": "ARCANE_SKIP_TLS_VERIFY",
+          "description": "Skip TLS certificate verification (self-signed Arcane certificates only)",
+          "isRequired": false,
+          "default": "false",
+          "format": "boolean"
+        },
+        {
+          "name": "ARCANE_MCP_LOG_LEVEL",
+          "description": "Log verbosity, written to standard error",
+          "isRequired": false,
+          "default": "info",
+          "choices": [
+            "debug",
+            "info",
+            "warn",
+            "error"
+          ]
+        },
+        {
+          "name": "ARCANE_MCP_ICONS",
+          "description": "Send the brand icon with the server, tools, prompts and resources. Set false for a client that refuses data: URI icons",
+          "isRequired": false,
+          "default": "true",
+          "format": "boolean"
+        },
+        {
+          "name": "ARCANE_MCP_OUTPUT_SCHEMAS",
+          "description": "Declare an output schema on every tool and make each result fit it. Set false for a client that mishandles output schemas",
+          "isRequired": false,
+          "default": "true",
+          "format": "boolean"
+        }
+      ]
+    }
+  ]
+}

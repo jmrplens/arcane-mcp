@@ -1,0 +1,20 @@
+# GitGuardian (ggshield and the GitGuardian Security Checks GitHub app).
+# Docs: https://docs.gitguardian.com/ggshield-docs/reference/gitguardian-yaml
+#
+# Only paths whose secret-shaped strings are deliberate throwaways are
+# ignored. Real credentials never reach the repository: API keys and
+# passwords are passed through the environment, and the files the e2e
+# estate writes (test/e2e/.estate.json, .edge.env) are git-ignored.
+
+version: 2
+
+secret:
+  ignored_paths:
+    # The local Docker-in-Docker estate: Arcane's documented default admin
+    # login (arcane / arcane-admin) and a fixed ENCRYPTION_KEY for
+    # containers that live only for one test run.
+    - "test/e2e/docker-compose*.yml"
+    - "test/e2e/README.md"
+    - "test/e2e/harness/**"
+    # Negative-path e2e cases send fake keys ("arc_not-a-key") on purpose.
+    - "test/e2e/suite/**"

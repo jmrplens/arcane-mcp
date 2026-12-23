@@ -1,0 +1,82 @@
+# Native Go fuzzing (mk/fuzz.mk).
+#
+# On every pull request and every push to main each fuzz target runs for 30 s
+# in a job of its own; once a week (and on demand) each runs for much longer.
+# The targets come from `make fuzz-list`, so a new FuzzXxx joins the matrix by
+# itself. A failure uploads the input go test wrote to the package's
+# testdata/fuzz/<Target>/: download the artifact, reproduce with
+# `go test ./<package> -run '<Target>/<file>'`, fix, and commit the file as a
+# regression seed.
+#
+#   gh workflow run fuzz.yml -f fuzztime=1h
+
+name: Fuzz
+
+on:
+  push:
+    # main alone: the branch of a pull request runs through the event below.
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: '17 3 * * 0' # Sundays 03:17 UTC
+  workflow_dispatch:
+    inputs:
+      fuzztime:
+        description: "How long each target runs (a go test -fuzztime value)."
+        default: 20m
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  targets:
+    name: List targets
+    runs-on: ubuntu-latest
+    outputs:
+      list: ${{ steps.list.outputs.list }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - id: list
+        run: echo "list=$(make -s fuzz-list)" >> "$GITHUB_OUTPUT"
+
+  fuzz:
+    name: ${{ matrix.target }}
+    needs: targets
+    runs-on: ubuntu-latest
+    # 30 s per target on pushes and pull requests; the weekly run's budget is set below.
+    timeout-minutes: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 360 || 15 }}
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJSON(needs.targets.outputs.list) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: go.mod
+      # Values reach make through the environment, never through expression
+      # syntax inside the script.
+      - name: Fuzz
+        env:
+          TARGET: ${{ matrix.target }}
+          FUZZTIME: ${{ github.event_name == 'schedule' && '20m' || github.event_name == 'workflow_dispatch' && inputs.fuzztime || '30s' }}
+        run: make fuzz FUZZ="$TARGET" FUZZTIME="$FUZZTIME"
+      - name: Name the artifact
+        if: failure()
+        id: artifact
+        env:
+          TARGET: ${{ matrix.target }}
+        run: echo "name=fuzz-failure-$(printf '%s' "$TARGET" | tr -c 'A-Za-z0-9_-' '-')" >> "$GITHUB_OUTPUT"
+      - name: Upload the failing input
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.artifact.outputs.name }}
+          path: '**/testdata/fuzz/**'
+          if-no-files-found: ignore

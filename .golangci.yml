@@ -1,0 +1,254 @@
+# golangci-lint v2 configuration for arcane-mcp.
+# Run: make lint (golangci-lint run --build-tags e2e,stdioe2e,httpe2e ./...)
+# Docs: https://golangci-lint.run/usage/configuration/
+# Follows jmrplens/gitlab-mcp-server's configuration: the same linters,
+# thresholds and settings, with the differences noted where they appear.
+
+version: "2"
+
+run:
+  go: "1.27"
+  timeout: 10m
+  tests: true
+  # The e2e suite (test/e2e/suite) is behind the `e2e` tag; listing it here
+  # makes a bare `golangci-lint run` see the same files `make lint` does.
+  build-tags:
+    - e2e
+    - stdioe2e
+    - httpe2e
+
+issues:
+  # The defaults (3 identical issues, 50 per linter) hide most of a backlog
+  # when a linter is first tried.
+  max-same-issues: 50
+
+linters:
+  # standard = errcheck, govet, ineffassign, staticcheck, unused.
+  default: standard
+  enable:
+    # --- Bug detection ---
+    - bodyclose # Arcane responses and streams must be closed
+    - noctx # every Arcane request carries the caller's context
+    - contextcheck
+    - nilerr
+    - nilnesserr
+    - errorlint
+    - fatcontext
+    - reassign
+    - bidichk # trojan-source protection
+    - copyloopvar
+    - exptostd
+    - iotamixing
+    - loggercheck
+    - makezero
+    - mirror
+    - testableexamples
+    # --- Security ---
+    - gosec
+    # --- Code quality ---
+    - gocritic
+    - revive
+    - unconvert
+    - unparam
+    - wrapcheck
+    - predeclared
+    - recvcheck
+    - asciicheck
+    - nolintlint
+    - whitespace
+    - nakedret
+    # --- Style ---
+    - misspell
+    - usestdlibvars
+    - usetesting
+    - goprintffuncname
+    - tparallel
+    - thelper
+    - intrange
+    - modernize
+    - perfsprint
+    - durationcheck
+    - nilnil
+    - errname
+    - wastedassign
+    - nosprintfhostport
+    - errchkjson
+    - gocyclo
+    - gocognit
+    - nestif
+    - maintidx
+    - dupl
+
+  settings:
+    govet:
+      enable-all: true
+      disable:
+        - fieldalignment # struct layout is not worth the churn here
+      settings:
+        shadow:
+          strict: true
+
+    errcheck:
+      check-type-assertions: true
+      check-blank: false
+
+    staticcheck:
+      checks:
+        - all
+
+    gosec:
+      excludes:
+        # Audit mode reports G104 even on explicit `_ = f()`; unchecked
+        # errors are errcheck's job.
+        - G104
+      config:
+        global:
+          audit: "true"
+
+    revive:
+      severity: error
+      enable-default-rules: true
+      rules:
+        - name: blank-imports
+        - name: context-as-argument
+        - name: context-keys-type
+        - name: dot-imports
+        - name: error-return
+        - name: error-strings
+        - name: error-naming
+        - name: exported
+          arguments:
+            - checkPublicInterface
+        - name: increment-decrement
+        - name: indent-error-flow
+        - name: var-naming
+        - name: var-declaration
+        - name: range
+        - name: receiver-naming
+        - name: time-naming
+        - name: unexported-return
+        - name: errorf
+        - name: empty-block
+        - name: superfluous-else
+        - name: unreachable-code
+        - name: redefines-builtin-id
+        - name: struct-tag
+        - name: unused-parameter
+        - name: unnecessary-stmt
+
+    wrapcheck:
+      ignore-sigs:
+        - .Errorf(
+        - errors.New(
+        - errors.Join(
+        - .Wrap(
+      # This module's own packages already put context (operation, path,
+      # action ID) into their errors; wrapping them again at every package
+      # boundary only repeats it. Errors from the standard library and third
+      # parties are still checked.
+      ignore-package-globs:
+        - github.com/jmrplens/arcane-mcp/v3/*
+
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+      allow-unused: false
+
+    gocritic:
+      enabled-tags:
+        - diagnostic
+        - performance
+        - style
+        - opinionated
+        - experimental
+      disabled-checks:
+        - hugeParam # too strict for tool input/output structs
+        - rangeValCopy # mostly false positives with simple structs
+
+    misspell:
+      locale: US
+      extra-words:
+        # Arcane's activity status is spelled "cancelled" (types/activity:
+        # StatusCancelled), and the usage notes quote it verbatim.
+        - typo: "cancelled"
+          correction: "cancelled"
+
+    gocyclo:
+      min-complexity: 20
+
+    gocognit:
+      min-complexity: 25
+
+    nestif:
+      min-complexity: 5
+
+    maintidx:
+      under: 20
+
+    dupl:
+      threshold: 150
+
+    perfsprint:
+      integer-format: true
+      int-conversion: true
+      err-error: true
+      errorf: true
+      sprintf1: true
+      strconcat: true
+
+    usetesting:
+      context-background: false # t.Context() everywhere is churn, not safety
+      context-todo: true
+      os-chdir: true
+      os-mkdir-temp: true
+      os-setenv: true
+      os-temp-dir: true
+
+  exclusions:
+    # Unlike gitlab-mcp-server, no exclusion presets (comments,
+    # std-error-handling, common-false-positives) and no blanket exemption of
+    # _test.go files from errcheck, gocritic, revive, unparam and dupl: this
+    # tree already passed those stricter rules and keeps them.
+    #
+    # Files with Go's "Code generated ... DO NOT EDIT." header
+    # (internal/tools/*/zz_generated_*.go, written by cmd/gen_actions) are
+    # skipped; they are fixed in the generator, never by hand.
+    generated: strict
+    rules:
+      # Tests use fake credentials and fixed file modes on purpose, and
+      # return their helpers' errors unwrapped.
+      - path: _test\.go$
+        linters:
+          - gosec
+          - wrapcheck
+      # Every fmt.Sprintf whose format holds "`%s`" builds a Markdown code
+      # span (the generated documentation pages). The check asks for %#q,
+      # which is Go quoting: it writes a backquoted string only when
+      # strconv.CanBackquote accepts the value and a double-quoted, escaped
+      # one otherwise, which would change the pages. The check's other form
+      # ("\"%s\"", asking for %q) stays on. Same rule as gitlab-mcp-server.
+      - linters:
+          - gocritic
+        text: 'sprintfQuotedString: use %#q instead of "`%s`"'
+
+formatters:
+  enable:
+    - gofumpt
+    - goimports
+    - gci
+  settings:
+    gofumpt:
+      module-path: github.com/jmrplens/arcane-mcp/v3
+      extra:
+        group-params: true
+        clothe-returns: true
+        balance-calls: true
+    gci:
+      sections:
+        - standard
+        - default
+        - prefix(github.com/jmrplens/arcane-mcp/v3)
+      custom-order: true
+    goimports:
+      local-prefixes:
+        - github.com/jmrplens/arcane-mcp/v3

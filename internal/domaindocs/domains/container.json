@@ -1,0 +1,30 @@
+{
+	"overview": {
+		"en": [
+			"The containers of one Arcane environment, Compose-managed and standalone alike: list and inspect them (`container.list` is where every containerId comes from, and `container.swarm_task_hostnames` maps Swarm task containers to the hostnames their services gave them), follow their logs, resource usage (live with `container.stats`, over the last hours or days with `container.metrics`) and processes, run a command in one (`container.exec`), type into the console of its main process and read what it answers (`container.attach`), and start, stop, restart, pause, unpause or kill them. A standalone container can be created from an image or edited (recreated with changed settings, read first with `container.edit_config`), a container can be redeployed with its image pulled again (one of a Compose project registered in Arcane through its project, never Arcane's own container or a Quadlet-managed one), and a container's current filesystem can be committed as a new image. `container.set_auto_update` puts a container on or off the scheduled auto-update by name (the exclude list, or the include list when the auto-update mode is include).",
+			"Deleting, killing, editing and redeploying are destructive: editing and redeploying recreate the container, so its writable layer is lost. Containers of a Compose project are better managed through the project: see [Projects](/arcane-mcp/reference/tools/project/), where `container.generate_compose` output can also start a new project. Image updates of running containers are on [Updater](/arcane-mcp/reference/tools/updater/)."
+		],
+		"es": [
+			"Los contenedores de un entorno de Arcane, tanto los de Compose como los independientes: listarlos e inspeccionarlos (`container.list` es de donde sale cada containerId, y `container.swarm_task_hostnames` relaciona los contenedores de tareas de Swarm con los nombres de host que les dieron sus servicios), seguir sus registros, su consumo de recursos (en directo con `container.stats`, en las últimas horas o días con `container.metrics`) y sus procesos, ejecutar un comando en uno (`container.exec`), escribir en la consola de su proceso principal y leer lo que responde (`container.attach`), e iniciarlos, pararlos, reiniciarlos, pausarlos, reanudarlos o matarlos. Un contenedor independiente se puede crear a partir de una imagen o editar (se recrea con la configuración cambiada, que se lee antes con `container.edit_config`), un contenedor se puede volver a desplegar descargando de nuevo su imagen (uno de un proyecto de Compose registrado en Arcane, a través de su proyecto, nunca el propio contenedor de Arcane ni uno gestionado por Quadlet), y el sistema de archivos actual de un contenedor se puede guardar como una imagen nueva. `container.set_auto_update` incluye o excluye un contenedor de la actualización automática programada por su nombre (la lista de exclusión, o la de inclusión cuando el modo de actualización automática es include).",
+			"Borrar, matar, editar y volver a desplegar son acciones destructivas: editar y volver a desplegar recrean el contenedor, así que se pierde su capa de escritura. Los contenedores de un proyecto de Compose se gestionan mejor a través del proyecto: consulta [Proyectos](/arcane-mcp/es/reference/tools/project/), donde la salida de `container.generate_compose` también puede crear un proyecto nuevo. Las actualizaciones de imagen de los contenedores en marcha están en [Updater](/arcane-mcp/es/reference/tools/updater/)."
+		]
+	},
+	"questions": {
+		"en": [
+			"Which containers are stopped on the local environment?",
+			"Show the last 200 log lines of the nginx container",
+			"How much CPU and memory are my containers using?",
+			"Type list in the Minecraft server's console and show me what it answers",
+			"Restart the api container and check that it is healthy",
+			"Keep the database container out of automatic updates"
+		],
+		"es": [
+			"¿Qué contenedores están parados en el entorno local?",
+			"Muestra las últimas 200 líneas de registro del contenedor nginx",
+			"¿Cuánta CPU y memoria están usando mis contenedores?",
+			"Escribe list en la consola del servidor de Minecraft y enséñame lo que responde",
+			"Reinicia el contenedor api y comprueba que está sano",
+			"Deja el contenedor de la base de datos fuera de las actualizaciones automáticas"
+		]
+	}
+}

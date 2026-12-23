@@ -1,0 +1,28 @@
+{
+	"overview": {
+		"en": [
+			"Public reads of the Arcane manager itself: Arcane answers them without credentials and none takes an environment, so they tell an unreachable manager from an authentication problem. `server.health` says whether the manager's process runs (status UP), `server.ready` pings its database and its local Docker daemon and fails with the failing check when one does not answer, `server.version` compares the running version, or a version given in current, with the latest GitHub release, and `server.app_version` returns the full build details (revision, Go version, build time, features, the running image's tag and digest) with update fields that also cover digest-tracking builds.",
+			"Nothing here changes state, so no action asks for confirmation. The version checks look up GitHub and registries from the manager, and only when update checks are enabled: with them disabled newestVersion is missing and updateAvailable is false, and the same goes for `server.version` and a release build's `server.app_version` when GitHub is out of reach, which means unknown, not up to date. The version and health of a remote environment's agent are on [Environments](/arcane-mcp/reference/tools/environment/) (`environment.version`, `environment.test`), the Docker daemon of any environment on [System](/arcane-mcp/reference/tools/system/) (`system.health`), and upgrading the manager is `system.upgrade` after `system.upgrade_check`."
+		],
+		"es": [
+			"Lecturas públicas del propio manager de Arcane: Arcane las responde sin credenciales y ninguna toma un entorno, así que distinguen un manager inalcanzable de un problema de autenticación. `server.health` dice si el proceso del manager está en marcha (estado UP), `server.ready` hace ping a su base de datos y a su daemon de Docker local y falla con la comprobación que no responde, `server.version` compara la versión en ejecución, o una versión dada en current, con la última release de GitHub, y `server.app_version` devuelve todos los datos de la compilación (revisión, versión de Go, fecha de compilación, funciones, la etiqueta y el digest de la imagen en ejecución) con campos de actualización que también cubren las compilaciones que siguen un digest.",
+			"Nada aquí cambia el estado, así que ninguna acción pide confirmación. Las comprobaciones de versión consultan GitHub y los registros desde el manager, y solo cuando las comprobaciones de actualizaciones están activadas: con ellas desactivadas falta newestVersion y updateAvailable es false, y lo mismo pasa con `server.version` y con `server.app_version` de una compilación de release cuando GitHub no es accesible, lo que significa desconocido, no al día. La versión y la salud del agente de un entorno remoto están en [Entornos](/arcane-mcp/es/reference/tools/environment/) (`environment.version`, `environment.test`), el daemon de Docker de cualquier entorno en [Sistema](/arcane-mcp/es/reference/tools/system/) (`system.health`), y actualizar el manager es `system.upgrade` después de `system.upgrade_check`."
+		]
+	},
+	"questions": {
+		"en": [
+			"Is the Arcane server up?",
+			"Can Arcane reach its database and its Docker daemon?",
+			"Which version of Arcane is running, and is a newer release out?",
+			"Would an Arcane server still on v3.0.0 have an update available?",
+			"Which Go version and revision was the Arcane manager built from?"
+		],
+		"es": [
+			"¿Está en marcha el servidor de Arcane?",
+			"¿Llega Arcane a su base de datos y a su daemon de Docker?",
+			"¿Qué versión de Arcane está en ejecución, y hay una release más nueva?",
+			"¿Tendría una actualización disponible un servidor de Arcane que siga en v3.0.0?",
+			"¿Con qué versión de Go y qué revisión se compiló el manager de Arcane?"
+		]
+	}
+}

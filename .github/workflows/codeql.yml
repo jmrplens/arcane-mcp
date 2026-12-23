@@ -1,0 +1,73 @@
+# CodeQL code scanning (advanced setup).
+#
+# Advanced rather than default setup so the Go job builds with the toolchain
+# go.mod requires (default setup pins the runner's Go). Languages: go,
+# javascript-typescript (site/ and cmd/gen_brand/rasterize.mjs) and actions
+# (these workflows).
+#
+# The job runs only when the repository variable CODEQL_ENABLED is "true", and
+# is skipped otherwise: where code scanning is not available (a private copy
+# without GitHub Code Security) the upload would fail on every run. Leave
+# CodeQL's default setup off: GitHub refuses these results while it is on.
+
+name: CodeQL
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "26 14 * * 2"
+
+concurrency:
+  group: codeql-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    name: CodeQL (${{ matrix.language }})
+    if: vars.CODEQL_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      security-events: write
+      packages: read
+      actions: read
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - language: actions
+            build-mode: none
+          - language: go
+            build-mode: manual
+          - language: javascript-typescript
+            build-mode: none
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        if: matrix.language == 'go'
+        with:
+          go-version-file: go.mod
+          # security-events: write: no Actions cache another run wrote (D44).
+          cache: false
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build-mode }}
+      # Manual build keeps the extractor on the setup-go toolchain instead of
+      # autobuild's environment probing.
+      - name: Build Go
+        if: matrix.language == 'go'
+        run: go build ./...
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          category: "/language:${{ matrix.language }}"

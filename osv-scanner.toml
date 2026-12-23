@@ -1,0 +1,23 @@
+# The advisories scripts/osv-scan.sh (make check-dependency-vulns, the
+# dependency-vulns job of ci.yml and the weekly vulns.yml) may set aside, for
+# every lockfile git tracks: go.mod, site/pnpm-lock.yaml and
+# .github/requirements/pypi-upload.txt today (D53).
+#
+# One [[IgnoredVulns]] table per advisory, with exactly three keys:
+#
+#   id          the advisory (GHSA-, GO-, PYSEC-, CVE- ...)
+#   ignoreUntil the review date, at most six months ahead: OSV-Scanner stops
+#               honoring the entry on that date and the scan fails again
+#   reason      why it is not exploitable here, or why the fix cannot be
+#               taken yet (and when it will be), in words a reviewer can
+#               check
+#
+# A malicious-package advisory (MAL-) is never set aside: the second scan
+# honors no allow list. test/release holds every entry to this shape.
+#
+# Example:
+#
+# [[IgnoredVulns]]
+# id = "GHSA-xxxx-xxxx-xxxx"
+# ignoreUntil = 2027-04-30
+# reason = "vulnerable_code_not_present: ..."

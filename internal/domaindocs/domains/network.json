@@ -1,0 +1,28 @@
+{
+	"overview": {
+		"en": [
+			"The Docker networks of one Arcane environment: list them with `network.list` (where every networkId comes from, filtered by use, label or text), inspect one with `network.get` (its subnets, options and the running containers on it with their addresses), count used and unused ones with `network.counts`, and draw the whole graph of networks and running containers with `network.topology`. `network.create` makes a bridge, overlay, macvlan or ipvlan network with fixed subnets if wanted, and `network.container_attachment` attaches a container to a network or detaches it without recreating the container.",
+			"Deleting a network, pruning the unused ones and detaching a container are destructive: `network.delete` and `network.prune` also remove networks only stopped containers use, which then fail to start, and a detach drops the container's address and aliases on that network. Networks of a Compose stack come and go with its project, see [Projects](/arcane-mcp/reference/tools/project/). The containers themselves are on [Containers](/arcane-mcp/reference/tools/container/), and Swarm-wide overlay networks are created here on a Swarm manager's environment."
+		],
+		"es": [
+			"Las redes de Docker de un entorno de Arcane: listarlas con `network.list` (de donde sale cada networkId, filtradas por uso, etiqueta o texto), inspeccionar una con `network.get` (sus subredes, sus opciones y los contenedores en marcha conectados a ella con sus direcciones), contar las usadas y las no usadas con `network.counts`, y dibujar el grafo completo de redes y contenedores en marcha con `network.topology`. `network.create` crea una red bridge, overlay, macvlan o ipvlan, con subredes fijas si se quiere, y `network.container_attachment` conecta un contenedor a una red o lo desconecta sin recrear el contenedor.",
+			"Borrar una red, purgar las que no se usan y desconectar un contenedor son acciones destructivas: `network.delete` y `network.prune` también eliminan las redes que solo usan contenedores parados, que después no arrancan, y una desconexión pierde la dirección y los alias del contenedor en esa red. Las redes de un stack de Compose aparecen y desaparecen con su proyecto, consulta [Proyectos](/arcane-mcp/es/reference/tools/project/). Los contenedores en sí están en [Contenedores](/arcane-mcp/es/reference/tools/container/), y las redes overlay de todo el Swarm se crean aquí en el entorno de un manager de Swarm."
+		]
+	},
+	"questions": {
+		"en": [
+			"Which networks are not used by any container?",
+			"Show the subnet and the connected containers of the frontend network",
+			"Create a bridge network called backend with the subnet 172.28.0.0/16",
+			"Connect the api container to the backend network with the alias api",
+			"Which containers share a network with the database container?"
+		],
+		"es": [
+			"¿Qué redes no usa ningún contenedor?",
+			"Muestra la subred y los contenedores conectados de la red frontend",
+			"Crea una red bridge llamada backend con la subred 172.28.0.0/16",
+			"Conecta el contenedor api a la red backend con el alias api",
+			"¿Qué contenedores comparten una red con el contenedor de la base de datos?"
+		]
+	}
+}

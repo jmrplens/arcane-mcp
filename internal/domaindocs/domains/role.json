@@ -1,0 +1,30 @@
+{
+	"overview": {
+		"en": [
+			"Roles are named sets of permission strings, kept once per Arcane manager: the six built-in ones (Admin, Editor, No-Shell Editor, Deployer, Monitor, Viewer), which cannot be changed, and custom roles a global administrator creates. Start from `role.list`, which gives the id every other action takes, and read the permission strings Arcane accepts with `role.permissions`. `role.create` and `role.update` add every permission a listed one requires before saving. A role grants nothing until it is assigned: `role.user_assignments_set` gives a user roles globally, in one environment or on one resource such as a project, and `role.user_assignments_get` reads what the user holds directly.",
+			"`role.delete` removes a custom role with every user and group assignment and OIDC role mapping that uses it, so it asks for confirmation. `role.user_assignments_set` replaces all of a user's manual assignments and `role.update` replaces the whole permission list when it passes one, so they ask too, and Arcane refuses any change that would leave no global administrator. Group grants are on [Groups](/arcane-mcp/reference/tools/group/), OIDC and LDAP claim mappings on [OIDC](/arcane-mcp/reference/tools/oidc/), and the user accounts themselves on [Users](/arcane-mcp/reference/tools/user/)."
+		],
+		"es": [
+			"Los roles son conjuntos con nombre de cadenas de permiso, guardados una vez por manager de Arcane: los seis integrados (Admin, Editor, No-Shell Editor, Deployer, Monitor, Viewer), que no se pueden cambiar, y los roles personalizados que crea un administrador global. Empieza por `role.list`, que da el id que toman todas las demás acciones, y lee las cadenas de permiso que Arcane acepta con `role.permissions`. `role.create` y `role.update` añaden cada permiso que uno de la lista requiere antes de guardar. Un rol no concede nada hasta que se asigna: `role.user_assignments_set` da roles a un usuario de forma global, en un entorno o sobre un recurso como un proyecto, y `role.user_assignments_get` lee lo que el usuario tiene directamente.",
+			"`role.delete` quita un rol personalizado con cada asignación de usuario y de grupo y cada asociación de rol OIDC que lo usa, así que pide confirmación. `role.user_assignments_set` sustituye todas las asignaciones manuales de un usuario y `role.update` sustituye la lista entera de permisos cuando pasa una, así que también piden confirmación, y Arcane rechaza cualquier cambio que deje sin ningún administrador global. Las concesiones a grupos están en [Grupos](/arcane-mcp/es/reference/tools/group/), las asociaciones de reclamaciones OIDC y LDAP en [OIDC](/arcane-mcp/es/reference/tools/oidc/), y las cuentas de usuario en sí en [Usuarios](/arcane-mcp/es/reference/tools/user/)."
+		]
+	},
+	"questions": {
+		"en": [
+			"Which roles exist, and how many users hold each one?",
+			"What permissions does the Deployer role grant?",
+			"Create a role that can deploy and restart projects and read container logs",
+			"Give this user the Viewer role only in the staging environment",
+			"Which roles does this user hold, and where?",
+			"Delete the old release-manager role"
+		],
+		"es": [
+			"¿Qué roles hay y cuántos usuarios tiene cada uno?",
+			"¿Qué permisos concede el rol Deployer?",
+			"Crea un rol que pueda desplegar y reiniciar proyectos y leer los logs de los contenedores",
+			"Da a este usuario el rol Viewer solo en el entorno de staging",
+			"¿Qué roles tiene este usuario y dónde?",
+			"Borra el rol antiguo release-manager"
+		]
+	}
+}

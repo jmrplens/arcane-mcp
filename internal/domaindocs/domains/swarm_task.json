@@ -1,0 +1,26 @@
+{
+	"overview": {
+		"en": [
+			"The tasks of a Docker Swarm: each task is one replica of a service scheduled on a node, and Docker keeps a few past tasks per replica slot besides the current ones. `swarm_task.list` gives every task of every service on every node, with its name (`<service>.<slot>` as `docker service ps` shows it, or `<service>.<nodeId>` for a global service, since Arcane v3.4.2), service and node (ID and name), desired and current state, Docker's error (empty for a task that has not failed), container ID, image and timestamps, searched by task name, service name, node hostname, task ID or state and sorted by service, node, state, creation or update time. It is where to look for replicas that failed, were rejected or keep restarting. The environment must be a Swarm manager: an engine outside a swarm answers 409 and a worker node 403.",
+			"The domain only reads, so nothing in it is destructive. The tasks of one service, node or stack are listed by `swarm_service.tasks`, `swarm_node.tasks` and `swarm_stack.tasks`, a failing service's output is read with `swarm_service.logs`, and scaling, updating or rolling back the service a task belongs to is done on [Swarm services](/arcane-mcp/reference/tools/swarm_service/). The nodes the tasks run on are on [Swarm nodes](/arcane-mcp/reference/tools/swarm_node/)."
+		],
+		"es": [
+			"Las tareas de un Docker Swarm: cada tarea es una réplica de un servicio programada en un nodo, y Docker guarda unas pocas tareas pasadas por cada hueco de réplica además de las actuales. `swarm_task.list` da todas las tareas de todos los servicios en todos los nodos, con su nombre (`<servicio>.<hueco>` como lo muestra `docker service ps`, o `<servicio>.<nodeId>` para un servicio global, desde Arcane v3.4.2), su servicio y su nodo (ID y nombre), el estado deseado y el actual, el error de Docker (vacío para una tarea que no ha fallado), el ID del contenedor, la imagen y las fechas, con búsqueda por nombre de tarea, nombre de servicio, nombre de host del nodo, ID de tarea o estado y orden por servicio, nodo, estado, fecha de creación o de actualización. Es donde buscar las réplicas que fallaron, fueron rechazadas o no paran de reiniciarse. El entorno debe ser un manager de Swarm: un motor fuera de un swarm responde 409 y un nodo worker 403.",
+			"El dominio solo lee, así que nada en él es destructivo. Las tareas de un servicio, un nodo o un stack las listan `swarm_service.tasks`, `swarm_node.tasks` y `swarm_stack.tasks`, la salida de un servicio que falla se lee con `swarm_service.logs`, y escalar, actualizar o revertir el servicio al que pertenece una tarea se hace en [Servicios de Swarm](/arcane-mcp/es/reference/tools/swarm_service/). Los nodos en los que corren las tareas están en [Nodos de Swarm](/arcane-mcp/es/reference/tools/swarm_node/)."
+		]
+	},
+	"questions": {
+		"en": [
+			"Which swarm tasks failed or were rejected, and why?",
+			"Which tasks have changed most recently in the swarm?",
+			"Where are the replicas of the shop_web service running?",
+			"Which tasks are still pending or starting on the Swarm environment?"
+		],
+		"es": [
+			"¿Qué tareas del swarm fallaron o fueron rechazadas, y por qué?",
+			"¿Qué tareas han cambiado más recientemente en el swarm?",
+			"¿Dónde se están ejecutando las réplicas del servicio shop_web?",
+			"¿Qué tareas siguen pendientes o arrancando en el entorno Swarm?"
+		]
+	}
+}

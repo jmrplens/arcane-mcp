@@ -1,0 +1,95 @@
+name: Bug report
+description: Report a bug or unexpected behaviour in arcane-mcp
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! For **security vulnerabilities** use
+        [private reporting](https://github.com/jmrplens/arcane-mcp/security/advisories/new) instead.
+        Never paste API keys, passwords or tokens.
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: What went wrong?
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The prompt or tool call (action ID and arguments) that triggers it.
+      value: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: arcane-mcp version
+      description: Output of `arcane-mcp --version`, or the commit if built from source.
+    validations:
+      required: true
+
+  - type: input
+    id: arcane-version
+    attributes:
+      label: Arcane version
+      placeholder: "e.g., v3.4.2"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Tool surface
+      options:
+        - dynamic (default)
+        - meta
+        - individual
+    validations:
+      required: true
+
+  - type: dropdown
+    id: transport
+    attributes:
+      label: Transport
+      options:
+        - stdio
+        - Streamable HTTP
+    validations:
+      required: true
+
+  - type: input
+    id: client
+    attributes:
+      label: MCP client
+      placeholder: "e.g., Claude Code, Claude Desktop, VS Code"
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: stderr output, ideally with `ARCANE_MCP_LOG_LEVEL=debug`. Redact credentials.
+      render: shell

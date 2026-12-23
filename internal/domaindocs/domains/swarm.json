@@ -1,0 +1,30 @@
+{
+	"overview": {
+		"en": [
+			"The Docker Swarm cluster itself, seen from the environment whose engine is a node of it. `swarm.status` asks an environment's engine whether it is in swarm mode (with the cluster ID and its own node ID on a manager), and `swarm.info` returns a manager's cluster ID and spec. `swarm.init` makes an engine the first manager of a new swarm, and nodes join it in two ways: `swarm.join_candidates` and `swarm.join_environments` on the manager's environment join other Arcane environments without handling tokens and bind each to its node, or `swarm.join_tokens` hands out the tokens that `swarm.join` takes on the new node's environment. `swarm.spec_update` changes the cluster settings, `swarm.unlock_key` reads the key an autolocked manager needs after a restart and `swarm.unlock` gives it back, and `swarm.node_identity` describes the engine of the Arcane manager itself. Each Docker call is bounded by the environment's swarmOperationTimeout setting (30 seconds by default).",
+			"`swarm.leave`, `swarm.spec_update`, `swarm.join_tokens_rotate`, `swarm.join_environments` and `swarm.unlock` are destructive, and so is `swarm.init` with forceNewCluster. Leaving removes the node's swarm task containers, and forcing out the last manager loses the whole swarm. A spec update replaces the whole spec, so a field left out is reset. Rotating join tokens makes the old ones useless. Easy Join binds each target to its node even when another visible environment of the manager held that binding, which then loses it, and forceNewCluster rebuilds the swarm with this engine as its only manager. What runs on the cluster is in the neighbouring domains: [Swarm nodes](/arcane-mcp/reference/tools/swarm_node/) (promote, demote, drain, remove and the node agents), [Swarm services](/arcane-mcp/reference/tools/swarm_service/), [Swarm stacks](/arcane-mcp/reference/tools/swarm_stack/), [Swarm tasks](/arcane-mcp/reference/tools/swarm_task/), [Swarm configs](/arcane-mcp/reference/tools/swarm_config/) and [Swarm secrets](/arcane-mcp/reference/tools/swarm_secret/)."
+		],
+		"es": [
+			"El propio clúster de Docker Swarm, visto desde el entorno cuyo motor es un nodo de él. `swarm.status` pregunta al motor de un entorno si está en modo swarm (con el ID del clúster y el de su propio nodo en un manager), y `swarm.info` devuelve el ID del clúster y la especificación de un manager. `swarm.init` convierte un motor en el primer manager de un swarm nuevo, y los nodos se unen de dos formas: `swarm.join_candidates` y `swarm.join_environments` en el entorno del manager unen otros entornos de Arcane sin manejar tokens y ligan cada uno a su nodo, o `swarm.join_tokens` entrega los tokens que `swarm.join` recibe en el entorno del nodo nuevo. `swarm.spec_update` cambia la configuración del clúster, `swarm.unlock_key` lee la clave que necesita un manager con autobloqueo tras reiniciarse y `swarm.unlock` se la devuelve, y `swarm.node_identity` describe el motor del propio gestor de Arcane. Cada llamada a Docker está limitada por el ajuste swarmOperationTimeout del entorno (30 segundos por defecto).",
+			"`swarm.leave`, `swarm.spec_update`, `swarm.join_tokens_rotate`, `swarm.join_environments` y `swarm.unlock` son destructivas, y también `swarm.init` con forceNewCluster. Salir quita los contenedores de las tareas swarm del nodo, y forzar la salida del último manager pierde todo el swarm. Una actualización de la especificación la reemplaza entera, así que un campo que se omite se restablece. Rotar los tokens de unión deja inservibles los antiguos. Easy Join liga cada destino a su nodo aunque otro entorno visible del manager tuviera esa vinculación, que entonces la pierde, y forceNewCluster reconstruye el swarm con este motor como único manager. Lo que se ejecuta en el clúster está en los dominios vecinos: [Nodos de Swarm](/arcane-mcp/es/reference/tools/swarm_node/) (promover, degradar, vaciar, quitar y los agentes de los nodos), [Servicios de Swarm](/arcane-mcp/es/reference/tools/swarm_service/), [Stacks de Swarm](/arcane-mcp/es/reference/tools/swarm_stack/), [Tareas de Swarm](/arcane-mcp/es/reference/tools/swarm_task/), [Configs de Swarm](/arcane-mcp/es/reference/tools/swarm_config/) y [Secretos de Swarm](/arcane-mcp/es/reference/tools/swarm_secret/)."
+		]
+	},
+	"questions": {
+		"en": [
+			"Is the production environment part of a swarm, and is it a manager?",
+			"Show the swarm's settings: task history, certificate expiry, autolock",
+			"Create a new swarm on the build host and add the two worker environments to it",
+			"Give me the worker join token of the cluster",
+			"Turn on autolock and tell me the unlock key",
+			"Take the old node out of the swarm"
+		],
+		"es": [
+			"¿Forma parte de un swarm el entorno de producción, y es un manager?",
+			"Muestra la configuración del swarm: historial de tareas, caducidad de certificados, autobloqueo",
+			"Crea un swarm nuevo en el host de compilación y añádele los dos entornos worker",
+			"Dame el token de unión de workers del clúster",
+			"Activa el autobloqueo y dime la clave de desbloqueo",
+			"Saca el nodo antiguo del swarm"
+		]
+	}
+}

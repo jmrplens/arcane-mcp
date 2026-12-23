@@ -1,0 +1,230 @@
+# winget: the package jmrplens.arcane-mcp in microsoft/winget-pkgs
+# (`winget install jmrplens.arcane-mcp`).
+#
+# A reusable workflow (D29's channel contract), called by release.yml after
+# the release is published, never run on its own. Two jobs:
+#
+# manifests  renders this version's manifests from the release's
+#            checksums.txt (scripts/build_winget.py: two portable
+#            installers, the raw Windows binaries, by release URL and
+#            SHA-256), checks them against the vendored winget 1.28.0
+#            schemas (test/release) and keeps them as the `winget-manifests`
+#            artifact. They are the reference for the first, hand-made
+#            submission and what a rehearsal shows.
+# submit     opens the version's pull request against microsoft/winget-pkgs
+#            from the fork jmrplens/winget-pkgs with komac (`komac update`,
+#            which derives the manifests from the previous version in
+#            winget-pkgs), pinned and held to its SHA-256 (komac publishes no
+#            signature). `komac update` needs a version already in
+#            winget-pkgs: until the first one is merged (submitted by hand,
+#            site: development/release, "winget") the job warns and submits
+#            nothing. The fork is synced first: komac branches from it, and a
+#            stale fork fails. Every write uses WINGET_TOKEN (a classic token
+#            with public_repo, in the `release` environment); without it the
+#            job warns and submits nothing.
+#
+# Every stable release is submitted, backports included: winget-pkgs keeps
+# every version and installs the highest. Rehearsal: the manifests job runs
+# as is; submit runs `komac update --dry-run` for the latest published
+# release (this version is not published), reading only public data with
+# the job's own token, and never sees WINGET_TOKEN.
+name: Submit to winget
+
+on:
+  workflow_call:
+    inputs:
+      release_tag:
+        description: "vX.Y.Z"
+        required: true
+        type: string
+      version:
+        description: "X.Y.Z"
+        required: true
+        type: string
+      newest:
+        description: "Unused: winget-pkgs keeps every version and installs the highest"
+        required: true
+        type: boolean
+      rehearsal:
+        description: "Render, validate and dry-run komac; submit nothing"
+        required: true
+        type: boolean
+      artifact:
+        description: "Workflow artifact with the release assets"
+        required: false
+        default: release-dist
+        type: string
+    secrets:
+      WINGET_TOKEN:
+        description: "Classic token with public_repo, for jmrplens/winget-pkgs and pull requests to microsoft/winget-pkgs"
+        required: false
+
+permissions: {}
+
+env:
+  # The same cosign as release.yml (test/release holds them equal).
+  COSIGN_VERSION: "v3.1.6"
+  WINGET_IDENTIFIER: jmrplens.arcane-mcp
+  # komac, pinned: version and the SHA-256 of its Linux build, from the
+  # release's SHA256SUMS. A bump is a hand edit of both.
+  KOMAC_VERSION: "2.17.2"
+  KOMAC_SHA256: "b03b020eec98acfb0b53e284a6e21815b884be33de6785b97e7a120f0e748966"
+
+jobs:
+  manifests:
+    name: Render and validate the manifests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      RELEASE_TAG: ${{ inputs.release_tag }}
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ inputs.artifact }}
+          path: dist/assets
+
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        if: ${{ !inputs.rehearsal }}
+        with:
+          cosign-release: ${{ env.COSIGN_VERSION }}
+
+      - name: Verify the signed checksums
+        if: ${{ !inputs.rehearsal }}
+        working-directory: dist/assets
+        run: |
+          cosign verify-blob \
+            --bundle checksums.txt.sigstore.json \
+            --certificate-identity "https://github.com/${GITHUB_REPOSITORY}/.github/workflows/release.yml@refs/tags/${RELEASE_TAG}" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            checksums.txt
+
+      - name: Render the manifests
+        run: python3 scripts/build_winget.py --checksums dist/assets/checksums.txt --version "$VERSION" --out dist/winget
+
+      - name: Validate them against the winget schemas
+        run: WINGET_MANIFESTS="$PWD/dist/winget" WINGET_CHECKSUMS="$PWD/dist/assets/checksums.txt" go test ./test/release -count=1 -run 'TestWingetManifests'
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: winget-manifests
+          path: dist/winget/
+          retention-days: 30
+          if-no-files-found: error
+
+  submit:
+    name: Pull request to winget-pkgs
+    needs: [manifests]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: ${{ inputs.rehearsal && 'release-rehearsal' || 'release' }}
+    # The job's own token reads public data only; every write uses
+    # WINGET_TOKEN.
+    permissions: {}
+    env:
+      REHEARSAL: ${{ inputs.rehearsal }}
+      VERSION: ${{ inputs.version }}
+      KOMAC_FORK_OWNER: jmrplens
+      # Named in the manifests and the pull request, so they say where they
+      # come from (unset, komac names itself).
+      KOMAC_CREATED_WITH: "arcane-mcp release workflow"
+      KOMAC_CREATED_WITH_URL: "https://github.com/jmrplens/arcane-mcp/blob/main/.github/workflows/release.yml"
+    steps:
+      - name: Install komac
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          TARBALL="komac-${KOMAC_VERSION}-x86_64-unknown-linux-gnu.tar.gz"
+          curl -fsSL --proto '=https' --tlsv1.2 --retry 3 -o "$TARBALL" \
+            "https://github.com/russellbanks/Komac/releases/download/v${KOMAC_VERSION}/${TARBALL}"
+          echo "${KOMAC_SHA256}  ${TARBALL}" | sha256sum -c -
+          tar xzf "$TARBALL" komac
+          echo "KOMAC=$RUNNER_TEMP/komac" >> "$GITHUB_ENV"
+          "$RUNNER_TEMP/komac" --version
+
+      # komac update adds a version to a package winget-pkgs already has;
+      # the first version is submitted by hand.
+      - name: Is the package in winget-pkgs yet
+        id: package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if gh api "repos/microsoft/winget-pkgs/contents/manifests/j/jmrplens/arcane-mcp" --silent 2>/dev/null; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "exists=false" >> "$GITHUB_OUTPUT"
+          msg="${WINGET_IDENTIFIER} is not in microsoft/winget-pkgs yet: submit its first version by hand (komac new, site: development/release, winget); nothing was submitted"
+          if [ "$REHEARSAL" = "true" ]; then echo "::notice::$msg"; else echo "::warning::$msg"; fi
+
+      - name: The version and installers to submit
+        id: installers
+        if: steps.package.outputs.exists == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version="$VERSION"
+          if [ "$REHEARSAL" = "true" ]; then
+            version="$(gh api "repos/${GITHUB_REPOSITORY}/releases/latest" --jq .tag_name)"
+            version="${version#v}"
+            echo "::notice::rehearsal: komac builds the manifests of the latest published release, ${version}"
+          fi
+          base="https://github.com/${GITHUB_REPOSITORY}/releases/download/v${version}"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "urls=${base}/arcane-mcp-windows-amd64.exe ${base}/arcane-mcp-windows-arm64.exe" >> "$GITHUB_OUTPUT"
+
+      - name: Sync the fork with winget-pkgs
+        if: ${{ steps.package.outputs.exists == 'true' && !inputs.rehearsal }}
+        env:
+          GH_TOKEN: ${{ secrets.WINGET_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::warning::WINGET_TOKEN is not set in the release environment; nothing is submitted to winget-pkgs"
+            exit 0
+          fi
+          gh api -X POST repos/jmrplens/winget-pkgs/merge-upstream -f branch=master
+
+      - name: Submit the version
+        id: submit
+        if: ${{ steps.package.outputs.exists == 'true' && !inputs.rehearsal }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.WINGET_TOKEN }}
+          URLS: ${{ steps.installers.outputs.urls }}
+        run: |
+          set -euo pipefail
+          if [ -z "$GITHUB_TOKEN" ]; then exit 0; fi
+          # shellcheck disable=SC2086 # two URLs, split on purpose
+          "$KOMAC" update "$WINGET_IDENTIFIER" --version "$VERSION" --urls $URLS --submit
+
+      - name: Delete the fork's merged branches
+        if: ${{ steps.package.outputs.exists == 'true' && !inputs.rehearsal && steps.submit.outcome == 'success' }}
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.WINGET_TOKEN }}
+        run: |
+          if [ -n "$GITHUB_TOKEN" ]; then "$KOMAC" cleanup --only-merged; fi
+
+      - name: Build the manifests without submitting (rehearsal)
+        if: ${{ steps.package.outputs.exists == 'true' && inputs.rehearsal }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          RELEASED: ${{ steps.installers.outputs.version }}
+          URLS: ${{ steps.installers.outputs.urls }}
+        run: |
+          set -euo pipefail
+          # shellcheck disable=SC2086 # two URLs, split on purpose
+          "$KOMAC" update "$WINGET_IDENTIFIER" --version "$RELEASED" --urls $URLS --dry-run

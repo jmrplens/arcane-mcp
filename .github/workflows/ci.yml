@@ -1,0 +1,310 @@
+name: CI
+
+on:
+  push:
+    # main alone: a push to the branch of a pull request runs through the
+    # event below, and would otherwise run everything twice. Never a tag:
+    # release.yml calls this workflow on it.
+    branches: [main]
+  pull_request:
+    branches: [main]
+  # release.yml calls this workflow as its gate, on the tagged commit.
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  COVERAGE_MIN: "90"
+
+jobs:
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: go.mod
+      - name: Verify go.mod and go.sum are tidy
+        run: |
+          go mod tidy
+          git diff --exit-code go.mod go.sum \
+            || { echo "::error::go.mod/go.sum are not tidy; run go mod tidy"; exit 1; }
+      - name: Unit tests with coverage
+        run: go test ./... -count=1 -race -coverpkg=./internal/...,./cmd/... -coverprofile=coverage.out
+      - name: Coverage gate
+        run: |
+          total=$(go tool cover -func=coverage.out | awk '/^total:/ {sub("%","",$3); print $3}')
+          echo "total coverage: ${total}%"
+          awk -v t="$total" -v m="$COVERAGE_MIN" 'BEGIN { exit !(t >= m) }' \
+            || { echo "::error::coverage ${total}% is below ${COVERAGE_MIN}%"; exit 1; }
+      - name: e2e suite compiles
+        run: go vet -tags e2e ./test/...
+
+  transport:
+    name: Transport e2e (stdio, HTTP)
+    # Drives the real binary over pipes and over Streamable HTTP against a
+    # fake Arcane; needs no estate, so it runs every time.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: go.mod
+      - name: stdio and HTTP transport modules
+        run: make test-e2e-transport
+      - name: Transport modules lint-compile
+        run: go vet -tags stdioe2e,httpe2e ./test/e2e/...
+
+  generated:
+    name: Generated code and 1:1 parity
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: go.mod
+      - name: Action declarations are current
+        run: go run ./cmd/gen_actions -check
+      - name: Every Arcane capability is reachable
+        run: go run ./cmd/audit_1to1
+      - name: Site tool reference is current
+        run: go run ./cmd/gen_tool_reference -check
+      - name: Brand assets are current
+        run: go run ./cmd/gen_brand -check
+      - name: e2e coverage record, scenarios and page agree
+        run: go run ./cmd/audit_e2e_coverage -check
+      # The move to Arcane v3 marked what it left for later with v3-sync skips
+      # and untested entries; none may reach main, a pull request into main or
+      # a release. make check-v3-sync lists them.
+      - name: No leftover of the Arcane v3 sync on main or a release
+        if: github.ref == 'refs/heads/main' || github.base_ref == 'main' || startsWith(github.ref, 'refs/tags/')
+        run: go run ./cmd/audit_e2e_coverage -forbid-v3-sync
+      - name: Model-evaluation corpus and results record are current
+        run: |
+          go run ./cmd/gen_model_corpus -check
+          go run ./cmd/gen_model_results -check
+      - name: Coverage tooling scripts parse
+        run: bash -n scripts/coverage-conditions.sh scripts/coverage-mutants.sh
+      - name: THIRD_PARTY_NOTICES is current
+        run: go run ./cmd/gen_third_party_notices -check
+      - name: Every workflow pins its actions by commit SHA
+        run: go run ./cmd/audit_workflow_pins
+      - name: No test uses a closed httptest server's URL
+        run: go run ./cmd/audit_closed_servers
+      - name: Every source file opens with the copyright and license header
+        run: make check-file-headers
+      - name: No private working file is tracked
+        run: make check-plan-untracked
+
+  dco:
+    name: DCO sign-off
+    # Every commit a pull request brings carries a Signed-off-by trailer
+    # naming its author (CONTRIBUTING.md, Developer Certificate of Origin).
+    # Pull requests only: what is judged is what a branch adds to main.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          # The whole history: the range runs from the pull request's base,
+          # which a shallow clone does not hold.
+          fetch-depth: 0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: go.mod
+      - name: Check every commit is signed off by its author
+        env:
+          DCO_BASE: ${{ github.event.pull_request.base.sha }}
+          DCO_HEAD: ${{ github.event.pull_request.head.sha }}
+          DCO_OPENED_BY: ${{ github.event.pull_request.user.login }}
+        run: make check-dco DCO_FLAGS=-annotate
+
+  ratchets:
+    name: Ratchets (e2e floor, open overviews)
+    # The e2e floor's covered and modes (test/e2e/coverage-floor.json) only
+    # rise, by adoption, and the open domain overviews only shrink: a pull
+    # request that lowers the one or grows the other fails. Both trees are
+    # read through git (cmd/audit_ratchets). The tool that runs is the pull
+    # request's own, so this catches unnoticed changes; review of diffs to
+    # cmd/audit_ratchets, mk/ratchets.mk and this job guards against a
+    # deliberate one.
+    # Pull requests only: a push has no base to compare with.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          # The whole history: the merge base of the pull request's base
+          # and head, which a shallow clone does not hold.
+          fetch-depth: 0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: go.mod
+      - name: No ratchet loosened against the merge base
+        env:
+          RATCHET_BASE: ${{ github.event.pull_request.base.sha }}
+          RATCHET_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: make check-ratchets RATCHET_FLAGS=-annotate
+
+  site:
+    name: Documentation site
+    # Builds the Starlight site (site/) the way pages.yml does, without
+    # deploying: Spanish/English page parity, the build itself and its
+    # internal-link validation.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: site/package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: site/.node-version
+          cache: pnpm
+          cache-dependency-path: site/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+        working-directory: site
+      - run: pnpm run build
+        working-directory: site
+        env:
+          ASTRO_TELEMETRY_DISABLED: "1"
+
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        goos: [linux, darwin, windows]
+        goarch: [amd64, arm64]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: go.mod
+      - name: Cross-compile
+        env:
+          GOOS: ${{ matrix.goos }}
+          GOARCH: ${{ matrix.goarch }}
+          CGO_ENABLED: "0"
+        run: go build -trimpath -o /dev/null ./cmd/arcane-mcp
+
+  lint:
+    name: golangci-lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: go.mod
+      - uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
+        with:
+          version: v2.16.0
+          # go install, held to the Go checksum database and built with the
+          # go.mod toolchain (the binary mode downloads an archive and checks
+          # nothing about it).
+          install-mode: goinstall
+          args: --build-tags e2e,stdioe2e,httpe2e
+
+  govulncheck:
+    name: govulncheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: go.mod
+      - run: go install golang.org/x/vuln/cmd/govulncheck@v1.11.0
+      - run: govulncheck ./...
+
+  # Every lockfile git tracks (go.mod, site/pnpm-lock.yaml, the pip lock of
+  # the PyPI upload) held to OSV.dev's advisories, and a second pass, with no
+  # allow list, that fails on any malicious-package (MAL-) advisory
+  # (scripts/osv-scan.sh, osv-scanner.toml, D53). OSV-Scanner is the pinned
+  # release binary, checked against its SHA-256 before it runs; bump the
+  # version and the digest together, from the release's
+  # osv-scanner_SHA256SUMS, once the release is 7 days old.
+  dependency-vulns:
+    name: Dependency vulnerabilities (OSV)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      OSV_SCANNER_VERSION: "2.7.1"
+      OSV_SCANNER_SHA256: "fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: OSV-Scanner ${{ env.OSV_SCANNER_VERSION }}
+        run: |
+          set -euo pipefail
+          curl -fsSL --proto '=https' --tlsv1.2 --retry 3 -o "$RUNNER_TEMP/osv-scanner" \
+            "https://github.com/google/osv-scanner/releases/download/v${OSV_SCANNER_VERSION}/osv-scanner_linux_amd64"
+          echo "${OSV_SCANNER_SHA256}  $RUNNER_TEMP/osv-scanner" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/osv-scanner"
+      - name: Scan the lockfiles
+        run: OSV_SCANNER="$RUNNER_TEMP/osv-scanner" bash scripts/osv-scan.sh
+
+  # One result for the whole workflow, so a ruleset requires this check
+  # instead of a list of names. It needs every other job (test/release fails
+  # on one left out) and passes when each of them did. The jobs that judge
+  # what a pull request brings are skipped on a push to main and when
+  # release.yml calls this workflow, on a tag or in a rehearsal; any other
+  # skip, a cancelled job or an empty result is a failure.
+  verdict:
+    name: CI verdict
+    # always(): GitHub counts a skipped check as passed, and without it a
+    # failed job would skip this one.
+    if: always()
+    needs:
+      - test
+      - transport
+      - generated
+      - dco
+      - ratchets
+      - site
+      - build
+      - lint
+      - govulncheck
+      - dependency-vulns
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every job passed
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          may_skip='["dco", "ratchets", "site"]'
+          if [ "$EVENT" = pull_request ]; then may_skip='[]'; fi
+          jq -nr --argjson needs "$RESULTS" '$needs | to_entries[] | "\(.key): \(.value.result)"'
+          jq -ne --argjson needs "$RESULTS" --argjson may_skip "$may_skip" '
+            $needs | length > 0 and all(to_entries[];
+              .value.result == "success" or
+              (.value.result == "skipped" and (.key | IN($may_skip[]))))
+          ' > /dev/null \
+            || { echo "::error::a job of this workflow did not pass; the list above says which"; exit 1; }

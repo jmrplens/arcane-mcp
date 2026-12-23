@@ -1,0 +1,900 @@
+# What Arcane checks inside a handler or service, beyond the access its route
+# declares (api/permissions.yaml), kept by hand and reviewed against Arcane's
+# source at the release in ARCANE_VERSION (D59).
+#
+# notes: one per action, the extra requirement in a sentence a client is
+# served (printable ASCII, no semicolon, D47), with every place (file:line in
+# getarcaneapp/arcane) it rests on. A note with credentials: says the
+# handler takes fewer credentials than its route's Security admits: the
+# generator narrows the action's entry to them, and its sources (where the
+# handler or its service refuses the others) need only be lines of Arcane's
+# Go source.
+# reviewed: the other places a handler or service checks a permission, each
+# with why it adds no requirement to one action.
+# whole_environment: true on a note that needs the action's permission in the
+# whole environment: the served access hint then leaves out its sentence on
+# resource-scoped grants, which the note contradicts.
+# middlewares: the route middlewares cmd/internal/arcanescan does not know,
+# each with what it does.
+#
+# make check holds the notes to the catalog (every note names an action, at
+# most one per action, the text can be served, the sources are file:line).
+# With a checkout of Arcane (make gen-permissions, the release sync, the
+# weekly drift workflow) cmd/gen_permissions also holds them to the source:
+# every place the scan finds (a call of Allows, AllowsAny, IsGlobalAdmin
+# and since Arcane v3.2.0 AllowsResource, AllowsAnyResource, AllowsRoute
+# and ResourceIDs, of a require...Permission(s)Internal helper or of a
+# pkg/authz function that takes a *PermissionSet, a read of
+# PermissionSet.Sudo, or a call of a checking helper with a permission the
+# caller chooses, such as middleware.RequirePermissions or
+# CheckContainerAccess, outside pkg/authz, also through a function-typed
+# field or parameter that holds such a helper, as the image attestations
+# handler's h.checkImageAccess does) is cited here, and every source
+# cited is such a place. A line that moved fails until its place is read
+# again and the citation updated.
+#
+# Arcane v3.2.0 resource-scoped grants: a role assignment on one project,
+# container, volume, network, image or GitOps sync passes the route of a
+# permission authz.ResourceTypesForPermission lists for that type, and the
+# handler then checks the grant on the resource the call names or filters a
+# list to the granted resources. The access hint of every action says which
+# of its permissions such a grant can carry (permissions.yaml
+# resource_types), so a check of the route's own permission on the named
+# resource is reviewed, not noted. A handler that needs the permission in
+# the whole environment, or another permission, has a note.
+notes:
+  - action: activity.get
+    note: >-
+      A job-run activity is answered only when the caller also holds
+      activities:read in the job's target environment, otherwise Arcane
+      answers not found.
+    sources:
+      - backend/internal/activity/handler.go:168
+  - action: api_key.create
+    note: &api-key-grants >-
+      Each permission granted to the key must be held by the calling
+      credential and by the key's owner, at the grant's scope.
+    sources:
+      - backend/internal/apikey/service.go:345
+  - action: api_key.update
+    note: *api-key-grants
+    sources:
+      - backend/internal/apikey/service.go:345
+  - action: auth.bootstrap
+    note: >-
+      The environments it returns are only those the caller holds a
+      permission in, unless it holds environments:list globally.
+    sources:
+      - backend/internal/environment/lister.go:48
+  - action: backup.history
+    note: >-
+      Without system-backups:list granted globally only volume backups are
+      listed, whatever resourceType asks for.
+    sources:
+      - backend/internal/system/children/backup/handler.go:139
+  - action: build.workspace_update
+    note: >-
+      Each file change also needs its own permission in the environment:
+      build-workspaces:create to create or update a file or folder,
+      build-workspaces:create and build-workspaces:delete to rename or move,
+      build-workspaces:delete to delete. An unknown operation is refused.
+    sources:
+      - backend/internal/build/children/workspace/handler.go:87
+  - action: container.commit
+    note: >-
+      Also needs containers:read on the container, and images:commit on the
+      container's image unless it holds images:commit in the environment.
+      When repository and tag already name a local image, images:commit on
+      that image too.
+    sources:
+      - backend/internal/container/handler.go:551
+      - backend/internal/container/handler.go:554
+      - backend/internal/container/handler.go:556
+      - backend/internal/container/handler.go:557
+      - backend/internal/container/handler.go:564
+  - action: container.counts
+    whole_environment: true
+    note: &whole-env-containers >-
+      Needs containers:list granted in the whole environment: a grant on
+      single containers or projects passes the route but is refused here.
+    sources:
+      - backend/internal/container/handler.go:201
+  - action: container.list
+    note: >-
+      Sorting by cpuUsage, memoryUsage or networkRate also needs
+      containers:read in the environment.
+    sources:
+      - backend/internal/container/children/stats/service.go:560
+  - action: environment.enrollment_token_secret_get
+    note: >-
+      A token bound to an environment is revealed only to a caller that
+      also holds environments:pair in that environment.
+    sources:
+      - backend/internal/environment/service.go:1868
+  - action: environment.list
+    note: >-
+      Without environments:list held globally the list holds only the
+      environments the caller holds a permission in.
+    sources:
+      - backend/internal/environment/lister.go:48
+  # Arcane v3.4.0 (saved Git credentials): binding one to a repository needs
+  # the permission that lists them, so an account that may only write
+  # repositories cannot use a credential it may not see.
+  - action: git_repository.create
+    note: &git-credential-binding >-
+      Sending credentialId (a saved credential) also needs
+      git-repositories:read globally.
+    sources:
+      - backend/internal/gitrepo/handler.go:135
+  - action: git_repository.update
+    note: *git-credential-binding
+    sources:
+      - backend/internal/gitrepo/handler.go:185
+  - action: gitops.backup_history
+    note: &gitops-mode >-
+      For a backup-mode sync it also needs gitops:backup, and for a
+      bidirectional sync gitops:bidirectional, in the environment or on the
+      sync or its project.
+    sources:
+      - backend/internal/gitops/handler.go:134
+  - action: gitops.backup_preview
+    note: *gitops-mode
+    sources:
+      - backend/internal/gitops/handler.go:134
+  - action: gitops.backup_resolve_conflict
+    note: >-
+      Also needs gitops:sync, and for a backup-mode sync gitops:backup, for
+      a bidirectional sync gitops:bidirectional, in the environment or on
+      the sync or its project.
+    sources:
+      - backend/internal/gitops/handler.go:134
+      - backend/internal/gitops/handler.go:461
+  - action: gitops.backup_revision
+    note: *gitops-mode
+    sources:
+      - backend/internal/gitops/handler.go:134
+  - action: gitops.create
+    note: >-
+      A pre-deploy lifecycle hook also needs gitops:lifecycle, a backup-mode
+      sync gitops:backup and a bidirectional sync gitops:bidirectional, in
+      the environment.
+    sources:
+      - backend/internal/gitops/handler.go:119
+  - action: gitops.delete
+    note: >-
+      Deleting a backup-mode sync also needs gitops:backup, a bidirectional
+      sync gitops:bidirectional, and removeStack swarm-stacks:delete, in the
+      environment or on the sync or its project.
+    sources:
+      - backend/internal/gitops/handler.go:134
+  - action: gitops.import
+    note: >-
+      Importing a sync with a pre-deploy lifecycle hook also needs
+      gitops:lifecycle in the environment.
+    sources:
+      - backend/internal/gitops/handler.go:119
+  - action: gitops.sync
+    note: *gitops-mode
+    sources:
+      - backend/internal/gitops/handler.go:134
+  - action: gitops.update
+    note: >-
+      Setting a pre-deploy lifecycle hook also needs gitops:lifecycle, and
+      changing a backup-mode sync gitops:backup or a bidirectional sync
+      gitops:bidirectional, in the environment or on the sync or its
+      project.
+    sources:
+      - backend/internal/gitops/handler.go:134
+  - action: image.build
+    note: &build-push >-
+      Pushing the built image (push true) also needs images:push in the
+      environment.
+    sources:
+      - backend/internal/build/service.go:177
+  - action: image.build_get
+    whole_environment: true
+    note: >-
+      Needs images:read granted in the whole environment: a grant on single
+      images or projects passes the route but is refused here.
+    sources:
+      - backend/internal/image/handler.go:480
+  - action: image.build_list
+    whole_environment: true
+    note: &whole-env-images >-
+      Needs images:list granted in the whole environment: a grant on single
+      images or projects passes the route but is refused here.
+    sources:
+      - backend/internal/image/handler.go:462
+  - action: image.counts
+    whole_environment: true
+    note: *whole-env-images
+    sources:
+      - backend/internal/image/handler.go:561
+  - action: image.patches
+    whole_environment: true
+    note: *whole-env-images
+    sources:
+      - backend/internal/image/children/patch/handler.go:109
+  - action: image.tag
+    note: >-
+      When repository and tag already name a local image, the caller also
+      needs images:tag on that image.
+    sources:
+      - backend/internal/image/handler.go:222
+  - action: network.counts
+    whole_environment: true
+    note: >-
+      Needs networks:list granted in the whole environment: a grant on
+      single networks or projects passes the route but is refused here.
+    sources:
+      - backend/internal/network/handler.go:126
+  - action: network.topology
+    whole_environment: true
+    note: >-
+      Needs networks:read granted in the whole environment: a grant on
+      single networks or projects passes the route but is refused here.
+    sources:
+      - backend/internal/network/handler.go:274
+  - action: notification.dispatch
+    note: >-
+      Only a remote environment's access token in X-API-Key is accepted: a
+      user API key gets 401 from the handler, and a session is refused at
+      the route.
+    credentials: [environment_token]
+    sources:
+      - backend/internal/notification/service.go:212
+      - backend/internal/notification/service.go:215
+  - action: podman_quadlet.journal
+    note: >-
+      Also needs containers:logs in the environment.
+    sources:
+      - backend/internal/podman/children/quadlets/handler.go:121
+  - action: port.list
+    whole_environment: true
+    note: *whole-env-containers
+    sources:
+      - backend/internal/port/handler.go:41
+  - action: project.build
+    note: *build-push
+    sources:
+      - backend/internal/build/service.go:177
+  - action: project.export
+    note: >-
+      Including volume data (volumes not empty) also needs volumes:backup,
+      and stopProject true also needs projects:down and projects:deploy, in
+      the environment or on the project.
+    sources:
+      - backend/internal/project/handler.go:671
+  - action: project.import
+    note: >-
+      start true also needs projects:deploy in the environment, and a
+      bundle that carries volume data needs volumes:create and
+      volumes:upload in the environment, or the import is refused.
+    sources:
+      - backend/internal/project/handler.go:573
+      - backend/internal/project/handler.go:597
+  - action: project.transfer
+    note: &project-transfer >-
+      The handler also needs, of the caller, projects:read in the source
+      environment and projects:create, projects:read, volumes:read,
+      networks:read and containers:list in the target environment. With
+      includeVolumes also volumes:backup, projects:down and projects:deploy
+      in the source and volumes:upload and volumes:create in the target,
+      with mode move projects:down in the source, with start
+      projects:deploy in the target, and on a move of a project that has
+      webhooks webhooks:update in the source and webhooks:create in the
+      target.
+    sources:
+      - backend/internal/di/providers.go:195
+  - action: project.transfer_preflight
+    note: *project-transfer
+    sources:
+      - backend/internal/di/providers.go:195
+  - action: project.transfer_resource_create
+    note: >-
+      The handler also needs projects:read and volumes:read (networks:read
+      for a network) in the source environment and volumes:create
+      (networks:create) in the target environment.
+    sources:
+      - backend/internal/di/providers.go:195
+  - action: project_backup.create
+    note: >-
+      While the project's containers run, stopContainers true (the default)
+      also needs projects:down and projects:deploy in the environment or on
+      the project.
+    sources:
+      - backend/internal/project/children/backup/service.go:281
+  - action: project_backup.policies_update
+    note: >-
+      Each policy with stopContainers true (the default) also needs
+      projects:down and projects:deploy in the environment or on the
+      project.
+    sources:
+      - backend/internal/project/children/backup/children/policies/service.go:197
+  - action: project_backup.restore
+    note: >-
+      Restoring files also needs projects:update, a volume that has to be
+      created volumes:create, and while the project's containers run
+      projects:down and projects:deploy (with redeploy true and nothing
+      running projects:deploy), in the environment or on the project.
+    sources:
+      - backend/internal/project/children/backup/service.go:1574
+  - action: project_backup.restore_as_new
+    note: >-
+      Also needs projects:read on the source project, and start true also
+      projects:deploy there, in the environment or on that project.
+      Restoring the backup's volumes needs volumes:create in the
+      environment, or the restore is refused.
+    sources:
+      - backend/internal/project/handler.go:620
+      - backend/internal/project/handler.go:644
+  - action: search.resources
+    note: >-
+      Each resource type is searched only where the caller holds its list
+      permission: containers:list, projects:list, images:list and the other
+      environment types in each environment given (volumes:read for
+      backups), templates:list, registries:list, users:list and the other
+      manager-wide types globally. A type the caller cannot list is left out
+      without an error, so a caller with no list permission finds nothing.
+    sources:
+      - backend/internal/search/children/resources/service.go:410
+      - backend/internal/search/children/resources/service.go:415
+  - action: settings.categories
+    note: >-
+      Lists only the categories the caller can reach, each by permissions of
+      its own held globally or in an environment the caller has a grant in,
+      so a caller without settings permissions gets an empty list.
+    sources:
+      - backend/internal/settings/handler.go:206
+  - action: settings.search
+    note: >-
+      Searches only the categories settings.categories returns to the
+      caller, so a caller without settings permissions finds nothing.
+    sources:
+      - backend/internal/settings/handler.go:206
+  - action: stream.snapshot
+    note: >-
+      Each channel is filtered by its own permission: activities needs
+      activities:list, in the local environment or in each remote one,
+      arcane-upgrade needs system:read in the local environment and carries
+      the results of only the environments where the caller holds
+      system:read, and events and environments carry only the environments
+      the caller holds a permission in, unless it holds environments:list
+      globally. A channel the caller may not read sends nothing.
+    sources:
+      - backend/api/handlers/stream.go:170
+      - backend/api/handlers/stream.go:180
+      - backend/api/handlers/stream.go:221
+      - backend/api/handlers/stream.go:227
+      - backend/internal/activity/handler.go:320
+      - backend/internal/activity/helpers.go:38
+      - backend/internal/activity/helpers.go:51
+      - backend/internal/environment/handler.go:200
+      - backend/internal/environment/handler.go:279
+      - backend/internal/event/service.go:859
+  - action: swarm.join_candidates
+    note: >-
+      Needs swarm:join in the manager environment, and lists only the
+      environments where the caller also holds swarm:join.
+    sources:
+      - backend/internal/swarm/children/nodes/handler.go:361
+      - backend/internal/swarm/children/nodes/handler.go:394
+  - action: swarm.join_environments
+    note: >-
+      Needs swarm:join in the manager environment and in every target
+      environment.
+    sources:
+      - backend/internal/swarm/children/nodes/handler.go:380
+      - backend/internal/swarm/children/nodes/handler.go:394
+  - action: system.upgrade_job_get
+    note: >-
+      The results list only the environments where the caller holds
+      system:read.
+    sources:
+      - backend/internal/system/children/upgrade/handler.go:162
+  - action: system.upgrade_job_start
+    note: >-
+      system:upgrade is checked again in each listed environment when the
+      job reaches it: a caller who no longer holds it there fails the job.
+    sources:
+      - backend/internal/system/children/upgrade/service.go:1548
+  # Arcane v3.4.0: reading an upload session back (in chunks or whole) is for
+  # the archives project.export leaves there, under the export's permission,
+  # and an agent environment answers it too.
+  - action: upload.chunk_get
+    note: &upload-download >-
+      The route checks no permission. Only a project-archive session is read
+      back (another kind answers 403), and the caller needs projects:export
+      in the environment or on the session's project.
+    sources:
+      - backend/internal/upload/handler.go:113
+  - action: upload.chunk_put
+    note: &upload-kind >-
+      The route checks no permission, the handler needs the permission of
+      the upload kind in the environment: images:upload for image,
+      volumes:upload for volume-backup (or on the target volume of a
+      session created with one), build-workspaces:create for
+      build-workspace, projects:create for project-archive. An unknown kind
+      is refused.
+    sources:
+      - backend/internal/upload/handler.go:89
+      - backend/internal/upload/handler.go:91
+  - action: upload.session_create
+    note: *upload-kind
+    sources:
+      - backend/internal/upload/handler.go:89
+      - backend/internal/upload/handler.go:91
+  - action: upload.session_delete
+    note: >-
+      The route checks no permission, the handler needs the permission of
+      the upload kind in the environment: images:upload for image,
+      volumes:upload for volume-backup (or on the target volume of a
+      session created with one), build-workspaces:create for
+      build-workspace, projects:create for project-archive, which
+      projects:export in the environment or on the session's project also
+      passes. An unknown kind is refused.
+    sources:
+      - backend/internal/upload/handler.go:89
+      - backend/internal/upload/handler.go:91
+      - backend/internal/upload/handler.go:200
+  - action: upload.session_download
+    note: *upload-download
+    sources:
+      - backend/internal/upload/handler.go:113
+  - action: upload.session_get
+    note: *upload-kind
+    sources:
+      - backend/internal/upload/handler.go:89
+      - backend/internal/upload/handler.go:91
+  - action: user.delete
+    note: >-
+      Deleting a global administrator needs a global administrator, and the
+      last global administrator cannot be deleted.
+    sources:
+      - backend/internal/user/handler.go:251
+      - backend/internal/user/handler.go:256
+      - backend/internal/user/service.go:318
+      - backend/internal/user/service.go:352
+      - backend/internal/user/service.go:360
+      - backend/internal/user/service.go:368
+      - backend/internal/user/service.go:828
+  - action: user.update
+    note: >-
+      Changing a global administrator, or setting another user's password,
+      needs a global administrator.
+    sources:
+      - backend/internal/user/handler.go:309
+      - backend/internal/user/handler.go:317
+      - backend/internal/user/service.go:318
+      - backend/internal/user/service.go:352
+      - backend/internal/user/service.go:360
+      - backend/internal/user/service.go:368
+  # Arcane v3.4.0 variable providers: the container kind runs a container on
+  # the manager's own Docker, so it needs the permission to create one there.
+  - action: variable.provider_create
+    note: >-
+      A provider of the container kind also needs containers:create in the
+      local environment (0).
+    sources:
+      - backend/internal/variable/children/provider/service.go:654
+  - action: variable.provider_test
+    note: >-
+      Testing settings that are not saved also needs
+      variables:providers:create, and testing changed settings of a saved
+      provider variables:providers:update. Either of them also needs
+      containers:create in the local environment (0) for the container
+      kind. A saved provider tested as it is needs neither.
+    sources:
+      - backend/internal/variable/children/provider/service.go:331
+      - backend/internal/variable/children/provider/service.go:334
+      - backend/internal/variable/children/provider/service.go:654
+  - action: variable.provider_update
+    note: >-
+      Any change to a provider of the container kind also needs
+      containers:create in the local environment (0).
+    sources:
+      - backend/internal/variable/children/provider/service.go:654
+  # Arcane v3.3.0 (#5201): CheckVolumeAccess refuses a volume named
+  # arcane-rustic-secrets-* (the holder volumes of Rustic's passwords and
+  # S3 keys) to anyone but a global administrator, before it looks at the
+  # caller's volume permission (volume/service.go:904), so every action that
+  # names a volume and reaches it carries the note.
+  - action: volume.delete
+    note: &rustic-secrets >-
+      A volume whose name starts with arcane-rustic-secrets- (Arcane's helper
+      volumes holding backup passwords and S3 keys in plain text) needs a
+      global administrator, even with the permission in the whole
+      environment.
+    sources:
+      - backend/internal/volume/handler.go:288
+      - backend/internal/volume/service.go:904
+  - action: volume.export
+    note: *rustic-secrets
+    sources:
+      - backend/internal/volume/children/backup/handler.go:291
+      - backend/internal/volume/service.go:904
+  - action: volume.get
+    note: *rustic-secrets
+    sources:
+      - backend/internal/volume/handler.go:154
+      - backend/internal/volume/service.go:904
+  - action: volume.rename
+    note: *rustic-secrets
+    sources:
+      - backend/internal/volume/handler.go:225
+      - backend/internal/volume/service.go:904
+  - action: volume.sizes
+    whole_environment: true
+    note: >-
+      Needs volumes:list granted in the whole environment: a grant on single
+      volumes or projects passes the route but is refused here.
+    sources:
+      - backend/internal/volume/handler.go:413
+  - action: volume.usage
+    note: *rustic-secrets
+    sources:
+      - backend/internal/volume/handler.go:359
+      - backend/internal/volume/service.go:904
+  - action: volume.workspace_file_download
+    note: *rustic-secrets
+    sources:
+      - backend/internal/volume/children/workspace/handler.go:102
+      - backend/internal/volume/service.go:904
+  - action: volume.workspace_file_get
+    note: *rustic-secrets
+    sources:
+      - backend/internal/volume/children/workspace/handler.go:89
+      - backend/internal/volume/service.go:904
+  - action: volume.workspace_get
+    note: *rustic-secrets
+    sources:
+      - backend/internal/volume/children/workspace/handler.go:76
+      - backend/internal/volume/service.go:904
+  - action: volume.workspace_update
+    note: >-
+      Each file change also needs its own permission, in the environment or
+      on the volume: volumes:upload to create or update a file or folder,
+      volumes:upload and volumes:delete to rename or move, volumes:delete to
+      delete, volumes:backup to restore a file. A call with no change needs
+      volumes:upload. A volume whose name starts with arcane-rustic-secrets-
+      (Arcane's helper volumes holding backup passwords and S3 keys in plain
+      text) needs a global administrator.
+    sources:
+      - backend/internal/volume/children/workspace/handler.go:121
+      - backend/internal/volume/children/workspace/handler.go:127
+      - backend/internal/volume/children/workspace/handler.go:132
+      - backend/internal/volume/service.go:904
+  - action: volume_backup.create
+    note: *rustic-secrets
+    sources:
+      - backend/internal/volume/children/backup/handler.go:187
+      - backend/internal/volume/service.go:904
+  - action: volume_backup.discover
+    whole_environment: true
+    note: >-
+      Needs volumes:backup granted in the whole environment: a grant on
+      single volumes or projects passes the route but is refused here.
+    sources:
+      - backend/internal/volume/children/backup/handler.go:234
+  - action: volume_backup.list
+    note: *rustic-secrets
+    sources:
+      - backend/internal/volume/children/backup/handler.go:152
+      - backend/internal/volume/service.go:904
+  - action: volume_backup.policy_get
+    note: *rustic-secrets
+    sources:
+      - backend/internal/volume/children/backup/children/policies/handler.go:74
+      - backend/internal/volume/service.go:904
+  - action: volume_backup.policy_update
+    note: >-
+      On the local environment, a volume whose name starts with
+      arcane-rustic-secrets- (Arcane's helper volumes holding backup
+      passwords and S3 keys in plain text) needs a global administrator,
+      even with the permission in the whole environment.
+    sources:
+      - backend/internal/volume/children/backup/children/policies/handler.go:88
+      - backend/internal/volume/service.go:904
+  - action: volume_backup.restore
+    note: *rustic-secrets
+    sources:
+      - backend/internal/volume/children/backup/children/restore/handler.go:59
+      - backend/internal/volume/service.go:904
+  - action: volume_backup.upload
+    note: >-
+      With composeVolume, which creates the volume first, the caller also
+      needs volumes:create in the environment or on the volume. A volume
+      whose name starts with arcane-rustic-secrets- (Arcane's helper volumes
+      holding backup passwords and S3 keys in plain text) needs a global
+      administrator.
+    sources:
+      - backend/internal/volume/children/backup/children/restore/handler.go:142
+      - backend/internal/volume/children/backup/children/restore/handler.go:154
+      - backend/internal/volume/children/backup/children/restore/handler.go:159
+      - backend/internal/volume/service.go:904
+  # Arcane v3.4.0 webhook targets: authorizeTargets checks the triggered
+  # action's permissions in the whole environment for the modes all and
+  # repository, on each target for selected ones, and every target's GitOps
+  # sync mode.
+  - action: webhook.create
+    note: &webhook-target >-
+      Also needs the permission of the action the webhook triggers:
+      image-updates:apply for a container update or an updater run,
+      image-updates:check and image-updates:apply for a project update,
+      containers:start, stop, restart or redeploy, projects:deploy (up,
+      redeploy), projects:down or projects:restart, gitops:sync, and
+      variables:providers:refresh globally for a provider. With targetMode
+      all or repository it is needed in the whole environment, for selected
+      projects or GitOps syncs a grant on each target is enough, and for any
+      other target it is needed in the environment. A backup-mode or
+      bidirectional GitOps sync among the targets also needs gitops:backup
+      or gitops:bidirectional in the environment.
+    sources:
+      - backend/internal/webhook/service.go:383
+      - backend/internal/webhook/targets.go:116
+      - backend/internal/webhook/targets.go:156
+      - backend/internal/webhook/targets.go:159
+      - backend/internal/webhook/targets.go:169
+  - action: webhook.update
+    note: *webhook-target
+    sources:
+      - backend/internal/webhook/service.go:383
+      - backend/internal/webhook/targets.go:116
+      - backend/internal/webhook/targets.go:156
+      - backend/internal/webhook/targets.go:159
+      - backend/internal/webhook/targets.go:169
+
+reviewed:
+  - sources:
+      - backend/internal/ldap/service.go:563
+    reason: >-
+      The LDAP sync works out which synced users the role mappings make
+      global administrators, to grant those before revoking others: a
+      property of the users it writes, not of the caller, whom the route
+      already requires to be a global administrator.
+  - sources:
+      - backend/internal/middleware/role.go:72
+      - backend/internal/middleware/role.go:80
+      - backend/internal/middleware/role.go:110
+      - backend/internal/middleware/role.go:156
+      - backend/internal/middleware/role.go:169
+      - backend/internal/auth/handler.go:1092
+    reason: >-
+      The route-level checks themselves (RequireEchoPermission, with a
+      projects permission on the project the path names, RequireGlobalAdmin,
+      the permission an action argument chooses (RequireActionPermission),
+      RequireSudo, and AuthMiddleware's administrator requirement behind
+      WithAdminRequired), whose requirement permissions.yaml records per
+      route.
+  - sources:
+      - backend/internal/middleware/environment.go:212
+      - backend/internal/middleware/environment.go:220
+      - backend/internal/middleware/environment.go:318
+      - backend/internal/role/service.go:1112
+      - backend/internal/user/service.go:1019
+      - backend/internal/environment/children/proxy/service.go:168
+    reason: >-
+      Arcane's own agent identity (a Sudo permission set, which only the
+      agent token gives) skips the environment proxy's permission check, the
+      forwarding of permissions and the grant-what-you-hold rule for roles,
+      and is shown as holding every permission: no user credential carries
+      it, so no action gains a requirement.
+  - sources:
+      - backend/internal/middleware/environment.go:221
+      - backend/internal/middleware/environment.go:218
+      - backend/internal/middleware/environment.go:332
+      - backend/internal/middleware/environment.go:337
+      - backend/internal/middleware/environment.go:369
+      - backend/internal/environment/children/proxy/service.go:169
+    reason: >-
+      The environment proxy, which applies on the manager, before forwarding
+      a request to a remote environment, the route's permission (with the
+      resource-scoped grants that pass route entry) and the upload
+      session's, and forwards the caller's permissions in that environment
+      for the agent to check the rest: the same requirement, checked where
+      the agent is.
+  - sources:
+      - backend/internal/activity/service.go:769
+      - backend/internal/activity/service.go:910
+    reason: >-
+      Hides job-run entries from activity.list and activity.clear_history
+      unless the caller holds the route's own permission (activities:list,
+      activities:delete) in the route's environment: the requirement the
+      route already checks.
+  - sources:
+      - backend/internal/di/providers.go:193
+      - backend/internal/di/providers.go:195
+      - backend/internal/di/providers.go:198
+      - backend/internal/job/service.go:548
+      - backend/internal/updater/children/execution/service.go:92
+      - backend/internal/updater/children/execution/service.go:95
+      - backend/internal/updater/children/execution/service.go:128
+    reason: >-
+      Checks again, when queued work runs, the permission the route already
+      required of the user who queued it (backups and restores, on the
+      resource when the work names one, or on the volume's project, job
+      runs, container updates, for which an agent keeps the permissions the
+      manager forwarded with the request): a revoked permission stops the
+      work, no new requirement. The transfer requirements the same check
+      applies are noted on the project transfer actions.
+  - sources:
+      - backend/internal/role/service.go:839
+      - backend/internal/role/service.go:842
+    reason: >-
+      An API key's grants count only while its owner holds them: this caps
+      every call made with a key, not one action.
+  - sources:
+      - backend/internal/role/handler.go:106
+      - backend/internal/role/handler.go:130
+      - backend/internal/role/service.go:1102
+    reason: >-
+      Refuses a role (role.create, role.update) or a federated credential's
+      role (federated_credential.create, federated_credential.update) with
+      permissions the caller does not hold. Those routes need a global
+      administrator, who holds every permission, so it never refuses a
+      caller the route admits.
+  - sources:
+      - backend/internal/role/service.go:610
+    reason: >-
+      Finds the global administrators for the guard that refuses to leave
+      none (user.delete's note, role assignments, the LDAP sync): a state
+      rule, not a permission.
+  - sources:
+      - backend/internal/apikey/service.go:528
+    reason: >-
+      Startup reconciliation of the managed default administrator key: no
+      request.
+  - sources:
+      - backend/internal/apns/service.go:636
+    reason: >-
+      Chooses which paired mobile devices receive a push notification (their
+      user needs containers:list in the event's environment, or
+      projects:list there for a deployment's result, and since Arcane
+      v3.4.2 activities:list there for a Live Activity, which the device's
+      events map does not gate, while devices of disabled users get no
+      push): delivery, no action.
+  - sources:
+      - backend/internal/environment/service.go:1518
+    reason: >-
+      Keeps the Swarm role an environment reports for itself only when the
+      caller also holds environments:pair there: a detail the manager
+      records beside the answer, never a refusal.
+  - sources:
+      - backend/internal/image/service.go:419
+    reason: >-
+      After an update Arcane removes the image it replaced only when the
+      caller holds images:delete on it, and keeps the image otherwise: the
+      update itself needs nothing more.
+  - sources:
+      - backend/internal/volume/service.go:458
+      - backend/internal/volume/service.go:476
+    reason: >-
+      The containerNames of a volume hold only the containers the caller may
+      read (containers:read, in the environment or on the container or its
+      project): the field narrows, the call needs nothing more.
+  - sources:
+      - backend/internal/user/service.go:978
+    reason: >-
+      Fills the isGlobalAdmin field of a user in a response: data, no check.
+  - sources:
+      - backend/cli/admin/reset_password.go:204
+    reason: >-
+      Arcane's command-line password reset for a global administrator, run
+      on the server: no API route.
+  - sources:
+      - backend/api/ws/container_stats.go:28
+      - backend/api/ws/exec.go:40
+      - backend/api/ws/log_streams.go:161
+      - backend/api/ws/log_streams.go:355
+      - backend/internal/container/handler.go:345
+      - backend/internal/container/handler.go:379
+      - backend/internal/container/handler.go:397
+      - backend/internal/container/handler.go:410
+      - backend/internal/container/handler.go:442
+      - backend/internal/container/handler.go:589
+      - backend/internal/container/handler.go:685
+      - backend/internal/container/handler.go:703
+      - backend/internal/container/handler.go:750
+      - backend/internal/container/handler.go:791
+      - backend/internal/container/service.go:1569
+      - backend/internal/container/service.go:1601
+      - backend/internal/gitops/handler.go:249
+      - backend/internal/gitops/handler.go:271
+      - backend/internal/gitops/handler.go:311
+      - backend/internal/gitops/handler.go:334
+      - backend/internal/gitops/handler.go:362
+      - backend/internal/gitops/handler.go:380
+      - backend/internal/gitops/handler.go:398
+      - backend/internal/gitops/handler.go:419
+      - backend/internal/gitops/handler.go:440
+      - backend/internal/image/handler.go:190
+      - backend/internal/image/handler.go:214
+      - backend/internal/image/handler.go:244
+      - backend/internal/image/handler.go:283
+      - backend/internal/image/handler.go:318
+      - backend/internal/image/children/attestations/handler.go:49
+      - backend/internal/image/children/patch/handler.go:54
+      - backend/internal/metrics/handler.go:46
+      - backend/internal/network/handler.go:221
+      - backend/internal/network/handler.go:293
+      - backend/internal/network/handler.go:328
+      - backend/internal/volume/handler.go:154
+      - backend/internal/volume/handler.go:225
+      - backend/internal/volume/handler.go:288
+      - backend/internal/volume/handler.go:359
+      - backend/internal/volume/children/backup/handler.go:116
+      - backend/internal/volume/children/backup/handler.go:152
+      - backend/internal/volume/children/backup/handler.go:187
+      - backend/internal/volume/children/backup/handler.go:291
+      - backend/internal/volume/children/backup/children/browser/handler.go:56
+      - backend/internal/volume/children/backup/children/browser/handler.go:63
+      - backend/internal/volume/children/backup/children/policies/handler.go:74
+      - backend/internal/volume/children/backup/children/policies/handler.go:88
+      - backend/internal/volume/children/backup/children/restore/handler.go:59
+      - backend/internal/volume/children/backup/children/restore/handler.go:142
+      - backend/internal/volume/children/workspace/handler.go:76
+      - backend/internal/volume/children/workspace/handler.go:89
+      - backend/internal/volume/children/workspace/handler.go:102
+    reason: >-
+      Arcane v3.2.0 resource-scoped grants: the route's own permission
+      checked on the resource the call names (the container, the project,
+      the GitOps sync, the image, the network, the volume or a backup's
+      volume), directly or through the CheckImageAccess or CheckVolumeAccess
+      function a child handler holds, which a caller holding it in the
+      environment passes at once.
+      A caller holding it only on some resources passes for those and gets
+      403 for the others (a missing container too), and for a whole batch
+      of Swarm task hostnames when any container in it is one of those:
+      what the access hint of the action says of resource-scoped grants, no
+      further requirement.
+  - sources:
+      - backend/api/ws/containers.go:66
+      - backend/api/ws/containers.go:69
+      - backend/internal/container/service.go:2099
+      - backend/internal/container/service.go:2104
+      - backend/internal/gitops/service.go:425
+      - backend/internal/gitops/service.go:426
+      - backend/internal/gitops/service.go:427
+      - backend/internal/image/service.go:1249
+      - backend/internal/image/service.go:1254
+      - backend/internal/network/service.go:379
+      - backend/internal/network/service.go:384
+      - backend/internal/project/service.go:3057
+      - backend/internal/project/service.go:4835
+      - backend/internal/project/service.go:4849
+      - backend/internal/project/service.go:4931
+      - backend/internal/project/service.go:4953
+      - backend/internal/volume/service.go:1016
+      - backend/internal/volume/service.go:1021
+    reason: >-
+      Arcane v3.2.0 resource-scoped grants: a list (containers, the
+      container stats socket, GitOps syncs, images, networks, projects with
+      their counts, tags and references, volumes) holds only the resources
+      the caller's grant names when it holds the route's permission on
+      single resources rather than in the environment. The list narrows,
+      the call needs nothing more.
+
+middlewares:
+  - name: featureMiddleware
+    reason: >-
+      The vulnerability routes answer 403 while the vulnerability management
+      feature is turned off in Arcane's settings: a feature switch, not a
+      permission (backend/internal/vulnerability/module.go).
+  - name: LegacyMultipartMiddleware
+    reason: >-
+      Turns a legacy multipart upload into an upload session, checking the
+      upload kind's permission itself, which is the route's own.
+  - name: inline middleware at backend/api/handlers/stream.go:106
+    reason: >-
+      Sets the event-stream headers and opens a tracing span and a
+      connection metric for the client stream: no check.
+  - name: inline middleware at backend/internal/passkey/module.go:28
+    reason: Sets Cache-Control no-store on the passkey login availability answer.
+  - name: inline middleware at backend/internal/system/children/upgrade/module.go:70
+    reason: Sets the event-stream headers of the upgrade progress stream.
+  - name: withDispatchScope
+    reason: >-
+      Keeps a clone of the caller's request so the resource search can replay
+      it against each list route in-process, as the caller (Arcane v3.3.0,
+      backend/internal/search/handler.go): no check, the replayed routes keep
+      their own.

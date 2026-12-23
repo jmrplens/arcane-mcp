@@ -1,0 +1,25 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "arcane-mcp",
+  "version": "3.0.0",
+  "description": "MCP server for Arcane, the Docker management platform: every Arcane API capability (536 actions in 53 domains: containers, images, Compose projects, volumes, networks, Swarm, environments, registries, templates, backups, vulnerability scans) behind a 2-tool dynamic surface, 53 meta-tools or 536 individual tools, with resources, workflow prompts and completions.",
+  "author": {
+    "name": "José M. Requena Plens",
+    "url": "https://github.com/jmrplens"
+  },
+  "homepage": "https://docs.jmrp.io/arcane-mcp/",
+  "repository": "https://github.com/jmrplens/arcane-mcp",
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "arcane",
+    "docker",
+    "docker-compose",
+    "containers",
+    "swarm",
+    "devops",
+    "ai",
+    "llm"
+  ]
+}

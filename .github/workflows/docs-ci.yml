@@ -1,0 +1,48 @@
+# Documentation quality gates (D35): markdownlint over every Markdown page
+# (.markdownlint-cli2.yaml says what is covered and why some files are not),
+# the action IDs, tool names and catalog figures written in prose, pages and
+# listings (cmd/audit_doc_names), and the tools/list figures the README and the site
+# quote (cmd/audit_tokens). The two audits are also part of `make check`.
+
+name: Docs CI
+
+on:
+  push:
+    # main alone: the branch of a pull request runs through the event below.
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  markdownlint:
+    name: markdownlint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: site/.node-version
+      - name: markdownlint-cli2 (version pinned in mk/docs.mk)
+        run: make lint-md
+
+  names-and-figures:
+    name: Action IDs, tool names and token figures
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: go.mod
+      - name: Every action ID and tool name written in prose exists, every catalog figure is current
+        run: make audit-doc-names
+      - name: Quoted tools/list figures match the measurement
+        run: make audit-tokens

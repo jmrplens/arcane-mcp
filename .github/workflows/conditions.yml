@@ -1,0 +1,113 @@
+# Condition coverage (gobco) and mutation testing (gremlins) on demand.
+#
+# Runs scripts/coverage-conditions.sh and, if asked, scripts/coverage-mutants.sh
+# (the recipes behind `make coverage-conditions` / `make coverage-mutants`) for
+# each package named, and writes the figures to the job summary. Nothing here
+# is a gate unless gate=all is chosen, which fails the job on any condition not
+# evaluated both ways (script exit 3). A run that measured nothing (a failing
+# suite, a package go cannot load, a 0/0 report) fails its job either way.
+#
+# Weekly, the schedule measures the conditions of a fixed package list,
+# report-only: no gate, and no mutation run, which takes too long for every
+# package in one job; dispatch with mutants=true for that.
+#
+#   gh workflow run conditions.yml -f packages="./internal/toolutil ./internal/arcane" -f mutants=true
+
+name: Condition coverage
+
+on:
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+    inputs:
+      packages:
+        description: "Packages to measure, ./internal/toolutil style, separated by spaces."
+        required: true
+        type: string
+      gate:
+        description: "none reports; all fails on any condition not evaluated both ways."
+        default: none
+        type: choice
+        options: [none, all]
+      mutants:
+        description: "Also run gremlins (INVERT_LOGICAL on) on each package."
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  measure:
+    name: Measure
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: go.mod
+      - name: Install gobco and gremlins
+        run: |
+          go install github.com/rillig/gobco@v1.3.4
+          go install github.com/go-gremlins/gremlins/cmd/gremlins@v0.8.0
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+      # Inputs reach the script through the environment, never through
+      # expression syntax inside it, so a value is data whatever it holds.
+      # setup-go's problem matcher would turn every gobco line (file:line:col:)
+      # into an error annotation, so it is removed first.
+      - name: Measure
+        shell: bash
+        env:
+          # A scheduled run has no inputs: the fixed list, no gate, no
+          # mutants.
+          PACKAGES: ${{ inputs.packages || './internal/toolutil ./internal/wiring ./internal/config ./internal/completions ./internal/prompts ./internal/resources ./internal/arcane ./internal/openapi ./internal/tools/dynamic ./internal/tools/livestream ./internal/tools/actioncatalog' }}
+          GATE: ${{ inputs.gate || 'none' }}
+          MUTANTS: ${{ inputs.mutants || false }}
+        run: |
+          echo "::remove-matcher owner=go::"
+          [ "$GATE" = all ] && export GOBCO_GATE=all
+          failed=0
+          {
+            echo "| Package | Conditions | Gate | Mutants |"
+            echo "|---|---|---|---|"
+          } >> "$GITHUB_STEP_SUMMARY"
+          read -r -a pkgs <<<"$PACKAGES"
+          for pkg in "${pkgs[@]}"; do
+            if ! [[ $pkg =~ ^\./[A-Za-z0-9_./-]+$ ]]; then
+              echo "::error::refusing package '$pkg': write it as ./path/to/pkg"
+              failed=1
+              continue
+            fi
+            echo "::group::gobco $pkg"
+            set +e
+            scripts/coverage-conditions.sh "$pkg" 2>&1 | tee /tmp/gobco.txt
+            status=${PIPESTATUS[0]}
+            set -e
+            echo "::endgroup::"
+            figure=$(grep -E '^Condition coverage:' /tmp/gobco.txt | sed 's/Condition coverage: //' || true)
+            case "$status" in
+              0) verdict=ok ;;
+              3) verdict=held; failed=1 ;;
+              *) verdict="not measured ($status)"; failed=1 ;;
+            esac
+            mutants=-
+            if [ "$MUTANTS" = true ]; then
+              echo "::group::gremlins $pkg"
+              set +e
+              scripts/coverage-mutants.sh "$pkg" 2>&1 | tee /tmp/gremlins.txt
+              mstatus=${PIPESTATUS[0]}
+              set -e
+              echo "::endgroup::"
+              if [ "$mstatus" = 0 ]; then
+                mutants=$(grep -E '^Killed:' /tmp/gremlins.txt | tr -d '\n')
+              else
+                mutants="not measured ($mstatus)"
+                failed=1
+              fi
+            fi
+            echo "| \`$pkg\` | ${figure:-none} | $verdict | $mutants |" >> "$GITHUB_STEP_SUMMARY"
+          done
+          exit "$failed"

@@ -1,0 +1,168 @@
+# Dependabot version updates.
+# Docs: https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference
+#
+# Weekly, minor/patch grouped into one pull request per ecosystem. The
+# cooldown gives a compromised release time to be yanked before it is
+# proposed; security updates ignore it. Every entry states one of at least
+# 7 days (cmd/audit_workflow_pins, part of make check, fails otherwise). No
+# `labels`: Dependabot then applies its default labels (dependencies +
+# ecosystem), creating them if missing.
+#
+# Container images (docker, docker-compose) get digest refreshes only: every
+# version update is ignored, so a rebuilt image behind the same tag (a
+# security rebuild of golang or distroless) is proposed, and a tag never
+# moves. The Dockerfile's golang tag tracks the Go version of go.mod and
+# ci.yml, bumped together by hand (test/release holds them equal). Only
+# references pinned by digest (image:tag@sha256:...) have a digest to
+# refresh.
+#
+# Arcane's images (test/e2e/docker-compose.yml, and the agent image
+# test/e2e/podman/Dockerfile copies from) are ignored outright: they
+# are pinned to the release the vendored spec (api/ARCANE_VERSION) describes,
+# and bumping them is part of moving to a new Arcane release (see "Upgrading
+# to a new Arcane release" in the documentation), not a dependency update. So
+# is the locally built arcane-mcp-e2e-podman image, which no registry serves.
+
+version: 2
+
+updates:
+  - package-ecosystem: "gomod"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      timezone: "Europe/Madrid"
+    cooldown:
+      default-days: 7
+      semver-minor-days: 14
+      semver-major-days: 30
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+    groups:
+      go-minor-patch:
+        applies-to: version-updates
+        update-types:
+          - "minor"
+          - "patch"
+    open-pull-requests-limit: 10
+
+  # Documentation site (site/package.json + pnpm-lock.yaml; Dependabot's npm
+  # ecosystem detects the pnpm lockfile).
+  - package-ecosystem: "npm"
+    directory: "/site"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      timezone: "Europe/Madrid"
+    cooldown:
+      default-days: 7
+      semver-minor-days: 14
+      semver-major-days: 30
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+    groups:
+      site-minor-patch:
+        applies-to: version-updates
+        update-types:
+          - "minor"
+          - "patch"
+    open-pull-requests-limit: 5
+
+  # The tools release.yml's upload-pypi job installs beside its OIDC token
+  # (.github/requirements: pypi-upload.in and the hash-pinned lock compiled
+  # from it with pip-compile, D44). Dependabot recompiles the lock with the
+  # pip-compile command its header names, so every hash stays the one of the
+  # file it pins, transitive pins included.
+  - package-ecosystem: "pip"
+    directory: "/.github/requirements"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      timezone: "Europe/Madrid"
+    cooldown:
+      default-days: 7
+      semver-minor-days: 14
+      semver-major-days: 30
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+    groups:
+      pypi-upload:
+        applies-to: version-updates
+        patterns:
+          - "*"
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      timezone: "Europe/Madrid"
+    # Flat cooldown: what matters is not adopting a hijacked tag early.
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+    groups:
+      actions-all:
+        applies-to: version-updates
+        patterns:
+          - "*"
+
+  - package-ecosystem: "docker"
+    directories:
+      - "/"
+      - "/test/e2e/podman"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      timezone: "Europe/Madrid"
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+    ignore:
+      # test/e2e/podman/Dockerfile copies the Arcane agent from its image
+      # (COPY --from=ghcr.io/getarcaneapp/agent:<release>): a release sync,
+      # like the compose file's Arcane images below.
+      - dependency-name: "*getarcaneapp/*"
+      - dependency-name: "*"
+        update-types:
+          - "version-update:semver-major"
+          - "version-update:semver-minor"
+          - "version-update:semver-patch"
+    groups:
+      docker-digests:
+        patterns:
+          - "*"
+
+  - package-ecosystem: "docker-compose"
+    directory: "/test/e2e"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      timezone: "Europe/Madrid"
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+    ignore:
+      # Arcane follows api/ARCANE_VERSION through a release sync, never
+      # Dependabot (no update-types: every update, digests included).
+      - dependency-name: "*getarcaneapp/*"
+      - dependency-name: "*arcane-mcp-e2e-podman"
+      - dependency-name: "*"
+        update-types:
+          - "version-update:semver-major"
+          - "version-update:semver-minor"
+          - "version-update:semver-patch"
+    groups:
+      compose-digests:
+        patterns:
+          - "*"

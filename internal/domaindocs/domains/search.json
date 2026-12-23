@@ -1,0 +1,24 @@
+{
+	"overview": {
+		"en": [
+			"Resource search (since Arcane v3.3.0) finds resources of every type by text in one call, as Arcane's search box does: `search.resources` looks the text up in containers, projects, images, volumes, networks, backups, GitOps syncs, webhooks, Swarm and Podman resources of the environments it is given, and in the manager-wide templates, registries, Git repositories, variables, environments, S3 destinations, users, groups, roles and API keys. Each type is searched with its own list route as the caller, so a type the caller may not list is left out without an error.",
+			"It only reads, and each row carries the type, id and environmentId that the type's own get action takes, such as `container.get` or `volume.get`. To read every match of one type, or to filter by more than text, use that domain's list action instead. Arcane limits the search to 60 calls a minute per client address, and the settings themselves are searched with [Settings](/arcane-mcp/reference/tools/settings/)."
+		],
+		"es": [
+			"La búsqueda de recursos (desde Arcane v3.3.0) encuentra recursos de cualquier tipo por texto en una sola llamada, como el buscador de Arcane: `search.resources` busca el texto en los contenedores, proyectos, imágenes, volúmenes, redes, copias de seguridad, sincronizaciones GitOps, webhooks y recursos de Swarm y Podman de los entornos que recibe, y en las plantillas, registros, repositorios Git, variables, entornos, destinos S3, usuarios, grupos, roles y claves de API de todo el gestor. Cada tipo se busca con su propia ruta de listado en nombre de quien llama, así que un tipo que no puede listar se omite sin error.",
+			"Solo lee, y cada fila lleva el tipo, el id y el environmentId que pide la acción de lectura de su tipo, como `container.get` o `volume.get`. Para leer todas las coincidencias de un tipo, o filtrar por algo más que texto, usa la acción de listado de ese dominio. Arcane limita la búsqueda a 60 llamadas por minuto y dirección de cliente, y los ajustes se buscan con [Ajustes](/arcane-mcp/es/reference/tools/settings/)."
+		]
+	},
+	"questions": {
+		"en": [
+			"Find everything named postgres on the local environment.",
+			"Which containers and volumes on production mention billing?",
+			"Is there a user, group or API key called deploy?"
+		],
+		"es": [
+			"Encuentra todo lo que se llame postgres en el entorno local.",
+			"¿Qué contenedores y volúmenes de producción mencionan billing?",
+			"¿Hay algún usuario, grupo o clave de API llamado deploy?"
+		]
+	}
+}

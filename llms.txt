@@ -1,0 +1,104 @@
+# arcane-mcp
+
+> MCP server for Arcane, the Docker management platform: every capability of Arcane's API (536 actions in 53 domains) as tools for any MCP client, from one static Go binary or container image.
+
+It needs the URL of an Arcane server (`ARCANE_URL`) and an Arcane API key (`ARCANE_API_KEY`, created in Arcane on the Account page, or under System, API Keys for a scoped key); every action runs with that key's permissions. By default it serves two tools, `arcane_find_action` (search the catalog) and `arcane_execute_action` (run one action by ID); `ARCANE_MCP_TOOL_SURFACE=meta` or `individual` serves one tool per domain or per action. Destructive actions need confirmation, `ARCANE_MCP_READ_ONLY=true` hides every action that changes anything, and `ARCANE_MCP_SAFE_MODE=true` previews changes instead of making them. It speaks stdio by default and Streamable HTTP with `ARCANE_MCP_HTTP_ADDR`.
+
+## Install
+
+**No release exists yet, so build it from source**: `git clone https://github.com/jmrplens/arcane-mcp`, then `make build` in it (needs Go 1.27.5), and use the absolute path of `dist/arcane-mcp` as the server's command. The channels below work from the first release on.
+
+Any one of these is the server's command; pass `ARCANE_URL` and `ARCANE_API_KEY` in its environment. The step-by-step guide for an assistant is [llms-install.md](https://github.com/jmrplens/arcane-mcp/blob/main/llms-install.md).
+
+- Container image: `docker run -i --rm -e ARCANE_URL -e ARCANE_API_KEY ghcr.io/jmrplens/arcane-mcp:latest` (ARCANE_URL must be reachable from inside the container)
+- npm: `npx -y @jmrp.io/arcane-mcp`
+- PyPI and NuGet (.NET 10+ SDK): `jmrplens-arcane-mcp`, from the first release on. Do not install that name before then: it is not this project's yet. The PyPI project named arcane-mcp is an unrelated one
+- Homebrew (macOS, Linux): `brew install jmrplens/tap/arcane-mcp`, then `arcane-mcp`
+- winget (Windows): `winget install --id jmrplens.arcane-mcp -e`, then `arcane-mcp`
+- Claude Desktop: the extension `arcane-mcp-<darwin|windows|linux>.mcpb` from [the latest release](https://github.com/jmrplens/arcane-mcp/releases/latest)
+- Binaries for Linux, macOS and Windows (amd64, arm64): [the latest release](https://github.com/jmrplens/arcane-mcp/releases/latest), verified by its signed `checksums.txt`
+
+## Documentation
+
+- [Getting started](https://docs.jmrp.io/arcane-mcp/getting-started/): what the server needs, building it, and a first client entry
+- [Client setup](https://docs.jmrp.io/arcane-mcp/install/clients/): the configuration of every MCP client, stdio and HTTP
+- [Configuration](https://docs.jmrp.io/arcane-mcp/configuration/): every environment variable and flag, HTTP mode, authentication, several Arcane instances
+- [Tool surfaces](https://docs.jmrp.io/arcane-mcp/tool-surfaces/): dynamic (default, two tools), meta (one tool per domain) and individual (one tool per action), and what each costs in context
+- [Safety](https://docs.jmrp.io/arcane-mcp/safety/): destructive actions and confirmation, read-only and safe modes, excluding tools
+- [Known limits](https://docs.jmrp.io/arcane-mcp/known-limits/): what the server does not do, or does with a caveat, each linked to its explanation
+- [Streams and files](https://docs.jmrp.io/arcane-mcp/streams-and-files/): logs, stats, terminal commands and downloads as bounded actions
+- [Use cases](https://docs.jmrp.io/arcane-mcp/use-cases/): example requests and the actions they map to
+- [Resources](https://docs.jmrp.io/arcane-mcp/reference/resources/): the arcane:// resources and workflow guides
+- [Prompts](https://docs.jmrp.io/arcane-mcp/reference/prompts/): the workflow prompts
+- [FAQ](https://docs.jmrp.io/arcane-mcp/faq/): common questions and problems
+- [Privacy](https://docs.jmrp.io/arcane-mcp/privacy/): no telemetry; data flows only between the client, the server and Arcane
+- [Architecture](https://docs.jmrp.io/arcane-mcp/architecture/): the catalog, the three surfaces and how a call runs
+- [Releases](https://docs.jmrp.io/arcane-mcp/development/release/): every distribution channel, release verification, and the release process
+
+## Tool reference
+
+One page per domain lists every action with its parameters and the Arcane routes it covers ([all domains](https://docs.jmrp.io/arcane-mcp/reference/tools/)). An action ID is `<domain>.<action>`; on the meta surface the domain's tool is `arcane_<domain>`.
+
+- [activity](https://docs.jmrp.io/arcane-mcp/reference/tools/activity/): 4 actions; 2 read-only, 2 that change something (1 destructive)
+- [api_key](https://docs.jmrp.io/arcane-mcp/reference/tools/api_key/): 8 actions; 3 read-only, 5 that change something (3 destructive)
+- [app_image](https://docs.jmrp.io/arcane-mcp/reference/tools/app_image/): 10 actions; 4 read-only, 6 that change something (3 destructive)
+- [auth](https://docs.jmrp.io/arcane-mcp/reference/tools/auth/): 13 actions; 3 read-only, 10 that change something (5 destructive)
+- [backup](https://docs.jmrp.io/arcane-mcp/reference/tools/backup/): 26 actions; 13 read-only, 13 that change something (3 destructive)
+- [build](https://docs.jmrp.io/arcane-mcp/reference/tools/build/): 5 actions; 3 read-only, 2 that change something (1 destructive)
+- [container](https://docs.jmrp.io/arcane-mcp/reference/tools/container/): 21 actions; 12 read-only, 9 that change something (4 destructive)
+- [diagnostics](https://docs.jmrp.io/arcane-mcp/reference/tools/diagnostics/): 12 actions; 12 read-only, 0 that change something (0 destructive)
+- [environment](https://docs.jmrp.io/arcane-mcp/reference/tools/environment/): 19 actions; 8 read-only, 11 that change something (3 destructive)
+- [event](https://docs.jmrp.io/arcane-mcp/reference/tools/event/): 7 actions; 5 read-only, 2 that change something (2 destructive)
+- [federated_credential](https://docs.jmrp.io/arcane-mcp/reference/tools/federated_credential/): 6 actions; 2 read-only, 4 that change something (2 destructive)
+- [git_repository](https://docs.jmrp.io/arcane-mcp/reference/tools/git_repository/): 13 actions; 5 read-only, 8 that change something (5 destructive)
+- [gitops](https://docs.jmrp.io/arcane-mcp/reference/tools/gitops/): 13 actions; 7 read-only, 6 that change something (4 destructive)
+- [group](https://docs.jmrp.io/arcane-mcp/reference/tools/group/): 12 actions; 5 read-only, 7 that change something (5 destructive)
+- [image](https://docs.jmrp.io/arcane-mcp/reference/tools/image/): 18 actions; 11 read-only, 7 that change something (2 destructive)
+- [image_update](https://docs.jmrp.io/arcane-mcp/reference/tools/image_update/): 7 actions; 3 read-only, 4 that change something (0 destructive)
+- [job](https://docs.jmrp.io/arcane-mcp/reference/tools/job/): 7 actions; 4 read-only, 3 that change something (2 destructive)
+- [mobile_push](https://docs.jmrp.io/arcane-mcp/reference/tools/mobile_push/): 6 actions; 1 read-only, 5 that change something (1 destructive)
+- [network](https://docs.jmrp.io/arcane-mcp/reference/tools/network/): 8 actions; 4 read-only, 4 that change something (3 destructive)
+- [notification](https://docs.jmrp.io/arcane-mcp/reference/tools/notification/): 8 actions; 4 read-only, 4 that change something (2 destructive)
+- [oidc](https://docs.jmrp.io/arcane-mcp/reference/tools/oidc/): 10 actions; 4 read-only, 6 that change something (1 destructive)
+- [passkey](https://docs.jmrp.io/arcane-mcp/reference/tools/passkey/): 21 actions; 4 read-only, 17 that change something (3 destructive)
+- [podman](https://docs.jmrp.io/arcane-mcp/reference/tools/podman/): 6 actions; 3 read-only, 3 that change something (3 destructive)
+- [podman_pod](https://docs.jmrp.io/arcane-mcp/reference/tools/podman_pod/): 8 actions; 4 read-only, 4 that change something (3 destructive)
+- [podman_quadlet](https://docs.jmrp.io/arcane-mcp/reference/tools/podman_quadlet/): 9 actions; 5 read-only, 4 that change something (3 destructive)
+- [podman_secret](https://docs.jmrp.io/arcane-mcp/reference/tools/podman_secret/): 5 actions; 2 read-only, 3 that change something (2 destructive)
+- [port](https://docs.jmrp.io/arcane-mcp/reference/tools/port/): 1 action; 1 read-only, 0 that change something (0 destructive)
+- [project](https://docs.jmrp.io/arcane-mcp/reference/tools/project/): 31 actions; 18 read-only, 13 that change something (6 destructive)
+- [project_backup](https://docs.jmrp.io/arcane-mcp/reference/tools/project_backup/): 9 actions; 4 read-only, 5 that change something (2 destructive)
+- [registry](https://docs.jmrp.io/arcane-mcp/reference/tools/registry/): 12 actions; 6 read-only, 6 that change something (4 destructive)
+- [role](https://docs.jmrp.io/arcane-mcp/reference/tools/role/): 8 actions; 4 read-only, 4 that change something (3 destructive)
+- [s3_destination](https://docs.jmrp.io/arcane-mcp/reference/tools/s3_destination/): 10 actions; 4 read-only, 6 that change something (3 destructive)
+- [search](https://docs.jmrp.io/arcane-mcp/reference/tools/search/): 1 action; 1 read-only, 0 that change something (0 destructive)
+- [server](https://docs.jmrp.io/arcane-mcp/reference/tools/server/): 4 actions; 4 read-only, 0 that change something (0 destructive)
+- [settings](https://docs.jmrp.io/arcane-mcp/reference/tools/settings/): 9 actions; 6 read-only, 3 that change something (3 destructive)
+- [stream](https://docs.jmrp.io/arcane-mcp/reference/tools/stream/): 1 action; 1 read-only, 0 that change something (0 destructive)
+- [swarm](https://docs.jmrp.io/arcane-mcp/reference/tools/swarm/): 13 actions; 6 read-only, 7 that change something (6 destructive)
+- [swarm_config](https://docs.jmrp.io/arcane-mcp/reference/tools/swarm_config/): 5 actions; 2 read-only, 3 that change something (1 destructive)
+- [swarm_node](https://docs.jmrp.io/arcane-mcp/reference/tools/swarm_node/): 11 actions; 3 read-only, 8 that change something (6 destructive)
+- [swarm_secret](https://docs.jmrp.io/arcane-mcp/reference/tools/swarm_secret/): 5 actions; 2 read-only, 3 that change something (1 destructive)
+- [swarm_service](https://docs.jmrp.io/arcane-mcp/reference/tools/swarm_service/): 9 actions; 4 read-only, 5 that change something (4 destructive)
+- [swarm_stack](https://docs.jmrp.io/arcane-mcp/reference/tools/swarm_stack/): 12 actions; 6 read-only, 6 that change something (6 destructive)
+- [swarm_task](https://docs.jmrp.io/arcane-mcp/reference/tools/swarm_task/): 1 action; 1 read-only, 0 that change something (0 destructive)
+- [system](https://docs.jmrp.io/arcane-mcp/reference/tools/system/): 14 actions; 10 read-only, 4 that change something (4 destructive)
+- [template](https://docs.jmrp.io/arcane-mcp/reference/tools/template/): 15 actions; 7 read-only, 8 that change something (5 destructive)
+- [updater](https://docs.jmrp.io/arcane-mcp/reference/tools/updater/): 8 actions; 4 read-only, 4 that change something (3 destructive)
+- [upload](https://docs.jmrp.io/arcane-mcp/reference/tools/upload/): 6 actions; 2 read-only, 4 that change something (1 destructive)
+- [user](https://docs.jmrp.io/arcane-mcp/reference/tools/user/): 7 actions; 3 read-only, 4 that change something (3 destructive)
+- [variable](https://docs.jmrp.io/arcane-mcp/reference/tools/variable/): 15 actions; 6 read-only, 9 that change something (4 destructive)
+- [volume](https://docs.jmrp.io/arcane-mcp/reference/tools/volume/): 14 actions; 8 read-only, 6 that change something (3 destructive)
+- [volume_backup](https://docs.jmrp.io/arcane-mcp/reference/tools/volume_backup/): 13 actions; 6 read-only, 7 that change something (3 destructive)
+- [vulnerability](https://docs.jmrp.io/arcane-mcp/reference/tools/vulnerability/): 15 actions; 11 read-only, 4 that change something (2 destructive)
+- [webhook](https://docs.jmrp.io/arcane-mcp/reference/tools/webhook/): 5 actions; 1 read-only, 4 that change something (4 destructive)
+
+## References for models
+
+- [Medium reference](https://docs.jmrp.io/arcane-mcp/llms-medium.txt): every action in one line (kind, title, description, parameter names), the domain overviews, resources and prompts, without schemas; about 208 KB, small enough to load whole
+- [Full reference](https://docs.jmrp.io/arcane-mcp/llms-full.txt): every action with its usage note, access, example, parameters and input and output schemas; about 3.9 MB, to search rather than load
+
+## Optional
+
+- [Capabilities](https://github.com/jmrplens/arcane-mcp/blob/main/docs/capabilities.md): every Arcane operation and the action that covers it
+- [Source](https://github.com/jmrplens/arcane-mcp): the repository, issues and releases

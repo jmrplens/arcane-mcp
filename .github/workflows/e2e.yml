@@ -1,0 +1,176 @@
+name: E2E
+
+# The live suite: a Docker-in-Docker estate of Arcane managers and agents
+# (test/e2e/README.md), every scenario on all three tool surfaces through the
+# real arcane-mcp binary, then the coverage audit. Two legs, one per
+# transport: stdio (what make test-e2e runs) and Streamable HTTP. The v2
+# suite's go test took about 23 minutes a leg (the job about 26); the v3
+# suite has about three times its scenarios, so expect well over an hour
+# each. It runs on demand and weekly rather than on every push.
+#
+# Limits (docs/decisions.md, D16): go test's -timeout is 150m, about twice
+# the expected run and above the 2 h 12 min a full run took on a loaded
+# 4-core machine, and the job's 180 minutes add the estate, the build, the
+# fold and the teardown. A run cut by -timeout keeps the ledger the suite
+# saves a minute before it (a run with timedOut and exit code 2, the
+# scenarios still running failed), so the fold below still records what ran;
+# the record lists "(go test -timeout)" among the failures and -check-record
+# reports it as record-timeout.
+#
+# Output schemas: each leg holds every successful result to its
+# action's output schema, and a misfit fails the leg. The stdio leg runs the
+# server as users run it, output schemas on: it watches for the note the
+# server adds when it had to conform a result. The http leg validates:
+# E2E_VALIDATE_OUTPUT=1 turns output schemas off in the servers it starts
+# and checks Arcane's values as they came. Each leg's report is an artifact,
+# and a leg also fails when an action it saw succeed had no result checked.
+# The release calls this workflow, so a misfit blocks a release.
+#
+# Three ways in: by hand (workflow_dispatch, on the branch chosen), the weekly
+# schedule, and as the release pipeline's E2E gate (workflow_call from
+# release.yml, on the tagged commit, before anything is built). A called run
+# checks out the caller's commit and inherits its event, so nothing here
+# branches on github.event_name. The stdio leg's artifact is the canonical
+# coverage record (D59): make e2e-coverage-adopt takes it into the tree.
+on:
+  workflow_dispatch:
+  workflow_call:
+  schedule:
+    - cron: "0 4 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    name: e2e (${{ matrix.transport }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - transport: stdio
+            validate: "off"
+          - transport: http
+            validate: "on"
+    env:
+      E2E_TRANSPORT: ${{ matrix.transport }}
+      E2E_VALIDATE_OUTPUT: ${{ matrix.validate }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: go.mod
+      - name: Bring the estate up
+        # With the restart policies of test/e2e/docker-compose.restart.yml,
+        # which a local estate leaves out (see the step Estate restarts).
+        env:
+          E2E_RESTART_ON_FAILURE: "true"
+        run: ./test/e2e/scripts/up.sh
+      - name: Build the binary under test
+        # With -cover: every server the suite starts writes its counters
+        # into GOCOVERDIR as it exits, and the step after the suite reports
+        # the binary's statement coverage (a figure, no floor).
+        run: |
+          mkdir -p "$RUNNER_TEMP/arcane-mcp" "$RUNNER_TEMP/e2e-cover"
+          CGO_ENABLED=0 go build -trimpath -cover -o "$RUNNER_TEMP/arcane-mcp/arcane-mcp" ./cmd/arcane-mcp
+      - name: Live suite
+        # A misfit to an output schema fails this step after the scenarios:
+        # the log ends with one line per misfit (action, JSON Pointer, what
+        # was expected and what came, surfaces, a sample).
+        # E2E_PULL_RETRIES collects the image.pull retries of the suite
+        # (pull_helpers_test.go): go test drops a passing package's output.
+        run: GOCOVERDIR="$RUNNER_TEMP/e2e-cover" E2E_OUTPUT_REPORT="$RUNNER_TEMP/e2e-output-report.json" E2E_PULL_RETRIES="$RUNNER_TEMP/e2e-pull-retries.txt" E2E_SERVER_BINARY="$RUNNER_TEMP/arcane-mcp/arcane-mcp" go test -tags e2e ./test/e2e/... -count=1 -timeout 150m
+      - name: Estate restarts
+        # The managers and the Docker agents restart on failure in CI
+        # (test/e2e/docker-compose.restart.yml): a crash then costs the
+        # scenarios it hit, not the rest of the run, and is reported here
+        # rather than hidden. Listed: every container that restarted, and
+        # every container with that policy that is not running now (its
+        # three tries spent, or an exit with code 0, which the policy does
+        # not restart).
+        if: always()
+        run: |
+          restarted=$(docker ps -a --filter label=com.docker.compose.project=arcane-mcp-e2e --format '{{.Names}}' |
+            while read -r c; do
+              docker inspect -f '{{.Name}} policy={{.HostConfig.RestartPolicy.Name}} restarts={{.RestartCount}} status={{.State.Status}} exit={{.State.ExitCode}} started={{.State.StartedAt}}' "$c" || true
+            done | grep -Ev ' restarts=0 status=running | policy=(no)? restarts=0 ' || true)
+          if [ -z "$restarted" ]; then
+            echo "No estate container restarted or stopped."
+            exit 0
+          fi
+          echo "::warning title=estate restarts::an estate container restarted or stopped during the run, listed in the job summary"
+          { echo "### Estate restarts ($E2E_TRANSPORT)"; echo; echo '```text'; echo "$restarted"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Pull retries
+        # A registry's rate limit or dropped connection the suite retried
+        # past, or an estate image a daemon lacked and the suite pulled
+        # (up.sh loads them): one warning, and the lines in the job summary.
+        if: always()
+        run: |
+          f="$RUNNER_TEMP/e2e-pull-retries.txt"
+          if [ ! -s "$f" ]; then
+            echo "No image.pull was retried."
+            exit 0
+          fi
+          n=$(wc -l < "$f")
+          echo "::warning title=image.pull retries::${n} image.pull retry or estate image pull line(s), listed in the job summary"
+          { echo "### image.pull retries ($E2E_TRANSPORT)"; echo; echo '```text'; cat "$f"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Statement coverage of the binary
+        if: always()
+        run: scripts/e2e-cover-report.sh "$RUNNER_TEMP/e2e-cover" "$RUNNER_TEMP/e2e-cover.out"
+      - name: Every action exercised on every surface
+        # registry.getarcane.app, where template.download fetches compose
+        # files, fails to answer now and then (GitHub's runners got 502 on
+        # 2026-10-24); the suite accepts that one error.
+        run: go run ./cmd/audit_e2e_gaps -allow template.download
+      - name: Fold the coverage record
+        if: always()
+        run: go run ./cmd/audit_e2e_coverage -record -allow-failures
+      - name: Upload the coverage record
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-coverage-${{ matrix.transport }}
+          path: |
+            test/e2e/coverage-record.json
+            site/src/content/docs/testing/e2e-coverage.md
+            site/src/content/docs/es/testing/e2e-coverage.md
+          retention-days: 30
+      - name: Upload the output schema report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-output-report-${{ matrix.transport }}
+          path: ${{ runner.temp }}/e2e-output-report.json
+          if-no-files-found: ignore
+          retention-days: 30
+      - name: Estate state after a failure
+        # A CI run lost manager a mid-suite (connection refused on
+        # 13552 until the end) with nothing in the log to say why: the
+        # state, exit code and OOM flag of every estate container, the
+        # managers' last log lines, the runner's memory and disk and the
+        # kernel's OOM lines tell a crash from an exhausted runner.
+        # Every command may fail on a half-gone estate: none may end the
+        # step before the others have printed.
+        if: failure()
+        continue-on-error: true
+        run: |
+          docker ps -a --filter label=com.docker.compose.project=arcane-mcp-e2e \
+            --format '{{.Names}}' | while read -r c; do
+            docker inspect -f '{{.Name}} status={{.State.Status}} exit={{.State.ExitCode}} oom={{.State.OOMKilled}} restarts={{.RestartCount}} started={{.State.StartedAt}} finished={{.State.FinishedAt}} error={{.State.Error}}' "$c" || true
+          done || true
+          docker stats --no-stream --format '{{.Name}} cpu={{.CPUPerc}} mem={{.MemUsage}}' || true
+          free -m || true
+          df -h / || true
+          sudo dmesg -T | grep -iE 'out of memory|oom-kill|killed process' | tail -20 || true
+          for c in arcane-mcp-e2e-arcane-a-1 arcane-mcp-e2e-arcane-b-1; do
+            echo "::group::last log lines of $c"
+            docker logs --tail 150 "$c" 2>&1 || true
+            echo "::endgroup::"
+          done
+      - name: Tear down
+        if: always()
+        run: ./test/e2e/scripts/down.sh

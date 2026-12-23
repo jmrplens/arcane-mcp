@@ -1,0 +1,90 @@
+---
+title: Arcane MCP Server
+description: Open source Model Context Protocol server for Arcane, the Docker management platform. Every Arcane capability, 536 actions in 53 domains, on three tool surfaces.
+template: splash
+editUrl: false
+lastUpdated: false
+hero:
+  tagline: Give your AI assistant the whole of Arcane — containers, images, Compose projects, Swarm, environments, registries, GitOps, backups, users and settings — through one Model Context Protocol server.
+  actions:
+    - text: Get started
+      link: /arcane-mcp/getting-started/
+      icon: right-arrow
+      variant: primary
+    - text: Tool reference
+      link: /arcane-mcp/reference/tools/
+      variant: secondary
+    - text: View on GitHub
+      link: https://github.com/jmrplens/arcane-mcp
+      icon: external
+      variant: minimal
+---
+
+import { Card, CardGrid, LinkCard } from "@astrojs/starlight/components";
+
+arcane-mcp connects any MCP client — Claude Desktop, Claude Code, VS Code with GitHub Copilot and the rest — to an [Arcane](https://github.com/getarcaneapp/arcane) server, so you can ask _"which containers are unhealthy on my NAS environment?"_, _"pull nginx:1.27 and redeploy the web project"_ or _"show the last 50 log lines of the database container"_ and have it done through Arcane's own API, with Arcane's own permissions.
+
+arcane-mcp is an independent community project, not affiliated with or endorsed by the Arcane project. Arcane and Docker are names of their respective owners.
+
+<CardGrid>
+	<Card title="1:1 parity with Arcane" icon="approve-check">
+		Every operation in Arcane v3.4.2's OpenAPI document (525, the HEAD twin
+		of the health check and two pprof twins aside) and every
+		route Arcane serves outside it — WebSocket logs and stats, the container
+		terminal, the webhook trigger, the federated token exchange — maps
+		to one catalog action: **536 actions in 53 domains**. A CI audit fails
+		the build if Arcane gains a route without an action.
+	</Card>
+	<Card title="Three tool surfaces, one catalog" icon="puzzle">
+		**dynamic** (default): two tools, `arcane_find_action` and
+		`arcane_execute_action`. **meta**: one tool per domain (53).
+		**individual**: one tool per action (536). All three dispatch through the
+		same code, so they cannot drift apart.
+	</Card>
+	<Card title="Safe where it matters" icon="warning">
+		Destructive actions — deletes, prunes, kills, restores, redeploys — need
+		`confirm: true`. Read-only mode removes every mutating action; safe mode
+		answers them with a preview of the request instead of sending it.
+	</Card>
+	<Card title="Validated against live Arcane" icon="rocket">
+		An end-to-end suite runs every scenario on all three surfaces against a
+		disposable Docker-in-Docker estate of real Arcane v3.4.2 managers,
+		agents on WebSocket and gRPC tunnels, a Swarm cluster and a Podman host, and a ledger records which
+		actions it exercised.
+	</Card>
+	<Card title="Schemas straight from Arcane" icon="document">
+		Input schemas are derived from Arcane's own OpenAPI document, which is
+		generated from the code that routes requests, so the model sees exactly
+		what Arcane validates against.
+	</Card>
+	<Card title="Streams become answers" icon="list-format">
+		Logs, stats, the event feed and the container terminal are bounded
+		actions that listen for a few seconds and return what arrived; image
+		pulls and project deploys are followed to the end and summarised.
+	</Card>
+</CardGrid>
+
+## Where to go next
+
+<CardGrid>
+	<LinkCard
+		title="Getting started"
+		description="Create an Arcane API key, build the server and add it to your MCP client."
+		href="/arcane-mcp/getting-started/"
+	/>
+	<LinkCard
+		title="Tool surfaces"
+		description="dynamic, meta or individual: call shapes and how to choose."
+		href="/arcane-mcp/tool-surfaces/"
+	/>
+	<LinkCard
+		title="Safety"
+		description="Confirmation, read-only mode, safe mode, exclusions and per-client keys."
+		href="/arcane-mcp/safety/"
+	/>
+	<LinkCard
+		title="Tool reference"
+		description="Every action of every domain, with its route and tool names."
+		href="/arcane-mcp/reference/tools/"
+	/>
+</CardGrid>

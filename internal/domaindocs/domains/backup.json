@@ -1,0 +1,30 @@
+{
+	"overview": {
+		"en": [
+			"The backup domain covers Arcane's own disaster recovery and the backups it runs for many resources at once. A system backup holds a manager's data directory with its SQLite database (or, since Arcane v3.3.0, a dump of its PostgreSQL database), encrypted with the recovery key: create the key with `backup.recovery_key_generate` and store it with `backup.recovery_key_set`, then start a backup with `backup.create` (local, S3 or both, and since Arcane v3.2.1 for the environments `backup.options` lists, each agent backing up its own data) and follow it in `backup.list`, which gives the backupId the other actions take. `backup.policies_update` schedules system backups with a five-field cron and a retention count. The same domain holds the global volume policies (`backup.volume_config_update`, run now with `backup.volume_run`) and the global project policies (`backup.project_config_update`, run now with `backup.project_run`). `backup.history` lists every backup record this manager holds, `backup.environment_history` those of one environment, and `backup.discover` imports system backups that have no record yet.",
+			"`backup.restore` is destructive: action restore stops Arcane and replaces its data directory with the backup's, losing what Arcane stored since but keeping the project folders unless the backup predates Arcane v3.2.0, and action restorefiles overwrites project files from a backup taken before Arcane v3.2.0. Deleting a backup and replacing the recovery key, which re-keys every existing backup, also ask for confirmation, and the policy updates replace their whole lists. Since Arcane v3.2.0 a system backup holds no projects or volume data: a single volume's backups are in [Volume backups](/arcane-mcp/reference/tools/volume_backup/), a single project's in [Project backups](/arcane-mcp/reference/tools/project_backup/), and the S3 targets in [S3 destinations](/arcane-mcp/reference/tools/s3_destination/)."
+		],
+		"es": [
+			"El dominio backup cubre la recuperación ante desastres del propio Arcane y las copias que lanza para muchos recursos a la vez. Una copia de sistema guarda el directorio de datos de un gestor con su base de datos SQLite (o, desde Arcane v3.3.0, un volcado de su base de datos PostgreSQL), cifrada con la clave de recuperación: crea la clave con `backup.recovery_key_generate` y guárdala con `backup.recovery_key_set`, luego inicia una copia con `backup.create` (en local, en S3 o en ambos, y desde Arcane v3.2.1 para los entornos que lista `backup.options`, cada agente copiando sus propios datos) y síguela en `backup.list`, que da el backupId que piden las demás acciones. `backup.policies_update` programa las copias de sistema con un cron de cinco campos y un número de copias que conservar. El mismo dominio guarda las políticas globales de volúmenes (`backup.volume_config_update`, que se lanzan al momento con `backup.volume_run`) y las políticas globales de proyectos (`backup.project_config_update`, que se lanzan al momento con `backup.project_run`). `backup.history` lista todos los registros de copias que guarda este gestor, `backup.environment_history` los de un entorno, y `backup.discover` importa copias de sistema que aún no tienen registro.",
+			"`backup.restore` es destructiva: la acción restore detiene Arcane y sustituye su directorio de datos por el de la copia, perdiendo lo que Arcane guardó desde entonces pero conservando las carpetas de proyectos salvo en una copia anterior a Arcane v3.2.0, y la acción restorefiles sobrescribe ficheros de proyectos desde una copia hecha antes de Arcane v3.2.0. Borrar una copia y cambiar la clave de recuperación, que vuelve a cifrar todas las copias existentes, también piden confirmación, y las actualizaciones de políticas sustituyen sus listas enteras. Desde Arcane v3.2.0 una copia de sistema no guarda proyectos ni datos de volúmenes: las copias de un solo volumen están en [Copias de seguridad de volúmenes](/arcane-mcp/es/reference/tools/volume_backup/), las de un solo proyecto en [Copias de seguridad de proyectos](/arcane-mcp/es/reference/tools/project_backup/) y los destinos S3 en [Destinos S3](/arcane-mcp/es/reference/tools/s3_destination/)."
+		]
+	},
+	"questions": {
+		"en": [
+			"Did last night's Arcane system backup succeed?",
+			"Back up Arcane now to S3 and keep a local copy",
+			"Back up Arcane every night at 3 and keep the last 7",
+			"Back up every volume except the cache ones every Sunday",
+			"Which backups does the edge environment hold?",
+			"Roll Arcane back to yesterday's system backup"
+		],
+		"es": [
+			"¿Salió bien la copia de sistema de Arcane de anoche?",
+			"Haz ahora una copia de Arcane en S3 y guarda también una copia local",
+			"Haz una copia de Arcane cada noche a las 3 y conserva las 7 últimas",
+			"Haz una copia de todos los volúmenes salvo los de caché cada domingo",
+			"¿Qué copias guarda el entorno edge?",
+			"Devuelve Arcane a la copia de sistema de ayer"
+		]
+	}
+}

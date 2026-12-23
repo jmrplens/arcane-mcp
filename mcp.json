@@ -1,0 +1,35 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "arcane": {
+      "type": "stdio",
+      "command": "docker",
+      "args": [
+        "run",
+        "-i",
+        "--rm",
+        "-e",
+        "ARCANE_URL",
+        "-e",
+        "ARCANE_API_KEY",
+        "-e",
+        "ARCANE_ENVIRONMENT_ID",
+        "-e",
+        "ARCANE_MCP_TOOL_SURFACE",
+        "-e",
+        "ARCANE_MCP_READ_ONLY",
+        "-e",
+        "ARCANE_MCP_SAFE_MODE",
+        "-e",
+        "ARCANE_SKIP_TLS_VERIFY",
+        "-e",
+        "ARCANE_MCP_LOG_LEVEL",
+        "-e",
+        "ARCANE_MCP_ICONS",
+        "-e",
+        "ARCANE_MCP_OUTPUT_SCHEMAS",
+        "ghcr.io/jmrplens/arcane-mcp:latest"
+      ]
+    }
+  }
+}

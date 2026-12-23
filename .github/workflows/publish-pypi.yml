@@ -1,0 +1,151 @@
+# PyPI: the jmrplens-arcane-mcp platform wheels (`uvx jmrplens-arcane-mcp`;
+# the name arcane-mcp on PyPI belongs to another project).
+#
+# A reusable workflow (D29's channel contract), called by release.yml after
+# the release is published, never run on its own. It builds and validates;
+# it does NOT upload. The six wheels are built from the release's raw
+# binaries (the release-dist artifact this run produced, checked against
+# checksums.txt and, outside a rehearsal, against that file's cosign
+# signature) by scripts/build_pypi.py, validated offline by
+# scripts/validate_pypi.py (metadata, RECORD, each binary's format against
+# its tag, a second byte-identical build, and the host's wheel installed
+# into a fresh virtual environment with pip --no-index and run), checked
+# with the upload's own hash-pinned twine (scripts/upload-pypi.sh --dry-run),
+# and handed on as the `pypi-wheels` artifact, with their SHA-256s as the
+# workflow's `wheels_sha256` output.
+#
+# The upload is release.yml's upload-pypi job: PyPI's trusted publishing
+# rejects a token minted inside a reusable workflow (pypa/gh-action-pypi-
+# publish#166, pypi/warehouse#11096), and pypa's advice is to keep the
+# publish job in the top-level workflow. That job holds the OIDC identity
+# and runs scripts/upload-pypi.sh at the tag; this one holds no identity at
+# all.
+#
+# PyPI has no dist-tags (pip installs the highest version), so `newest`
+# changes nothing here. Rehearsal: the same build and validation, without
+# the signature check (a rehearsal signs nothing); upload-pypi is skipped.
+name: Build the PyPI wheels
+
+on:
+  workflow_call:
+    inputs:
+      release_tag:
+        description: "vX.Y.Z"
+        required: true
+        type: string
+      version:
+        description: "X.Y.Z"
+        required: true
+        type: string
+      newest:
+        description: "Unused: PyPI has no dist-tags (pip installs the highest version)"
+        required: true
+        type: boolean
+      rehearsal:
+        description: "Skip the signature check (nothing is uploaded here either way)"
+        required: true
+        type: boolean
+      artifact:
+        description: "Workflow artifact with the release assets"
+        required: false
+        default: release-dist
+        type: string
+    outputs:
+      wheels_sha256:
+        description: "sha256sum lines of the six validated wheels; upload-pypi checks the artifact against them"
+        value: ${{ jobs.pypi.outputs.wheels_sha256 }}
+
+permissions: {}
+
+env:
+  # The same cosign as release.yml (test/release holds them equal).
+  COSIGN_VERSION: "v3.1.6"
+
+jobs:
+  pypi:
+    name: Build and validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    outputs:
+      wheels_sha256: ${{ steps.digests.outputs.sha256 }}
+    env:
+      REHEARSAL: ${{ inputs.rehearsal }}
+      RELEASE_TAG: ${{ inputs.release_tag }}
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ inputs.artifact }}
+          path: dist/assets
+
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        if: ${{ !inputs.rehearsal }}
+        with:
+          cosign-release: ${{ env.COSIGN_VERSION }}
+
+      # checksums.txt is what release.yml's build job signed; build_pypi.py
+      # then holds every binary and the notices to it.
+      - name: Verify the signed checksums
+        if: ${{ !inputs.rehearsal }}
+        working-directory: dist/assets
+        run: |
+          cosign verify-blob \
+            --bundle checksums.txt.sigstore.json \
+            --certificate-identity "https://github.com/${GITHUB_REPOSITORY}/.github/workflows/release.yml@refs/tags/${RELEASE_TAG}" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            checksums.txt
+
+      # The runner's own Python: both scripts use the standard library only.
+      - name: Build the wheels
+        run: |
+          python3 --version
+          python3 scripts/build_pypi.py --binaries dist/assets --version "$VERSION" --out dist/pypi
+
+      - name: Validate the wheels
+        run: python3 scripts/validate_pypi.py dist/pypi --version "$VERSION" --binaries dist/assets --smoke
+
+      # The digests of the wheels just validated, handed to upload-pypi as a
+      # job output: any job of this run that holds the runtime token could
+      # replace the artifact below, but not this output.
+      - name: Record the validated wheels' digests
+        id: digests
+        working-directory: dist/pypi/wheels
+        run: |
+          set -euo pipefail
+          {
+            echo "sha256<<WHEELS_SHA256_EOF"
+            sha256sum -- *.whl
+            echo "WHEELS_SHA256_EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      # The upload script's first half on every run, rehearsals included:
+      # the hash-pinned twine and pypi-attestations installed from
+      # .github/requirements/pypi-upload.txt and twine check --strict over
+      # the wheels. Nothing is signed, minted or uploaded (no identity here);
+      # release.yml's upload-pypi runs the rest at the tag.
+      - name: Check the wheels with the upload's own tools (dry run)
+        run: bash scripts/upload-pypi.sh dist/pypi/wheels "$VERSION" --dry-run
+
+      # Exactly the six wheels: upload-pypi uploads the whole directory.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pypi-wheels
+          path: dist/pypi/wheels/
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Summary
+        run: |
+          {
+            if [ "$REHEARSAL" = "true" ]; then echo "### PyPI wheels ${VERSION} (rehearsal: not uploaded)"; else echo "### PyPI wheels ${VERSION}"; fi
+            echo
+            echo '| Wheel | Bytes |'
+            echo '| --- | ---: |'
+            find dist/pypi/wheels -type f -printf '| %f | %s |\n' | sort
+          } >> "$GITHUB_STEP_SUMMARY"

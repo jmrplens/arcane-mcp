@@ -1,0 +1,134 @@
+# Documentation site — Astro Starlight → GitHub Pages
+# (https://docs.jmrp.io/arcane-mcp/).
+#
+# Triggers: a push to main that changes the site or what its generated tool
+# reference is built from, and manual dispatch.
+#
+# The site is built every time and published only when the repository variable
+# PAGES_ENABLED is "true". Set it once the repository has a Pages site with
+# GitHub Actions as its source (Settings > Pages): without one the deployment
+# fails, so in a new repository or a fork `deploy` and `headers` are skipped.
+
+name: Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - "!site/node_modules/**"
+      # Inputs of cmd/gen_tool_reference. The reference pages are committed,
+      # and CI's generated job fails when they are stale, so a change here
+      # normally arrives together with the regenerated pages; listing the
+      # inputs still redeploys when it does not.
+      - "api/**"
+      - "internal/tools/**"
+      - "cmd/gen_tool_reference/**"
+      - "cmd/audit_site_headers/**"
+      # The llms references the site publishes (site/scripts/copy-llms.mjs).
+      - "llms.txt"
+      - "llms-medium.txt"
+      - "llms-full.txt"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+# Workflow-wide: a read token and nothing else. The build job runs
+# third-party code (pnpm install), so the Pages credential and the OIDC
+# identity that mints it live on `deploy`, which runs one pinned action and
+# no code of its own.
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build docs
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # Starlight's "last updated" dates come from git history.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: site/package.json
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: site/.node-version
+          cache: pnpm
+          cache-dependency-path: site/pnpm-lock.yaml
+
+      - run: pnpm install --frozen-lockfile
+        working-directory: site
+
+      - run: pnpm run build
+        working-directory: site
+        env:
+          ASTRO_TELEMETRY_DISABLED: "1"
+
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
+        with:
+          path: site/dist
+          # The artifact leaves out dot directories by default, and the site
+          # serves .well-known/security.txt (RFC 9116).
+          include-hidden-files: true
+
+  deploy:
+    name: Deploy
+    needs: build
+    if: vars.PAGES_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write # publish the uploaded artifact
+      id-token: write # actions/deploy-pages authenticates to Pages with OIDC
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
+
+  # GitHub Pages lets a site set none of its own response headers, so the
+  # security headers (Content-Security-Policy with frame-ancestors,
+  # Strict-Transport-Security, X-Content-Type-Options, X-Frame-Options,
+  # Referrer-Policy, Permissions-Policy) come from the Cloudflare rule in
+  # front of docs.jmrp.io, which only the owner can change, and only the live
+  # responses can show them. cmd/audit_site_headers fetches the root the deploy
+  # published and one deep page and judges each header: one missing or
+  # permissive fails this job, with the value to set as an error on the run.
+  # The site is already deployed when this runs, so a failure here is a
+  # regression to fix in Cloudflare, not a deploy to roll back. It holds the
+  # workflow's read token and nothing else.
+  headers:
+    name: Check the security headers
+    needs: deploy
+    runs-on: ubuntu-latest
+    # Building the command takes about a minute; a page that does not answer
+    # is retried four times ten seconds apart, each fetch bounded at thirty.
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: go.mod
+      - name: Judge the deployed site's security headers
+        env:
+          PAGE_URL: ${{ needs.deploy.outputs.page_url }}
+        # Pages reports http:// for a custom domain whose HTTPS is enforced in
+        # front of it (Cloudflare): the headers judged are the https ones.
+        run: |
+          url="https://${PAGE_URL#*://}"
+          go run ./cmd/audit_site_headers -url "$url" -url "${url%/}/es/reference/tools/" -annotate -summary "$GITHUB_STEP_SUMMARY"

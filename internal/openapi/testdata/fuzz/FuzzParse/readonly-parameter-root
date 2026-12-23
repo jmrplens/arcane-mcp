@@ -1,0 +1,2 @@
+go test fuzz v1
+[]byte("{\"paths\":{\"/p\":{\"get\":{\"operationId\":\"p\",\"parameters\":[{\"name\":\"q\",\"in\":\"query\",\"schema\":{\"type\":\"string\",\"readOnly\":true}}]}}}}")

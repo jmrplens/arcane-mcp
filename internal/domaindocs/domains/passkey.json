@@ -1,0 +1,30 @@
+{
+	"overview": {
+		"en": [
+			"Passkeys (WebAuthn credentials) and passkey two-factor sign-in, always for the caller's own account. `passkey.capabilities` is where to start: how many passkeys the account has, whether MFA is on and what a change needs, and `passkey.list` gives the IDs that `passkey.rename` and `passkey.delete` take. Every change after the first passkey needs a step-up token, a proof valid 5 minutes that this server's session re-authenticated, from `passkey.step_up_password` or from a passkey through `passkey.step_up_begin` and `passkey.step_up_finish`. A passkey is enrolled with `passkey.registration_begin` and `passkey.registration_finish`, whose options a WebAuthn authenticator must answer: this server relays the ceremonies but holds no authenticator. `passkey.mfa_enable` makes password and OIDC logins stop at mfa_required, which `passkey.mfa_begin`, `passkey.mfa_finish` and `passkey.recovery_code_use` complete, while `passkey.login_begin` with `passkey.login_finish`, or `passkey.mobile_login_finish` and `passkey.mobile_login_exchange` for the mobile app, sign a user in with a passkey alone. Managing the account needs a logged-in session, not an API key, the login and MFA steps need no credentials, and Arcane allows 5 calls per minute per client IP on each login, MFA and password step-up route.",
+			"`passkey.delete`, `passkey.mfa_disable` and `passkey.recovery_codes_regenerate` are destructive: a deleted passkey stops working at once and only a new registration replaces it, turning MFA off deletes every recovery code and signs the account out of its other sessions, and new recovery codes void every earlier one. `passkey.mfa_enable` asks for no confirmation, but never use it on the account this server logs in with: its next fresh login would stop at mfa_required. Password logins and the caller's profile belong to [Authentication](/arcane-mcp/reference/tools/auth/), other accounts to [Users](/arcane-mcp/reference/tools/user/), and single sign-on to [OIDC](/arcane-mcp/reference/tools/oidc/)."
+		],
+		"es": [
+			"Las passkeys (credenciales WebAuthn) y el inicio de sesión en dos pasos con passkey, siempre de la cuenta de quien llama. `passkey.capabilities` es el punto de partida: cuántas passkeys tiene la cuenta, si el MFA está activo y qué necesita un cambio, y `passkey.list` da los ID que reciben `passkey.rename` y `passkey.delete`. Cada cambio a partir de la primera passkey necesita un token de step-up, una prueba válida 5 minutos de que la sesión de este servidor se volvió a autenticar, de `passkey.step_up_password` o de una passkey mediante `passkey.step_up_begin` y `passkey.step_up_finish`. Una passkey se registra con `passkey.registration_begin` y `passkey.registration_finish`, cuyas opciones tiene que responder un autenticador WebAuthn: este servidor transmite las ceremonias pero no tiene autenticador. `passkey.mfa_enable` hace que los inicios de sesión con contraseña y con OIDC se detengan en mfa_required, que completan `passkey.mfa_begin`, `passkey.mfa_finish` y `passkey.recovery_code_use`, mientras que `passkey.login_begin` con `passkey.login_finish`, o `passkey.mobile_login_finish` y `passkey.mobile_login_exchange` para la app móvil, inician la sesión de un usuario solo con una passkey. Gestionar la cuenta necesita una sesión iniciada, no una clave de API, los pasos de inicio de sesión y de MFA no necesitan credenciales, y Arcane admite 5 llamadas por minuto y por IP de cliente en cada ruta de inicio de sesión, de MFA y de step-up con contraseña.",
+			"`passkey.delete`, `passkey.mfa_disable` y `passkey.recovery_codes_regenerate` son destructivas: una passkey borrada deja de funcionar al momento y solo un registro nuevo la sustituye, desactivar el MFA borra todos los códigos de recuperación y cierra las demás sesiones de la cuenta, y unos códigos de recuperación nuevos anulan todos los anteriores. `passkey.mfa_enable` no pide confirmación, pero nunca la uses en la cuenta con la que inicia sesión este servidor: su siguiente inicio de sesión desde cero se detendría en mfa_required. Los inicios de sesión con contraseña y el perfil de quien llama son cosa de [Autenticación](/arcane-mcp/es/reference/tools/auth/), las demás cuentas de [Usuarios](/arcane-mcp/es/reference/tools/user/), y el inicio de sesión único de [OIDC](/arcane-mcp/es/reference/tools/oidc/)."
+		]
+	},
+	"questions": {
+		"en": [
+			"Which passkeys does my account have, and when was each one last used?",
+			"Can I delete my last passkey without locking myself out?",
+			"Rename my passkey called New Passkey to Work laptop",
+			"Is two-factor sign-in on for my account, and how many recovery codes are left?",
+			"Give me a fresh set of recovery codes",
+			"Is any passkey registered on this Arcane, so that passkey login can work?"
+		],
+		"es": [
+			"¿Qué passkeys tiene mi cuenta y cuándo se usó cada una por última vez?",
+			"¿Puedo borrar mi última passkey sin quedarme sin acceso?",
+			"Cambia el nombre de mi passkey New Passkey a Portátil del trabajo",
+			"¿Está activo el inicio de sesión en dos pasos en mi cuenta y cuántos códigos de recuperación me quedan?",
+			"Dame un juego nuevo de códigos de recuperación",
+			"¿Hay alguna passkey registrada en este Arcane, para que funcione el inicio de sesión con passkey?"
+		]
+	}
+}

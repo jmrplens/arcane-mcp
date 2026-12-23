@@ -1,0 +1,28 @@
+{
+	"overview": {
+		"en": [
+			"Arcane's multiplexed live feed, the one the web UI keeps open, read for a short window. `stream.snapshot` listens for a few seconds (5 by default, at most 120) and returns what arrived on the channels asked for: environments (every environment the caller can see, with its live status), activities (each environment's background tasks, then live updates of the local one), events (which kinds of resource changed in each environment, as revision numbers), version (the running release and whether a newer one exists) and arcane-upgrade (the latest upgrade job). Each channel opens with the current state (arcane-upgrade only once an upgrade job exists), so even a short window shows it, and Arcane adds a heartbeat every 15 seconds. A channel the credential may not read sends nothing instead of failing.",
+			"The domain only reads, so nothing in it is destructive, and the connection always closes when the window ends. The feed holds no history: the event log is in [Events](/arcane-mcp/reference/tools/event/), where `event.wait_changes` also waits for one environment's next change, the tasks behind an activity are in [Activities](/arcane-mcp/reference/tools/activity/), and the environments themselves are managed on [Environments](/arcane-mcp/reference/tools/environment/)."
+		],
+		"es": [
+			"El flujo en vivo multiplexado de Arcane, el que la interfaz web mantiene abierto, leído durante una ventana corta. `stream.snapshot` escucha unos segundos (5 por defecto, como mucho 120) y devuelve lo que llegó por los canales pedidos: environments (cada entorno que el llamante puede ver, con su estado en vivo), activities (las tareas en segundo plano de cada entorno, y después las actualizaciones en vivo del local), events (qué tipos de recurso cambiaron en cada entorno, como números de revisión), version (la versión en marcha y si hay una más nueva) y arcane-upgrade (la última tarea de actualización). Cada canal empieza con el estado actual (arcane-upgrade solo cuando existe una tarea de actualización), así que incluso una ventana corta lo muestra, y Arcane añade un latido cada 15 segundos. Un canal que la credencial no puede leer no envía nada en vez de fallar.",
+			"El dominio solo lee, así que nada en él es destructivo, y la conexión siempre se cierra al acabar la ventana. El flujo no guarda historial: el registro de eventos está en [Eventos](/arcane-mcp/es/reference/tools/event/), donde `event.wait_changes` también espera el siguiente cambio de un entorno, las tareas detrás de una actividad están en [Actividades](/arcane-mcp/es/reference/tools/activity/), y los entornos en sí se gestionan en [Entornos](/arcane-mcp/es/reference/tools/environment/)."
+		]
+	},
+	"questions": {
+		"en": [
+			"Which environments are online right now?",
+			"Watch Arcane for 30 seconds and tell me what changes",
+			"Is any background task running on the local environment at the moment?",
+			"Is a newer Arcane release available?",
+			"Follow the upgrade job that is running"
+		],
+		"es": [
+			"¿Qué entornos están en línea ahora mismo?",
+			"Vigila Arcane durante 30 segundos y dime qué cambia",
+			"¿Hay alguna tarea en segundo plano en marcha en el entorno local ahora mismo?",
+			"¿Hay una versión más nueva de Arcane?",
+			"Sigue la tarea de actualización que está en marcha"
+		]
+	}
+}

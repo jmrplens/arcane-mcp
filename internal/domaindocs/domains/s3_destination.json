@@ -1,0 +1,28 @@
+{
+	"overview": {
+		"en": [
+			"The S3-compatible buckets (AWS S3, MinIO, Ceph, Google Cloud Storage and others) where Arcane stores copies of its system, volume and project backups, kept once per Arcane manager rather than per environment and pushed to every remote environment in the background after each change. `s3_destination.list` gives the id every other action takes, which is also the s3DestinationId of the backup actions and policies, `s3_destination.options` lists every destination sorted by name to pick one, and neither ever returns the secret access key. `s3_destination.test_configuration` checks settings before they are saved, `s3_destination.create` saves them only once the same check passes, `s3_destination.update` changes the fields it sends and checks the result again, and `s3_destination.test` checks a saved destination. Each check writes, reads back and deletes a small object in the bucket, and none creates the bucket.",
+			"`s3_destination.delete` removes Arcane's record with its credentials (the objects in the bucket stay), and Arcane refuses while a backup policy with S3 enabled or a backup stored on the destination still uses it, on this manager or on a remote environment: `s3_destination.usage` answers for this instance. `s3_destination.update` asks for confirmation when it passes a secret access key, because the new one replaces a stored secret that no action reads back. `s3_destination.sync` is the endpoint a manager calls on its agents: it replaces the whole set of the instance it runs on and deletes every destination it does not list, so push again with `environment.sync` on [Environments](/arcane-mcp/reference/tools/environment/) instead. The backups themselves are on [Backups](/arcane-mcp/reference/tools/backup/), [Volume backups](/arcane-mcp/reference/tools/volume_backup/) and [Project backups](/arcane-mcp/reference/tools/project_backup/)."
+		],
+		"es": [
+			"Los buckets compatibles con S3 (AWS S3, MinIO, Ceph, Google Cloud Storage y otros) donde Arcane guarda copias de sus copias de seguridad del sistema, de volúmenes y de proyectos, guardados una vez por manager de Arcane y no por entorno, y enviados a cada entorno remoto en segundo plano tras cada cambio. `s3_destination.list` da el id que toman todas las demás acciones, que es también el s3DestinationId de las acciones y políticas de copia de seguridad, `s3_destination.options` lista todos los destinos ordenados por nombre para elegir uno, y ninguna de las dos devuelve nunca la clave de acceso secreta. `s3_destination.test_configuration` comprueba una configuración antes de guardarla, `s3_destination.create` la guarda solo cuando pasa la misma comprobación, `s3_destination.update` cambia los campos que envía y vuelve a comprobar el resultado, y `s3_destination.test` comprueba un destino guardado. Cada comprobación escribe, vuelve a leer y borra un objeto pequeño en el bucket, y ninguna crea el bucket.",
+			"`s3_destination.delete` quita el registro de Arcane con sus credenciales (los objetos del bucket se quedan), y Arcane se niega mientras una política de copia de seguridad con S3 activado o una copia guardada en el destino lo siga usando, en este manager o en un entorno remoto: `s3_destination.usage` responde por esta instancia. `s3_destination.update` pide confirmación cuando pasa una clave de acceso secreta, porque la nueva sustituye un secreto guardado que ninguna acción vuelve a leer. `s3_destination.sync` es el endpoint que un manager llama en sus agentes: sustituye el conjunto entero de la instancia donde se ejecuta y borra cada destino que no lista, así que para volver a enviarlos usa `environment.sync` en [Entornos](/arcane-mcp/es/reference/tools/environment/). Las copias de seguridad en sí están en [Copias de seguridad](/arcane-mcp/es/reference/tools/backup/), [Copias de seguridad de volúmenes](/arcane-mcp/es/reference/tools/volume_backup/) y [Copias de seguridad de proyectos](/arcane-mcp/es/reference/tools/project_backup/)."
+		]
+	},
+	"questions": {
+		"en": [
+			"Which S3 destinations are configured for backups, and which bucket does each use?",
+			"Add our MinIO bucket arcane-backups at minio.example.com:9000 as a backup destination",
+			"Do the saved credentials of the offsite destination still work?",
+			"Rotate the access key of the Offsite MinIO destination",
+			"Is the old S3 destination still used by a backup policy, and can I delete it?"
+		],
+		"es": [
+			"¿Qué destinos S3 hay configurados para las copias de seguridad, y qué bucket usa cada uno?",
+			"Añade nuestro bucket de MinIO arcane-backups en minio.example.com:9000 como destino de copias de seguridad",
+			"¿Siguen funcionando las credenciales guardadas del destino externo?",
+			"Cambia la clave de acceso del destino Offsite MinIO",
+			"¿Usa todavía alguna política de copia de seguridad el destino S3 antiguo, y puedo borrarlo?"
+		]
+	}
+}

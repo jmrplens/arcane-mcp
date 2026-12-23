@@ -1,0 +1,30 @@
+{
+	"overview": {
+		"en": [
+			"Applying image updates to running containers of one Arcane environment. `updater.status` shows the updates in progress (auto-heal leaves those containers alone until they end), `updater.history` the stored record of each container an update touched (automatic runs, `updater.run` and `updater.container_update`), and `updater.overview` sums those records up per day, with the updates the vulnerability gate blocked and the newest failures with their reason. `updater.project_check` checks the image services of a compose project against their registries and stores the result, without pulling anything. `updater.run` applies the pending updates that earlier checks found, for the whole environment or only for some containers, projects or images, and `dryRun=true` reports what it would do.",
+			"`updater.run` (unless it is a dry run) and `updater.container_update` pull images and recreate containers under new IDs, so they need confirm=true. A manual run also updates containers that are kept out of automatic updates (by label, by the exclusion setting or, in include mode, because they are not included) unless `automatic=true`, which honors them as the scheduled auto-update does. `updater.patch_list` shows the containers and compose services the auto-patch job wants to move to a patched image, and `updater.patch_decide` approves, rejects or rolls back one of them: approve and rollback recreate its containers and need confirm=true, while a rejection is final for that patch. Whether a newer image exists is on [Image updates](/arcane-mcp/reference/tools/image_update/), and applying a project's results service by service is on [Projects](/arcane-mcp/reference/tools/project/)."
+		],
+		"es": [
+			"Aplicar actualizaciones de imagen a los contenedores en marcha de un entorno de Arcane. `updater.status` muestra las actualizaciones en curso (auto-heal deja esos contenedores en paz hasta que terminan), `updater.history` el registro guardado de cada contenedor que tocó una actualización (ejecuciones automáticas, `updater.run` y `updater.container_update`), y `updater.overview` resume esos registros por día, con las actualizaciones que bloqueó el control de vulnerabilidades y los fallos más recientes con su motivo. `updater.project_check` comprueba los servicios con imagen de un proyecto de compose contra sus registros y guarda el resultado, sin descargar nada. `updater.run` aplica las actualizaciones pendientes que encontraron comprobaciones anteriores, en todo el entorno o solo en algunos contenedores, proyectos o imágenes, y `dryRun=true` informa de lo que haría.",
+			"`updater.run` (salvo en simulación) y `updater.container_update` descargan imágenes y recrean contenedores con IDs nuevos, así que necesitan confirm=true. Una ejecución manual actualiza también los contenedores que quedan fuera de las actualizaciones automáticas (por etiqueta, por el ajuste de exclusión o, en modo de inclusión, por no estar incluidos) salvo con `automatic=true`, que los respeta igual que la actualización automática programada. `updater.patch_list` muestra los contenedores y servicios de compose que el trabajo auto-patch quiere pasar a una imagen parcheada, y `updater.patch_decide` aprueba, rechaza o revierte uno de ellos: aprobar y revertir recrean sus contenedores y necesitan confirm=true, mientras que un rechazo es definitivo para ese parche. Si existe una imagen más reciente se consulta en [Actualizaciones de imagen](/arcane-mcp/es/reference/tools/image_update/), y aplicar los resultados de un proyecto servicio a servicio, en [Proyectos](/arcane-mcp/es/reference/tools/project/)."
+		]
+	},
+	"questions": {
+		"en": [
+			"Is any container being updated right now?",
+			"Which updates failed this week, and why?",
+			"Which patched images are waiting for my approval?",
+			"Does the monitoring stack have newer images?",
+			"Show what an update of the web container would do without applying it",
+			"Update the nginx container to the latest image of its tag"
+		],
+		"es": [
+			"¿Se está actualizando algún contenedor ahora mismo?",
+			"¿Qué actualizaciones fallaron esta semana y por qué?",
+			"¿Qué imágenes parcheadas esperan mi aprobación?",
+			"¿Tiene imágenes más recientes la pila de monitorización?",
+			"Muestra qué haría una actualización del contenedor web sin aplicarla",
+			"Actualiza el contenedor nginx a la última imagen de su etiqueta"
+		]
+	}
+}

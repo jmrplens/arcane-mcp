@@ -1,0 +1,30 @@
+{
+	"overview": {
+		"en": [
+			"Docker volumes of an environment: list them with `volume.list` (its name field is the volumeName every other action takes), inspect one with `volume.get`, see which containers mount it with `volume.usage`, and read counts with `volume.counts` and disk usage with `volume.sizes`. `volume.create` makes a named volume with a driver, driver options and labels. The volume workspace browses and edits the files inside a volume through a helper container of Arcane: `volume.workspace_get` lists one folder at a time, `volume.workspace_file_get` reads a text file, `volume.workspace_file_download` fetches any file, and `volume.workspace_update` applies a batch of file changes that succeeds whole or not at all. `volume.export` packs a volume into a tar.gz upload session that a restore can take on the same environment.",
+			"`volume.delete`, `volume.prune` and `volume.workspace_update` are destructive: deleting and pruning remove volumes with their data, and a workspace update can overwrite or delete files that running containers see at once. `volume.rename` copies the data of an unused volume to a new one and then removes the source, so Compose files and containers that still name the old volume must be changed by hand. Arcane's own volumes (its backup volume and volumes labeled as internal) are hidden from the list by default and cannot be deleted or renamed. Backups and their schedules belong to [Volume backups](/arcane-mcp/reference/tools/volume_backup/), the containers that mount a volume to [Containers](/arcane-mcp/reference/tools/container/), and the chunks of an exported archive to [Uploads](/arcane-mcp/reference/tools/upload/)."
+		],
+		"es": [
+			"Volúmenes de Docker de un entorno: se listan con `volume.list` (su campo name es el volumeName que toman todas las demás acciones), se inspecciona uno con `volume.get`, se ve qué contenedores lo montan con `volume.usage`, y se leen los recuentos con `volume.counts` y el uso de disco con `volume.sizes`. `volume.create` crea un volumen con nombre con un driver, opciones del driver y etiquetas. El espacio de trabajo del volumen explora y edita los archivos de dentro de un volumen a través de un contenedor auxiliar de Arcane: `volume.workspace_get` lista una carpeta cada vez, `volume.workspace_file_get` lee un archivo de texto, `volume.workspace_file_download` descarga cualquier archivo, y `volume.workspace_update` aplica un lote de cambios de archivos que se aplica entero o no se aplica. `volume.export` empaqueta un volumen en una sesión de subida tar.gz que una restauración puede tomar en el mismo entorno.",
+			"`volume.delete`, `volume.prune` y `volume.workspace_update` son destructivas: borrar y purgar eliminan volúmenes con sus datos, y una actualización del espacio de trabajo puede sobrescribir o borrar archivos que los contenedores en marcha ven en el acto. `volume.rename` copia los datos de un volumen sin uso a uno nuevo y luego elimina el de origen, así que los archivos Compose y los contenedores que aún nombran el volumen antiguo hay que cambiarlos a mano. Los volúmenes propios de Arcane (su volumen de copias de seguridad y los volúmenes etiquetados como internos) no aparecen en la lista por defecto y no se pueden borrar ni renombrar. Las copias de seguridad y sus calendarios corresponden a [Copias de seguridad de volúmenes](/arcane-mcp/es/reference/tools/volume_backup/), los contenedores que montan un volumen a [Contenedores](/arcane-mcp/es/reference/tools/container/), y los fragmentos de un archivo exportado a [Subidas](/arcane-mcp/es/reference/tools/upload/)."
+		]
+	},
+	"questions": {
+		"en": [
+			"Which volumes on the local environment are not used by any container?",
+			"Which containers use the postgres-data volume?",
+			"Show me the config file inside the app-data volume",
+			"Replace conf/app.ini in the app-data volume with this content",
+			"Rename the volume cache to cache-old",
+			"How much disk space does each volume take?"
+		],
+		"es": [
+			"¿Qué volúmenes del entorno local no usa ningún contenedor?",
+			"¿Qué contenedores usan el volumen postgres-data?",
+			"Muéstrame el archivo de configuración que hay dentro del volumen app-data",
+			"Sustituye conf/app.ini del volumen app-data por este contenido",
+			"Renombra el volumen cache a cache-old",
+			"¿Cuánto espacio de disco ocupa cada volumen?"
+		]
+	}
+}

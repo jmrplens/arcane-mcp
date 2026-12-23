@@ -1,0 +1,30 @@
+# What scripts/upload-pypi.sh installs to upload the release's wheels to PyPI
+# (D44): twine for the upload, and pypi-attestations, with the sigstore
+# client it brings, for the PEP 740 publish attestation of each wheel. They
+# replace pypa/gh-action-pypi-publish, whose composite step runs a container
+# image named by a registry tag.
+#
+# pypi-upload.txt is the lock pip installs from, in --require-hashes and
+# --only-binary :all: mode; it is generated from this file, never edited.
+# Dependabot (the pip entry for /.github/requirements in dependabot.yml)
+# recompiles it with the pip-compile command its header names, after its
+# 7-day cooldown. To change a pin by hand, edit it here and regenerate from
+# this directory, under Python 3.12 with pip 26 or later and pip-tools 7.6:
+#
+#     PIP_UPLOADED_PRIOR_TO=<the date 7 days ago, e.g. 2026-10-25T00:00:00Z> \
+#       pip-compile --generate-hashes --output-file=pypi-upload.txt --strip-extras pypi-upload.in
+#
+# PIP_UPLOADED_PRIOR_TO keeps every release younger than the cooldown (D45)
+# out of the lock, transitive ones included; add --upgrade to move pins the
+# existing lock already holds. The lock of 2026-11-01 was compiled with
+# 2026-10-25T00:00:00Z, the one of 2026-11-05 with 2026-10-29T20:24:12Z,
+# the one of 2026-11-10 with 2026-11-03T23:53:03Z; the one of 2026-12-13
+# without a cutoff, a one-time exception to the cooldown (pip 26.3.1,
+# pip-tools 7.7.0, Python 3.12.16).
+#
+# The lock is compiled for the runner's own python3, which upload-pypi uses:
+# 3.12 on ubuntu-latest (Ubuntu 24.04). pip-compile writes the hashes of
+# every file of each pinned version, so the cp313/cp314 wheels are in it too.
+
+twine==7.0.0
+pypi-attestations==0.0.32

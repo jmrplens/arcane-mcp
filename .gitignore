@@ -1,0 +1,43 @@
+dist/
+coverage.out
+coverage.html
+
+# Secrets and local configuration — never commit
+.env
+.env.*
+!.env.example
+
+# Private working notes and coding-agent settings of one checkout
+# (make check-plan-untracked fails if one is tracked).
+/plan/
+/.claude/
+/CLAUDE.local.md
+
+# e2e estate: written by test/e2e/scripts/up.sh, carries live API keys.
+test/e2e/.estate.json
+test/e2e/.edge.env
+# Podman leg build context: the extra CA bundle up.sh copies in (or an empty file).
+test/e2e/podman/extra-ca.crt
+
+# Binaries an ad-hoc `go build ./cmd/<name>` drops in the repository root.
+/arcane-mcp
+/gen_actions
+/audit_1to1
+test/e2e/.ledger.json
+test/e2e/coverage-record.local.json
+test/e2e/.cover.out
+
+# Documentation site build output and dependencies.
+site/node_modules/
+site/dist/
+site/.astro/
+# Published copies of the root llms*.txt (site/scripts/copy-llms.mjs).
+site/public/llms*.txt
+# Binaries a bare `go build ./cmd/<name>` leaves at the root
+/audit_*
+/gen_*
+/fetch_spec
+/arcane-mcp
+
+# Python bytecode (scripts/*.py run locally)
+__pycache__/

@@ -1,0 +1,340 @@
+# Disposable end-to-end estate for arcane-mcp: two Arcane v3 managers and four
+# tunnel agents (two on the primary daemon with different tunnel transports, a
+# Swarm-mode one and a Podman one), all running against their own
+# Docker-in-Docker (or Podman-in-Docker) daemons. Nothing here touches the host's Docker daemon.
+# See README.md next to this file for ports, the bring-up sequence and the
+# gotchas measured while building it.
+#
+# Why Docker-in-Docker and not the host socket: the e2e suite deletes
+# containers, volumes, images, networks and projects. With the host socket
+# mounted, Arcane's environments would list (and the tests could delete) every
+# container on the developer's machine, including unrelated Arcane instances
+# (measured: through dind every environment starts with 0 containers). The
+# isolation is the kernel's, not a naming convention every test has to honour.
+#
+# Why DOCKER_HOST=tcp://<daemon>:2375 rather than a shared Unix socket: Arcane
+# honours DOCKER_HOST for every Docker call it makes itself (containers,
+# images, compose projects, swarm), over tcp just as over unix. Where it
+# differs is when Arcane starts a helper container on the daemon (the Trivy
+# vulnerability scanner): with a unix:// host it must bind-mount the socket
+# into the helper, and to find the socket's daemon-side path it inspects its
+# own container on that daemon. Arcane does not run inside the dind daemon,
+# so that lookup fails and every scan ends with "failed to resolve socket
+# path ... could not detect Arcane container" (measured, manager and agent
+# alike). With a tcp:// host Arcane skips the mount and hands DOCKER_HOST to
+# the helper instead; the provisioner sets trivyNetwork=host on every
+# environment so the helper shares the dind container's network namespace and
+# can resolve the compose service name. Measured: scan completes.
+#
+# The daemons listen on plain TCP without TLS. That is acceptable only because
+# no daemon port is published: they are reachable from this compose network
+# and nowhere else.
+#
+# Two daemons:
+#   docker        plain engine; managed by arcane-a (local env), arcane-b
+#                 (local env), arcane-agent and arcane-edge. Those four
+#                 Docker views all show the same containers; tests that count
+#                 resources must filter by their own names or labels.
+#   docker-swarm  a separate engine that up.sh puts into single-node Swarm
+#                 mode; managed only by swarm-agent, so Swarm tests never turn
+#                 the primary daemon into a Swarm manager.
+# and one Podman engine, inside the podman-agent container (see that
+# service), so the Podman routes have a real engine.
+#
+# Project directories: Arcane writes a project's files under
+# PROJECTS_DIRECTORY and passes those paths to compose, so a relative bind
+# mount (./data:/data) is resolved by the daemon at the same absolute path.
+# Each Arcane process therefore gets its own subdirectory of a volume that is
+# mounted at the SAME path (/e2e-projects) in the daemon it manages. Measured:
+# without this, a project's bind-mounted files appear as empty directories in
+# its containers; with it, they appear with their content (local, agent and
+# edge environments alike).
+#
+# The four agents carry the "agents" profile: their ARCANE_AGENT_TOKEN (a
+# single-use enrollment token) only exists once the provisioner has created
+# the matching environment on arcane-a and asked it for one (POST
+# /api/agents/{id}/deployment, as the UI's "deploy agent" sheet does). up.sh
+# therefore runs in two passes; see scripts/up.sh.
+#
+# Arcane v3 (this estate pins v3.4.2):
+# - Every Arcane variable carries the ARCANE_ prefix. A manager or agent that
+#   finds a legacy name (APP_URL, ENCRYPTION_KEY, AGENT_TOKEN, ...) without
+#   its new one refuses to start; ANALYTICS_DISABLED and UPDATE_CHECK_DISABLED
+#   became ARCANE_ANALYTICS_ENABLED=false and ARCANE_UPDATE_CHECK_ENABLED=false.
+#   DOCKER_HOST, TZ, PUID and PGID keep their names.
+# - Direct agents (AGENT_MODE, dialled by the manager) are gone: every agent
+#   runs with ARCANE_AGENT=true (the agent image sets it), dials
+#   ARCANE_MANAGER_API_URL, enrolls with its token, stores the agent
+#   credential it gets in exchange in its /app/data volume and keeps a tunnel
+#   open. The agent and edge legs differ by tunnel transport only.
+
+name: arcane-mcp-e2e
+
+x-arcane-common-env: &common-env
+  ARCANE_ANALYTICS_ENABLED: "false"
+  ARCANE_UPDATE_CHECK_ENABLED: "false"
+  ARCANE_LOG_LEVEL: info
+  TZ: UTC
+
+# What every agent shares: the manager it dials. ARCANE_AGENT=true is set by
+# the agent image already; it is repeated so the Podman leg (a binary, not the
+# image) and a reader see the whole contract. Since v3.2.1 an enrollment token
+# carries the manager's ARCANE_APP_URL (#5131), here http://localhost:13552,
+# which an agent on the compose network cannot reach: ARCANE_MANAGER_API_URL
+# still overrides it, so it stays.
+x-agent-env: &agent-env
+  <<: *common-env
+  ARCANE_AGENT: "true"
+  ARCANE_MANAGER_API_URL: http://arcane-a:3552
+
+x-dind: &dind
+  image: docker:28-dind
+  privileged: true
+  environment:
+    DOCKER_TLS_CERTDIR: ""
+  # --host replaces dockerd's default host list, so the local socket (used by
+  # the healthcheck and by `docker compose exec ... docker`) is named too.
+  command: ["--host=unix:///var/run/docker.sock", "--host=tcp://0.0.0.0:2375"]
+  healthcheck:
+    test: ["CMD", "docker", "info"]
+    interval: 2s
+    timeout: 5s
+    retries: 60
+    start_period: 5s
+
+x-arcane-healthcheck: &arcane-healthcheck
+  test: ["CMD", "./arcane", "health"]
+  interval: 2s
+  timeout: 5s
+  retries: 60
+  start_period: 3s
+
+# No healthcheck for the agents: a v3 agent listens on no port at all (it
+# serves the manager's requests through its own tunnel), so `arcane-agent
+# health`, which probes 127.0.0.1:3552, always fails, and the image is
+# distroless (no shell for a process check). `compose up --wait` therefore
+# waits for them to run, and `provision await` proves each one enrolled and
+# connected (status online, tunnel attached, a container listing through the
+# manager).
+
+volumes:
+  dind-data:
+  swarm-data:
+  podman-data:
+  podman-agent-data:
+  projects:
+  swarm-projects:
+  arcane-a-data:
+  arcane-b-data:
+  agent-data:
+  edge-data:
+  swarm-agent-data:
+
+services:
+  # The estate's primary Docker daemon.
+  docker:
+    <<: *dind
+    volumes:
+      - dind-data:/var/lib/docker
+      - projects:/e2e-projects
+
+  # The Swarm leg's own daemon. up.sh runs `docker swarm init` inside it.
+  docker-swarm:
+    <<: *dind
+    volumes:
+      - swarm-data:/var/lib/docker
+      - swarm-projects:/e2e-projects
+
+  # One-shot: create each Arcane process's projects directory, owned by the
+  # unprivileged user Arcane drops to (65532). Arcane only fixes ownership of
+  # its own /app/data; a fresh named volume is root-owned, and the first
+  # project create would otherwise fail with "mkdir ...: permission denied"
+  # (measured). Reuses the dind image so the estate pulls nothing extra.
+  init-projects:
+    image: docker:28-dind
+    entrypoint: ["sh", "-euc"]
+    command:
+      - |
+        mkdir -p /p/arcane-a /p/arcane-b /p/arcane-agent /p/arcane-edge /s/swarm-agent
+        chown -R 65532:65532 /p /s
+    volumes:
+      - projects:/p
+      - swarm-projects:/s
+      # The Swarm stack source root (/app/data/swarm/sources) is not created
+      # here: Arcane creates it itself (since v2.17.0, #4505).
+
+  # Primary manager. Environments: "0" = local (the "docker" daemon), plus the
+  # agent, edge and swarm environments the provisioner registers.
+  arcane-a:
+    image: ghcr.io/getarcaneapp/manager:v3.4.2
+    # In CI it restarts on failure: see docker-compose.restart.yml.
+    environment:
+      <<: *common-env
+      DOCKER_HOST: tcp://docker:2375
+      ARCANE_PROJECTS_DIRECTORY: /e2e-projects/arcane-a
+      # Fixed, test-only key (32 chars). Never reuse outside this estate.
+      ARCANE_ENCRYPTION_KEY: arcane-mcp-e2e-encryption-key-32
+      # Seeds the administrator with a known password (estate.DefaultAdminPassword;
+      # it must pass the default password policy). Without it v3 generates one
+      # and the API refuses nearly every call until it is changed.
+      ARCANE_DEFAULT_ADMIN_PASSWORD: Arcane-e2e-admin1
+      # localhost, not 127.0.0.1: Arcane derives the WebAuthn RP ID from this
+      # URL and go-webauthn refuses an IP address, which disables passkeys.
+      ARCANE_APP_URL: http://localhost:${E2E_ARCANE_A_PORT:-13552}
+      # Every test client reaches the managers from one bridge IP, and Arcane
+      # rate-limits logins per client IP (5/min). Trusting X-Forwarded-For lets
+      # login-heavy scenarios use their own buckets; requests without the
+      # header are unaffected.
+      ARCANE_TRUSTED_PROXIES: "0.0.0.0/0,::/0"
+      # Never the production push relay (apns.getarcane.app): the identity
+      # scenarios start a fake relay on the primary daemon at this address.
+      ARCANE_APNS_RELAY_URL: http://docker:18990
+    # Loopback only: the provisioner leaves admin credentials and API keys in
+    # .estate.json; nothing beyond this host needs to reach the managers.
+    ports:
+      - "127.0.0.1:${E2E_ARCANE_A_PORT:-13552}:3552"
+    volumes:
+      - arcane-a-data:/app/data
+      - projects:/e2e-projects
+    healthcheck: *arcane-healthcheck
+    depends_on:
+      docker:
+        condition: service_healthy
+      init-projects:
+        condition: service_completed_successfully
+
+  # Second, independent manager for multi-instance tests: same daemon, its own
+  # database, users and API keys. Local environment only.
+  arcane-b:
+    image: ghcr.io/getarcaneapp/manager:v3.4.2
+    environment:
+      <<: *common-env
+      DOCKER_HOST: tcp://docker:2375
+      ARCANE_PROJECTS_DIRECTORY: /e2e-projects/arcane-b
+      ARCANE_ENCRYPTION_KEY: arcane-mcp-e2e-encryption-key-32
+      ARCANE_DEFAULT_ADMIN_PASSWORD: Arcane-e2e-admin1
+      ARCANE_APP_URL: http://localhost:${E2E_ARCANE_B_PORT:-13553}
+      # Every test client reaches the managers from one bridge IP, and Arcane
+      # rate-limits logins per client IP (5/min). Trusting X-Forwarded-For lets
+      # login-heavy scenarios use their own buckets; requests without the
+      # header are unaffected.
+      ARCANE_TRUSTED_PROXIES: "0.0.0.0/0,::/0"
+    ports:
+      - "127.0.0.1:${E2E_ARCANE_B_PORT:-13553}:3552"
+    volumes:
+      - arcane-b-data:/app/data
+      - projects:/e2e-projects
+    healthcheck: *arcane-healthcheck
+    depends_on:
+      docker:
+        condition: service_healthy
+      init-projects:
+        condition: service_completed_successfully
+
+  # The "agent" leg: an agent on the primary daemon whose tunnel is forced to
+  # WebSocket. Up to Arcane v2.17 this was a direct agent the manager dialled;
+  # v3 removed those, and the transport is what still sets it apart from the
+  # edge leg. Not published: it dials arcane-a and nothing dials it.
+  arcane-agent:
+    image: ghcr.io/getarcaneapp/agent:v3.4.2
+    profiles: ["agents"]
+    environment:
+      <<: *agent-env
+      ARCANE_AGENT_TOKEN: ${AGENT_TOKEN_AGENT:-}
+      ARCANE_AGENT_TRANSPORT: websocket
+      DOCKER_HOST: tcp://docker:2375
+      ARCANE_PROJECTS_DIRECTORY: /e2e-projects/arcane-agent
+    volumes:
+      - agent-data:/app/data
+      - projects:/e2e-projects
+    depends_on:
+      docker:
+        condition: service_healthy
+      init-projects:
+        condition: service_completed_successfully
+      arcane-a:
+        condition: service_healthy
+
+  # The "edge" leg: an agent on the primary daemon with the default transport
+  # (auto, which connects over gRPC on the manager's HTTP port).
+  arcane-edge:
+    image: ghcr.io/getarcaneapp/agent:v3.4.2
+    profiles: ["agents"]
+    environment:
+      <<: *agent-env
+      ARCANE_AGENT_TOKEN: ${AGENT_TOKEN_EDGE:-}
+      ARCANE_AGENT_TRANSPORT: auto
+      DOCKER_HOST: tcp://docker:2375
+      ARCANE_PROJECTS_DIRECTORY: /e2e-projects/arcane-edge
+    volumes:
+      - edge-data:/app/data
+      - projects:/e2e-projects
+    depends_on:
+      docker:
+        condition: service_healthy
+      init-projects:
+        condition: service_completed_successfully
+      arcane-a:
+        condition: service_healthy
+
+  # Agent on the Swarm manager daemon (it reports the node and cluster IDs
+  # when it enrolls).
+  swarm-agent:
+    image: ghcr.io/getarcaneapp/agent:v3.4.2
+    profiles: ["agents"]
+    environment:
+      <<: *agent-env
+      ARCANE_AGENT_TOKEN: ${AGENT_TOKEN_SWARM:-}
+      DOCKER_HOST: tcp://docker-swarm:2375
+      ARCANE_PROJECTS_DIRECTORY: /e2e-projects/swarm-agent
+    volumes:
+      - swarm-agent-data:/app/data
+      - swarm-projects:/e2e-projects
+    depends_on:
+      docker-swarm:
+        condition: service_healthy
+      init-projects:
+        condition: service_completed_successfully
+      arcane-a:
+        condition: service_healthy
+
+  # The Podman leg: one container with a Podman engine, systemd as PID 1 and
+  # the Arcane agent as a systemd unit on the engine's local socket (built
+  # from podman/Dockerfile, which says why). The agent dials arcane-a like
+  # the others (entrypoint.sh hands it this environment). Arcane serves
+  # /agents/{id}/podman/* for this environment only; every other one answers
+  # that Podman was not detected.
+  # Podman's storage needs a real filesystem (overlay on the container's
+  # overlay fails) and systemd wants /run and /tmp as tmpfs. On cgroup v1
+  # hosts up.sh sets E2E_PODMAN_SYSTEMD_CMDLINE so systemd 257 accepts the
+  # legacy hierarchy; it stays empty on cgroup v2.
+  podman-agent:
+    build:
+      context: ./podman
+    image: arcane-mcp-e2e-podman:v3.4.2
+    profiles: ["agents"]
+    privileged: true
+    cgroup: private
+    tmpfs:
+      - /run
+      - /tmp
+    environment:
+      <<: *agent-env
+      container: docker
+      SYSTEMD_PROC_CMDLINE: ${E2E_PODMAN_SYSTEMD_CMDLINE:-}
+      ARCANE_AGENT_TOKEN: ${AGENT_TOKEN_PODMAN:-}
+    volumes:
+      - podman-data:/var/lib/containers
+      - podman-agent-data:/app/data
+    # systemd booted and the agent unit is running (the agent listens on no
+    # port; see "No healthcheck for the agents" above), so --wait still
+    # covers the slow systemd boot.
+    healthcheck:
+      test: ["CMD", "systemctl", "is-active", "--quiet", "podman.socket", "arcane-agent.service"]
+      interval: 2s
+      timeout: 5s
+      retries: 90
+      start_period: 10s
+    depends_on:
+      arcane-a:
+        condition: service_healthy

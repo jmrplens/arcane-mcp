@@ -1,0 +1,28 @@
+{
+	"overview": {
+		"en": [
+			"Runtime diagnostics of Arcane's own processes, not of the containers they manage. With diagnostics:read: `diagnostics.snapshot` samples the manager's goroutines, memory, garbage collector and open WebSocket connections, `diagnostics.goroutines` groups an environment's live goroutines by identical stack, `diagnostics.run_command` runs a goroutine leak scan on the manager, `diagnostics.actors` reports the background job runtime (actor hosts, actor types, run counts by status) of one environment and `diagnostics.actors_stream` of every environment at once, and `diagnostics.server_logs` returns the manager's recent log entries. With diagnostics:profile: the pprof actions read the Go profiler of one environment's process, the manager for environment 0 and the agent of a remote environment: start from `diagnostics.pprof_index` for the profile names, then `diagnostics.pprof_profile`, `diagnostics.pprof_cpu_profile`, `diagnostics.pprof_trace`, `diagnostics.pprof_cmdline` and `diagnostics.pprof_symbol`.",
+			"Nothing here changes state, so no action asks for confirmation, but both permissions are global and only the built-in Admin role holds them, and profiles can hold in-memory secrets. A CPU profile or a trace blocks for its whole capture, so keep it to a few seconds. Since Arcane v3.3.0 `diagnostics.server_logs` streams every entry, its durations as nanoseconds. An older Arcane drops the stream at the first request log line, so it often returns no entries and says why: there, read the manager container's output with `container.logs` instead. Host resource usage is on [System](/arcane-mcp/reference/tools/system/), Arcane's version and health on [Server](/arcane-mcp/reference/tools/server/), and the history of scheduled jobs on [Jobs](/arcane-mcp/reference/tools/job/)."
+		],
+		"es": [
+			"Diagnóstico en tiempo de ejecución de los propios procesos de Arcane, no de los contenedores que gestionan. Con diagnostics:read: `diagnostics.snapshot` toma muestras de las goroutines, la memoria, el recolector de basura y las conexiones WebSocket abiertas del manager, `diagnostics.goroutines` agrupa las goroutines vivas de un entorno por pila idéntica, `diagnostics.run_command` busca goroutines bloqueadas para siempre en el manager, `diagnostics.actors` informa del motor de tareas en segundo plano (hosts de actores, tipos de actor, ejecuciones por estado) de un entorno y `diagnostics.actors_stream` de todos los entornos a la vez, y `diagnostics.server_logs` devuelve las entradas recientes del registro del manager. Con diagnostics:profile: las acciones pprof leen el perfilador de Go del proceso de un entorno, el manager para el entorno 0 y el agente de un entorno remoto: se empieza por `diagnostics.pprof_index` para los nombres de perfil, y después `diagnostics.pprof_profile`, `diagnostics.pprof_cpu_profile`, `diagnostics.pprof_trace`, `diagnostics.pprof_cmdline` y `diagnostics.pprof_symbol`.",
+			"Nada aquí cambia el estado, así que ninguna acción pide confirmación, pero los dos permisos son globales y entre los roles integrados solo los tiene Admin, y los perfiles pueden contener secretos de la memoria. Un perfil de CPU o una traza bloquean durante toda la captura, así que conviene limitarlos a unos segundos. Desde Arcane v3.3.0 `diagnostics.server_logs` transmite todas las entradas, con las duraciones en nanosegundos. Un Arcane anterior corta el flujo en la primera línea de registro de una petición, así que a menudo no devuelve entradas y explica por qué: ahí se lee en su lugar la salida del contenedor del manager con `container.logs`. El uso de recursos del host está en [Sistema](/arcane-mcp/es/reference/tools/system/), la versión y la salud de Arcane en [Servidor](/arcane-mcp/es/reference/tools/server/), y el historial de las tareas programadas en [Tareas](/arcane-mcp/es/reference/tools/job/)."
+		]
+	},
+	"questions": {
+		"en": [
+			"How many goroutines is the Arcane manager running, and is the count growing?",
+			"Are any goroutines leaked on the Arcane server?",
+			"Which background jobs failed in each environment?",
+			"Show the full goroutine stacks of the agent on the edge environment as text",
+			"Capture a two-second CPU profile of the Arcane manager"
+		],
+		"es": [
+			"¿Cuántas goroutines está ejecutando el manager de Arcane, y va creciendo la cifra?",
+			"¿Hay goroutines bloqueadas para siempre en el servidor de Arcane?",
+			"¿Qué tareas en segundo plano fallaron en cada entorno?",
+			"Muestra como texto las pilas completas de las goroutines del agente del entorno edge",
+			"Captura un perfil de CPU de dos segundos del manager de Arcane"
+		]
+	}
+}

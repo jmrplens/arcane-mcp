@@ -1,0 +1,65 @@
+/* Copyright (c) 2026 José M. Requena Plens */
+/* SPDX-License-Identifier: MIT */
+
+/* ------------------------------------------------------------------ *
+ * arcane-mcp site palette: "container teal".
+ *
+ * The neutral ramp is GitHub's, shared with the sibling
+ * gitlab-mcp-server site so the family reads as one; the accent is this
+ * project's own teal (the sibling is violet, Arcane's own UI is purple).
+ * The values match the brand assets cmd/gen_brand writes; docs/brand.md
+ * holds the palette and the measured contrast of every text pair.
+ *
+ * Unlayered on purpose: Starlight's tokens live in a cascade layer, and
+ * an unlayered rule wins over a layered one whatever its specificity.
+ * ------------------------------------------------------------------ */
+
+/* Dark theme (Starlight's default root scope). The ::backdrop half is
+   Starlight's own: the search dialog paints its backdrop from these. */
+:root,
+::backdrop {
+	--sl-color-white: #ffffff;
+	--sl-color-gray-1: #e6edf3;
+	--sl-color-gray-2: #c9d1d9;
+	--sl-color-gray-3: #8b949e;
+	--sl-color-gray-4: #6e7681;
+	--sl-color-gray-5: #30363d;
+	--sl-color-gray-6: #161b22;
+	--sl-color-black: #0d1117;
+
+	/* On #0d1117: accent-high 15.01:1 (links and the primary button's
+	   ground, whose #0d1117 label reads at the same 15.01:1), accent
+	   10.17:1; accent-high on accent-low 11.43:1. */
+	--sl-color-accent-low: #0b2f2c;
+	--sl-color-accent: #2dd4bf;
+	--sl-color-accent-high: #99f6e4;
+
+	--sl-color-bg-nav: var(--sl-color-gray-6);
+	--sl-color-bg-sidebar: var(--sl-color-gray-6);
+	--sl-color-hairline: #21262d;
+}
+
+/* Light theme. */
+:root[data-theme="light"],
+[data-theme="light"] ::backdrop {
+	--sl-color-white: #1f2328;
+	--sl-color-gray-1: #24292f;
+	--sl-color-gray-2: #3d444d;
+	--sl-color-gray-3: #59636e;
+	--sl-color-gray-4: #818b98;
+	--sl-color-gray-5: #d1d9e0;
+	--sl-color-gray-6: #eff2f5;
+	--sl-color-gray-7: #f6f8fa;
+	--sl-color-black: #ffffff;
+
+	/* On #ffffff: accent 5.47:1 (links; white on it, the primary
+	   button, is the same 5.47:1), 5.14:1 on the #f6f8fa nav ground;
+	   accent-high on accent-low 8.41:1. */
+	--sl-color-accent-low: #ccfbf1;
+	--sl-color-accent: #0f766e;
+	--sl-color-accent-high: #134e4a;
+
+	--sl-color-bg-nav: var(--sl-color-gray-7);
+	--sl-color-bg-sidebar: var(--sl-color-black);
+	--sl-color-hairline: #d1d9e0;
+}

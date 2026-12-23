@@ -1,0 +1,33 @@
+name: Documentation
+description: Report missing, outdated or incorrect documentation
+title: "[Docs]: "
+labels: ["documentation"]
+body:
+  - type: textarea
+    id: where
+    attributes:
+      label: Page
+      description: The URL on https://docs.jmrp.io/arcane-mcp/ or the path in the repository.
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is wrong or missing
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: language
+    attributes:
+      label: Language
+      description: The site is bilingual; both versions are fixed together.
+      options:
+        - label: English
+        - label: Spanish
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Suggested change

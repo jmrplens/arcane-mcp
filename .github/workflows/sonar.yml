@@ -1,0 +1,60 @@
+# SonarCloud analysis (code quality, duplication, coverage).
+#
+# Self-contained rather than a job in ci.yml: it reruns the unit suite to
+# produce coverage.out the way `make cover` does, so ci.yml stays untouched.
+# Until the SONAR_TOKEN secret exists the scan step is skipped and the job
+# passes, so adding this file breaks nothing.
+
+name: SonarCloud
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: sonar-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  sonarcloud:
+    name: SonarCloud
+    runs-on: ubuntu-latest
+    # A hung scanner must not hold a runner for the six-hour default.
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: read # PR decoration reads the pull request
+    env:
+      # Exposed at job level so the step condition can test it: `secrets`
+      # is not available in `if:`.
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # Full history: Sonar's new-code period and blame need it.
+          fetch-depth: 0
+          # The job holds SONAR_TOKEN; leave no git credential behind.
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        if: env.SONAR_TOKEN != ''
+        with:
+          go-version-file: go.mod
+          # The job holds SONAR_TOKEN: no Actions cache another run wrote (D44).
+          cache: false
+      # The recipe of `make cover`, written out: in a job holding a secret,
+      # cmd/audit_workflow_pins judges commands, and it does not follow make.
+      - name: Coverage (as make cover)
+        if: env.SONAR_TOKEN != ''
+        run: |
+          go test ./... -count=1 -coverpkg=./internal/...,./cmd/... -coverprofile=coverage.out
+          go tool cover -func=coverage.out | tail -1
+      - name: SonarCloud scan
+        if: env.SONAR_TOKEN != ''
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
+        env:
+          SONAR_HOST_URL: https://sonarcloud.io
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

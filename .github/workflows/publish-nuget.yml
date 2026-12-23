@@ -1,0 +1,193 @@
+# NuGet: the jmrplens-arcane-mcp .NET tool (`dnx jmrplens-arcane-mcp`; its
+# command is arcane-mcp).
+#
+# A reusable workflow (D29's channel contract), called by release.yml after
+# the release is published, never run on its own. It builds and validates;
+# it does NOT push. The seven packages (the pointer jmrplens-arcane-mcp and the
+# six runtime packages jmrplens-arcane-mcp.<rid>, the .NET 10 layout for platform-specific
+# tools) are built from the release's raw binaries (the release-dist artifact
+# this run produced, checked against checksums.txt and, outside a rehearsal,
+# against that file's cosign signature) by scripts/build_nuget.py, validated
+# offline by scripts/validate_nuget.py (layout, nuspecs, tool settings,
+# .mcp/server.json, each binary against its runtime identifier, a second
+# byte-identical build, and the tool installed from the packages with
+# `dotnet tool install` and run through `dotnet dnx`), and handed on as the
+# `nuget-packages` artifact, with their SHA-256s as the workflow's
+# `packages_sha256` output.
+#
+# The push is release.yml's upload-nuget job: nuget.org's trusted publishing
+# matches the policy against the OIDC token's job_workflow_ref (the called
+# workflow), so NuGet/login fails inside a reusable workflow (NuGet/login#6,
+# #9 for the same repository; NuGetGallery#11000), and the job that holds
+# the identity is a top-level one, as for PyPI.
+#
+# The .NET SDKs are downloaded by hand at exact versions and checked against
+# the SHA-512s Microsoft publishes for them: the newest SDK (release.yml's
+# upload-nuget and mk/release.mk name the same version; test/release holds
+# them equal), and the oldest the install pages promise, which the smoke
+# test runs with as well.
+# NuGet has no dist-tags (the highest version is the default), so `newest`
+# changes nothing here. Rehearsal: the same build and validation, without
+# the signature check (a rehearsal signs nothing), and the pushes listed.
+name: Build the NuGet packages
+
+on:
+  workflow_call:
+    inputs:
+      release_tag:
+        description: "vX.Y.Z"
+        required: true
+        type: string
+      version:
+        description: "X.Y.Z"
+        required: true
+        type: string
+      newest:
+        description: "Unused: NuGet has no dist-tags (the highest version is the default)"
+        required: true
+        type: boolean
+      rehearsal:
+        description: "Skip the signature check (nothing is pushed here either way)"
+        required: true
+        type: boolean
+      artifact:
+        description: "Workflow artifact with the release assets"
+        required: false
+        default: release-dist
+        type: string
+    outputs:
+      packages_sha256:
+        description: "sha256sum lines of the seven validated packages; upload-nuget checks the artifact against them"
+        value: ${{ jobs.nuget.outputs.packages_sha256 }}
+
+permissions: {}
+
+env:
+  # The same cosign as release.yml (test/release holds them equal).
+  COSIGN_VERSION: "v3.1.6"
+  # The SDK the validation installs the tool with, and its published
+  # SHA-512 (builds.dotnet.microsoft.com/dotnet/release-metadata/11.0/releases.json):
+  # the newest SDK, the one upload-nuget pushes with.
+  DOTNET_SDK_VERSION: "11.0.101"
+  DOTNET_SDK_SHA512: "295c0ef8402bc44557afca3ec502aae5cff0fd3b0311e3aa617b15b04d5346bec039012c109fc27f116ab4db2b96f3af0846d72b38dfc5fd7d1aa2c0fc2d6c06"
+  # The oldest SDK the install pages promise, of the .NET version the tool
+  # targets (scripts/build_nuget.py's TOOL_FRAMEWORK; test/release holds the
+  # three equal): the smoke runs again with it, so a framework the pages'
+  # users cannot install fails here (SHA-512 from 10.0/releases.json).
+  DOTNET_MIN_SDK_VERSION: "10.0.405"
+  DOTNET_MIN_SDK_SHA512: "04194d97c08e371b9a91fa0617ad23dc6b228d3f7c776201c01af1433d569f95f3f30c88c6617c3bbc70f54eb8b4c4333a8b02bdb3ec80fb684dce54e2a37da5"
+
+jobs:
+  nuget:
+    name: Build and validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    outputs:
+      packages_sha256: ${{ steps.digests.outputs.sha256 }}
+    env:
+      REHEARSAL: ${{ inputs.rehearsal }}
+      RELEASE_TAG: ${{ inputs.release_tag }}
+      VERSION: ${{ inputs.version }}
+      # The SDK's first-run banner goes to stdout, where the validation's MCP
+      # exchange expects JSON-RPC only.
+      DOTNET_NOLOGO: "1"
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ inputs.artifact }}
+          path: dist/assets
+
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        if: ${{ !inputs.rehearsal }}
+        with:
+          cosign-release: ${{ env.COSIGN_VERSION }}
+
+      # checksums.txt is what release.yml's build job signed; build_nuget.py
+      # then holds every binary and the notices to it.
+      - name: Verify the signed checksums
+        if: ${{ !inputs.rehearsal }}
+        working-directory: dist/assets
+        run: |
+          cosign verify-blob \
+            --bundle checksums.txt.sigstore.json \
+            --certificate-identity "https://github.com/${GITHUB_REPOSITORY}/.github/workflows/release.yml@refs/tags/${RELEASE_TAG}" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            checksums.txt
+
+      - name: Install the .NET SDK
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSL --proto '=https' --tlsv1.2 --retry 3 -o dotnet-sdk.tar.gz \
+            "https://builds.dotnet.microsoft.com/dotnet/Sdk/${DOTNET_SDK_VERSION}/dotnet-sdk-${DOTNET_SDK_VERSION}-linux-x64.tar.gz"
+          echo "${DOTNET_SDK_SHA512}  dotnet-sdk.tar.gz" | sha512sum -c -
+          mkdir dotnet && tar xzf dotnet-sdk.tar.gz -C dotnet && rm dotnet-sdk.tar.gz
+          echo "DOTNET_ROOT=$RUNNER_TEMP/dotnet" >> "$GITHUB_ENV"
+          "$RUNNER_TEMP/dotnet/dotnet" --version
+
+      - name: Install the minimum .NET SDK
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSL --proto '=https' --tlsv1.2 --retry 3 -o dotnet-min-sdk.tar.gz \
+            "https://builds.dotnet.microsoft.com/dotnet/Sdk/${DOTNET_MIN_SDK_VERSION}/dotnet-sdk-${DOTNET_MIN_SDK_VERSION}-linux-x64.tar.gz"
+          echo "${DOTNET_MIN_SDK_SHA512}  dotnet-min-sdk.tar.gz" | sha512sum -c -
+          mkdir dotnet-min && tar xzf dotnet-min-sdk.tar.gz -C dotnet-min && rm dotnet-min-sdk.tar.gz
+          echo "DOTNET_MIN_ROOT=$RUNNER_TEMP/dotnet-min" >> "$GITHUB_ENV"
+          "$RUNNER_TEMP/dotnet-min/dotnet" --version
+
+      - name: Build the packages
+        run: |
+          python3 --version
+          python3 scripts/build_nuget.py --binaries dist/assets --version "$VERSION" --out dist/nuget
+
+      - name: Validate the packages
+        run: python3 scripts/validate_nuget.py dist/nuget --version "$VERSION" --binaries dist/assets --smoke --dotnet "$DOTNET_ROOT/dotnet"
+
+      # Again with the oldest SDK the install pages name: the newest SDK also
+      # installs a tool its older siblings cannot.
+      - name: Validate the packages with the minimum .NET SDK
+        run: python3 scripts/validate_nuget.py dist/nuget --version "$VERSION" --binaries dist/assets --smoke --dotnet "$DOTNET_MIN_ROOT/dotnet"
+
+      # The digests of the packages just validated, handed to upload-nuget as
+      # a job output: any job of this run that holds the runtime token could
+      # replace the artifact below, but not this output.
+      - name: Record the validated packages' digests
+        id: digests
+        working-directory: dist/nuget/packages
+        run: |
+          set -euo pipefail
+          {
+            echo "sha256<<PACKAGES_SHA256_EOF"
+            sha256sum -- *.nupkg
+            echo "PACKAGES_SHA256_EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      # Exactly the seven packages: upload-nuget pushes what it finds.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nuget-packages
+          path: dist/nuget/packages/
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: The pushes upload-nuget makes (rehearsal)
+        if: ${{ inputs.rehearsal }}
+        run: jq -r '.packages[].file | "dotnet nuget push \(.) --source https://api.nuget.org/v3/index.json --skip-duplicate"' dist/nuget/manifest.json
+
+      - name: Summary
+        run: |
+          {
+            if [ "$REHEARSAL" = "true" ]; then echo "### NuGet packages ${VERSION} (rehearsal: not pushed)"; else echo "### NuGet packages ${VERSION}"; fi
+            echo
+            echo '| Package | Bytes |'
+            echo '| --- | ---: |'
+            find dist/nuget/packages -type f -printf '| %f | %s |\n' | sort
+          } >> "$GITHUB_STEP_SUMMARY"

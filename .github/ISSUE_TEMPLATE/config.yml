@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability (private disclosure)
+    url: https://github.com/jmrplens/arcane-mcp/security/advisories/new
+    about: Report a vulnerability privately. Do NOT open a public issue.
+  - name: Documentation
+    url: https://docs.jmrp.io/arcane-mcp/
+    about: Read the documentation site before filing an issue.
+  - name: A bug in Arcane itself
+    url: https://github.com/getarcaneapp/arcane/issues
+    about: If Arcane's own API misbehaves (the same request fails without arcane-mcp), report it upstream.

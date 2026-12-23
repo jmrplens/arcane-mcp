@@ -1,0 +1,394 @@
+# Routes Arcane registers with Echo instead of Huma. They are absent from
+# arcane.openapi.json, so they are declared here, from the source of the
+# Arcane release named in ARCANE_VERSION. Each one is either implemented by a
+# hand-written action (domain + action) or listed in coverage-allowlist.yaml.
+#
+# kind: websocket | http
+# source: where the route is registered in getarcaneapp/arcane.
+# permission (implemented routes): what Arcane requires at the route, read
+# from its registration: one of Arcane's permissions, admin (a global
+# administrator), authenticated (any signed-in caller) or public (no
+# authentication). api/permissions.yaml must agree, and cmd/gen_permissions
+# checks it against Arcane's source; what a handler checks beyond the route
+# is in api/permission-notes.yaml.
+# served_by: huma marks a route Huma serves by itself (its OpenAPI document
+# and schemas), which no registration in Arcane's source names, so
+# cmd/audit_routes does not look for it there.
+# params (implemented routes): every value Arcane reads on the route, read in
+# its handler at that release, each with its location (in: path, query, form,
+# body, or message for a field of a message the client sends on the
+# WebSocket) and exactly one of: input, the property of the action's input
+# schema that carries it; fixed, the value the handler always sends (in angle
+# brackets when it is made per call); omitted, why the action never sends
+# it. params: [] when Arcane reads nothing. The inventory checks the shape
+# and the path variables; internal/tools/extra_params_test.go holds every
+# input to the served schema, every property of the schema to a declared
+# input or one of the action's own (a stream's window, a limit), and the
+# request each action builds to the parameters its route declares.
+
+routes:
+  # --- environment-scoped WebSockets (backend/api/ws/proxy_permissions.go) ---
+  - id: ws-project-logs
+    method: GET
+    path: /agents/{id}/ws/projects/{projectId}/logs
+    kind: websocket
+    domain: project
+    action: logs
+    permission: projects:logs
+    source: backend/api/ws/proxy_permissions.go
+    params:
+      - {name: id, in: path, input: environmentId}
+      - {name: projectId, in: path, input: projectId}
+      - {name: follow, in: query, input: follow}
+      - {name: tail, in: query, input: tail}
+      - {name: since, in: query, input: since}
+      - {name: timestamps, in: query, input: timestamps}
+      - name: format
+        in: query
+        fixed: json
+      - name: batched
+        in: query
+        omitted: >-
+          Arcane then packs several lines into one message. The handler reads
+          one line per message (maxLines counts messages), and batching
+          changes only the framing, not which lines arrive.
+      - name: resume
+        in: query
+        omitted: >-
+          A JSON map of log source to the time its last line arrived, with
+          which a dropped viewer reconnects (Arcane v3.4.1, #5477). One call reads
+          one window and never reconnects, and since starts every source at
+          the time the caller gives.
+  - id: ws-containers-stats
+    method: GET
+    path: /agents/{id}/ws/containers/stats
+    kind: websocket
+    domain: container
+    action: stats_all
+    permission: containers:read
+    source: backend/api/ws/proxy_permissions.go
+    params:
+      - {name: id, in: path, input: environmentId}
+      - {name: containerIds, in: message, input: containerIds}
+  - id: ws-container-logs
+    method: GET
+    path: /agents/{id}/ws/containers/{containerId}/logs
+    kind: websocket
+    domain: container
+    action: logs
+    permission: containers:logs
+    source: backend/api/ws/proxy_permissions.go
+    params:
+      - {name: id, in: path, input: environmentId}
+      - {name: containerId, in: path, input: containerId}
+      - {name: follow, in: query, input: follow}
+      - {name: tail, in: query, input: tail}
+      - {name: since, in: query, input: since}
+      - {name: timestamps, in: query, input: timestamps}
+      - name: format
+        in: query
+        fixed: json
+      - name: batched
+        in: query
+        omitted: >-
+          Arcane then packs several lines into one message. The handler reads
+          one line per message (maxLines counts messages), and batching
+          changes only the framing, not which lines arrive.
+      - name: resume
+        in: query
+        omitted: >-
+          Read here only into the key of the shared log stream (Arcane
+          v3.4.1, #5477): only project logs start their sources from it,
+          and one call never reconnects.
+  - id: ws-container-stats
+    method: GET
+    path: /agents/{id}/ws/containers/{containerId}/stats
+    kind: websocket
+    domain: container
+    action: stats
+    permission: containers:read
+    source: backend/api/ws/proxy_permissions.go
+    params:
+      - {name: id, in: path, input: environmentId}
+      - {name: containerId, in: path, input: containerId}
+  - id: ws-container-terminal
+    method: GET
+    path: /agents/{id}/ws/containers/{containerId}/terminal
+    kind: websocket
+    domain: container
+    action: exec
+    permission: containers:exec
+    source: backend/api/ws/proxy_permissions.go
+    params:
+      - {name: id, in: path, input: environmentId}
+      - {name: containerId, in: path, input: containerId}
+      - {name: shell, in: query, input: shell}
+      - {name: user, in: query, input: user}
+      - {name: cols, in: query, input: cols}
+      - {name: rows, in: query, input: rows}
+      - name: stdin
+        in: message
+        input: command
+      - name: resize
+        in: message
+        omitted: >-
+          A {type: resize, cols, rows} message resizes the terminal of a
+          running session. The action sets the size once, with cols and rows,
+          and runs one command to its end, so nothing is ever resized.
+  - id: ws-container-attach
+    # Arcane serves it with the terminal's handler (api/ws/exec.go), which
+    # reads shell, user, cols and rows on the terminal route only.
+    method: GET
+    path: /agents/{id}/ws/containers/{containerId}/attach
+    kind: websocket
+    domain: container
+    action: attach
+    permission: containers:exec
+    source: backend/api/ws/proxy_permissions.go
+    params:
+      - {name: id, in: path, input: environmentId}
+      - {name: containerId, in: path, input: containerId}
+      - name: stdin
+        in: message
+        input: input
+      - name: resize
+        in: message
+        omitted: >-
+          A {type: resize, cols, rows} message resizes the container's own
+          terminal, which outlives the call and which every other viewer
+          shares. One bounded look has no reason to change it. The input goes
+          out as a binary message, which Arcane never reads as a resize.
+  - id: ws-swarm-service-logs
+    method: GET
+    path: /agents/{id}/ws/swarm/services/{serviceId}/logs
+    kind: websocket
+    domain: swarm_service
+    action: logs
+    permission: swarm-services:logs
+    source: backend/api/ws/proxy_permissions.go
+    params:
+      - {name: id, in: path, input: environmentId}
+      - {name: serviceId, in: path, input: serviceId}
+      - {name: follow, in: query, input: follow}
+      - {name: tail, in: query, input: tail}
+      - {name: since, in: query, input: since}
+      - {name: timestamps, in: query, input: timestamps}
+      - name: format
+        in: query
+        fixed: json
+      - name: batched
+        in: query
+        omitted: >-
+          Arcane then packs several lines into one message. The handler reads
+          one line per message (maxLines counts messages), and batching
+          changes only the framing, not which lines arrive.
+      - name: resume
+        in: query
+        omitted: >-
+          Read here only into the key of the shared log stream (Arcane
+          v3.4.1, #5477): only project logs start their sources from it,
+          and one call never reconnects.
+  - id: ws-system-stats
+    method: GET
+    path: /agents/{id}/ws/system/stats
+    kind: websocket
+    domain: system
+    action: stats
+    permission: system:read
+    source: backend/api/ws/proxy_permissions.go
+    params:
+      - {name: id, in: path, input: environmentId}
+      - {name: interval, in: query, input: intervalSeconds}
+
+  # --- global diagnostics WebSockets (backend/api/ws/diagnostics.go) ---
+  - id: ws-diagnostics-stream
+    method: GET
+    path: /diagnostics/stream
+    kind: websocket
+    domain: diagnostics
+    action: snapshot
+    permission: diagnostics:read
+    source: backend/api/ws/diagnostics.go
+    params:
+      - name: type
+        in: message
+        omitted: >-
+          A refresh command would ask for one more snapshot: Arcane pushes one
+          on connect and every 2 seconds, which samples collects. The other
+          command (leakScan) is diagnostics.run_command's, on the same socket
+          (ws-diagnostics-command).
+      - name: id
+        in: message
+        omitted: A command's field, sent by diagnostics.run_command (ws-diagnostics-command).
+  - id: ws-diagnostics-command
+    # Same socket as ws-diagnostics-stream: the client sends a command
+    # (leakScan, or refresh for a snapshot, which run_command does not
+    # send) and Arcane answers with a result message. Arcane v3.2.0 dropped
+    # dump and profile (the pprof actions cover them).
+    method: GET
+    path: /diagnostics/stream
+    kind: websocket
+    domain: diagnostics
+    action: run_command
+    permission: diagnostics:read
+    source: backend/api/ws/diagnostics.go
+    params:
+      - {name: type, in: message, input: command}
+      - name: id
+        in: message
+        fixed: <arcane-mcp-, then the call's time in base 36>
+  - id: ws-diagnostics-actors-stream
+    method: GET
+    path: /diagnostics/actors/stream
+    kind: websocket
+    domain: diagnostics
+    action: actors_stream
+    permission: diagnostics:read
+    source: backend/api/ws/diagnostics.go
+    params: []
+  - id: ws-diagnostics-logs-stream
+    method: GET
+    path: /diagnostics/logs/stream
+    kind: websocket
+    domain: diagnostics
+    action: server_logs
+    permission: diagnostics:read
+    source: backend/api/ws/diagnostics.go
+    params: []
+
+
+  # --- public, token-authenticated ---
+  - id: webhook-trigger
+    method: POST
+    path: /webhooks/trigger/{token}
+    kind: http
+    domain: webhook
+    action: trigger
+    permission: public
+    source: backend/internal/webhook/module.go
+    params:
+      - {name: token, in: path, input: token}
+  - id: federated-token-exchange
+    method: POST
+    path: /auth/federated/token
+    kind: http
+    domain: federated_credential
+    action: token_exchange
+    permission: public
+    source: backend/internal/federated/module.go
+    params:
+      - {name: grant_type, in: form, input: grantType}
+      - {name: subject_token, in: form, input: subjectToken}
+      - {name: subject_token_type, in: form, input: subjectTokenType}
+      - {name: audience, in: form, input: audience}
+      - {name: scope, in: form, input: scope}
+      - {name: requested_token_type, in: form, input: requestedTokenType}
+
+  # --- not exposed: see coverage-allowlist.yaml ---
+  - id: agent-event-ingest
+    method: POST
+    path: /events
+    kind: http
+    source: backend/internal/event/module.go
+  - id: tunnel-mtls-enroll
+    method: POST
+    path: /tunnel/mtls/enroll
+    kind: http
+    source: backend/internal/enrollment/module.go
+  - id: tunnel-connect
+    method: GET
+    path: /tunnel/connect
+    kind: websocket
+    source: backend/internal/bootstrap/agent_bootstrap.go
+  - id: telemetry-relay
+    method: POST
+    path: /telemetry/{signal}
+    kind: http
+    source: backend/internal/telemetry/module.go
+  - id: auto-login-config
+    method: GET
+    path: /auth/autologin
+    kind: http
+    source: backend/internal/auth/handler_buildables.go
+  - id: auto-login
+    method: POST
+    path: /auth/autologin
+    kind: http
+    source: backend/internal/auth/handler_buildables.go
+  - id: playwright-gitops
+    method: POST
+    path: /playwright/gitops
+    kind: http
+    source: backend/internal/playwright/handler.go
+  - id: playwright-apikeys-create
+    method: POST
+    path: /playwright/apikeys
+    kind: http
+    source: backend/internal/playwright/handler.go
+  - id: playwright-apikeys-delete
+    method: DELETE
+    path: /playwright/apikeys
+    kind: http
+    source: backend/internal/playwright/handler.go
+  - id: playwright-federated
+    method: POST
+    path: /playwright/federated
+    kind: http
+    source: backend/internal/playwright/handler.go
+  - id: api-docs-page
+    method: GET
+    path: /docs
+    kind: http
+    source: backend/api/manager.go
+  - id: api-docs-script
+    method: GET
+    path: /docs/scalar.js
+    kind: http
+    source: backend/api/manager.go
+
+  # --- Huma operations registered only on an agent (cfg.AgentEnabled), so the
+  # manager's OpenAPI document leaves them out ---
+  - id: agent-materialized-variables-get
+    method: GET
+    path: /agents/{id}/templates/variables
+    kind: http
+    source: backend/internal/variable/module.go
+  - id: agent-materialized-variables-update
+    method: PUT
+    path: /agents/{id}/templates/variables
+    kind: http
+    source: backend/internal/variable/module.go
+
+  # --- Huma's own document routes (huma v2.40.0 api.go, mounted under /api by
+  # humaecho.NewWithGroup in backend/api/api.go with huma.DefaultConfig's
+  # OpenAPIPath /openapi and SchemasPath /schemas) ---
+  - id: openapi-json
+    method: GET
+    path: /openapi.json
+    kind: http
+    source: backend/api/api.go
+    served_by: huma
+  - id: openapi-3.0-json
+    method: GET
+    path: /openapi-3.0.json
+    kind: http
+    source: backend/api/api.go
+    served_by: huma
+  - id: openapi-yaml
+    method: GET
+    path: /openapi.yaml
+    kind: http
+    source: backend/api/api.go
+    served_by: huma
+  - id: openapi-3.0-yaml
+    method: GET
+    path: /openapi-3.0.yaml
+    kind: http
+    source: backend/api/api.go
+    served_by: huma
+  - id: openapi-schema
+    method: GET
+    path: /schemas/{schema}
+    kind: http
+    source: backend/api/api.go
+    served_by: huma

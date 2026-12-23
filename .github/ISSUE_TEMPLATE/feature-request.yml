@@ -1,0 +1,49 @@
+name: Feature request
+description: Suggest a new capability or an improvement
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        arcane-mcp already maps every Arcane API operation to an action
+        ([capability inventory](https://github.com/jmrplens/arcane-mcp/blob/main/docs/capabilities.md)).
+        A missing capability is usually a new Arcane release or a route
+        allowlisted in `api/coverage-allowlist.yaml`; say which.
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: What would you like arcane-mcp to do?
+    validations:
+      required: true
+
+  - type: textarea
+    id: motivation
+    attributes:
+      label: Motivation
+      description: The task you are trying to get done and why the current actions fall short.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behaviour
+      description: Action IDs, arguments, output, or the Arcane endpoint involved.
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Not sure
+        - Catalog actions (an Arcane capability)
+        - Tool surfaces (dynamic, meta, individual)
+        - Safety (read-only, safe mode, confirm)
+        - Transport and configuration
+        - Documentation site
+        - CI and tooling
+    validations:
+      required: true

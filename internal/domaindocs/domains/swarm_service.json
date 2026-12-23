@@ -1,0 +1,30 @@
+{
+	"overview": {
+		"en": [
+			"The services of a Docker Swarm, on an environment that is a Swarm manager: list them with `swarm_service.list` (where every serviceId comes from, with desired and running replicas, ports, stack and nodes), read one with `swarm_service.get` (its full Docker spec and the version an update needs), see where its tasks run and why they fail with `swarm_service.tasks`, and read the merged output of its tasks with `swarm_service.logs`. `swarm_service.create` starts a service from a Docker ServiceSpec, with durations in integer nanoseconds.",
+			"`swarm_service.update` (which replaces the whole spec), `swarm_service.redeploy` (action rollback goes back to the previous spec, action force-update replaces every task on the newest image of its tag), `swarm_service.scale` and `swarm_service.delete` are destructive and ask for confirmation. A scale asks every time: it removes tasks when the count goes down, which the server cannot tell without reading the service, and each task Docker removes takes its container and that container's anonymous volumes with it. A stack's services come and go with the stack, see [Swarm stacks](/arcane-mcp/reference/tools/swarm_stack/). The swarm itself and its nodes are on [Swarm](/arcane-mcp/reference/tools/swarm/) and [Swarm nodes](/arcane-mcp/reference/tools/swarm_node/), the configs and secrets a service mounts on [Swarm configs](/arcane-mcp/reference/tools/swarm_config/) and [Swarm secrets](/arcane-mcp/reference/tools/swarm_secret/)."
+		],
+		"es": [
+			"Los servicios de un Docker Swarm, en un entorno que es manager del Swarm: listarlos con `swarm_service.list` (de donde sale cada serviceId, con las réplicas deseadas y en marcha, los puertos, el stack y los nodos), leer uno con `swarm_service.get` (su spec de Docker completa y la versión que pide una actualización), ver dónde corren sus tareas y por qué fallan con `swarm_service.tasks`, y leer la salida conjunta de sus tareas con `swarm_service.logs`. `swarm_service.create` arranca un servicio a partir de un ServiceSpec de Docker, con las duraciones en nanosegundos enteros.",
+			"`swarm_service.update` (que reemplaza la spec entera), `swarm_service.redeploy` (la acción rollback vuelve a la spec anterior y la acción force-update reemplaza todas las tareas con la imagen más reciente de su etiqueta), `swarm_service.scale` y `swarm_service.delete` son destructivas y piden confirmación. Un escalado la pide siempre: elimina tareas cuando baja el número, algo que el servidor no puede saber sin leer el servicio, y cada tarea que Docker elimina se lleva su contenedor y los volúmenes anónimos de ese contenedor. Los servicios de un stack aparecen y desaparecen con el stack, consulta [Stacks de Swarm](/arcane-mcp/es/reference/tools/swarm_stack/). El propio swarm y sus nodos están en [Swarm](/arcane-mcp/es/reference/tools/swarm/) y [Nodos de Swarm](/arcane-mcp/es/reference/tools/swarm_node/), y las configs y los secretos que monta un servicio en [Configs de Swarm](/arcane-mcp/es/reference/tools/swarm_config/) y [Secretos de Swarm](/arcane-mcp/es/reference/tools/swarm_secret/)."
+		]
+	},
+	"questions": {
+		"en": [
+			"Which Swarm services are running fewer replicas than they should?",
+			"Why do the tasks of the shop_web service keep failing?",
+			"Scale the shop_web service to 4 replicas",
+			"Roll the shop_web service back to its previous version",
+			"Redeploy shop_web so it pulls the newest image of its tag",
+			"Create a service called whoami with two replicas of traefik/whoami published on port 8080"
+		],
+		"es": [
+			"¿Qué servicios de Swarm tienen menos réplicas en marcha de las que deberían?",
+			"¿Por qué siguen fallando las tareas del servicio shop_web?",
+			"Escala el servicio shop_web a 4 réplicas",
+			"Vuelve el servicio shop_web a su versión anterior",
+			"Vuelve a desplegar shop_web para que descargue la imagen más reciente de su etiqueta",
+			"Crea un servicio llamado whoami con dos réplicas de traefik/whoami publicado en el puerto 8080"
+		]
+	}
+}

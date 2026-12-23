@@ -1,0 +1,28 @@
+{
+	"overview": {
+		"en": [
+			"The API keys that authenticate scripts, CI jobs and clients such as this server to Arcane, sent in the X-API-Key header. A scoped key carries its own list of grants, each a permission of `role.permissions` in every environment or in one, and never more than its owner currently holds. A personal key carries no grants and acts with its owner's role permissions as they change. `api_key.list` shows every key of the instance with its grants and gives the id the other actions take, and `api_key.my_list` shows only the caller's own. `api_key.create` makes a scoped key for the caller, with at least one grant, each capped by the caller's own permissions and stored together with the permissions it requires. `api_key.my_create` makes a personal key and only works from a logged-in session. Either answers with the secret once: Arcane keeps only its hash, so no action shows it again. `api_key.update` changes a key's name, description, expiry (null removes it) or grants.",
+			"`api_key.delete` and `api_key.my_delete` revoke a key at once, so every client still sending it gets 401, this server too when it is the key it runs with. `api_key.update` asks for confirmation when it sends a permissions list, because the list replaces every grant of the key. Arcane refuses to change or delete the static admin key and the keys environments use to pair (isStatic and isBootstrap), and `api_key.my_delete` also needs a session. Who holds which permission is decided on [Roles](/arcane-mcp/reference/tools/role/) and [Users](/arcane-mcp/reference/tools/user/), the caller's sessions are on [Authentication](/arcane-mcp/reference/tools/auth/), and an environment gets its pairing key, whose permissions cover that environment only, when its agent enrolls, on [Environments](/arcane-mcp/reference/tools/environment/)."
+		],
+		"es": [
+			"Las claves de API con las que scripts, trabajos de CI y clientes como este servidor se autentican ante Arcane, enviadas en la cabecera X-API-Key. Una clave con ámbito lleva su propia lista de permisos concedidos, cada uno un permiso de `role.permissions` en todos los entornos o en uno, y nunca más de lo que su propietario tiene en ese momento. Una clave personal no lleva permisos propios y actúa con los permisos de rol de su propietario según cambien. `api_key.list` muestra todas las claves de la instancia con sus permisos y da el id que toman las demás acciones, y `api_key.my_list` muestra solo las del llamante. `api_key.create` crea una clave con ámbito para el llamante, con al menos un permiso, cada uno limitado por los permisos del propio llamante y guardado junto con los permisos que requiere. `api_key.my_create` crea una clave personal y solo funciona desde una sesión iniciada. Ambas responden con el secreto una sola vez: Arcane guarda solo su hash, así que ninguna acción vuelve a mostrarlo. `api_key.update` cambia el nombre, la descripción, la caducidad (null la quita) o los permisos de una clave.",
+			"`api_key.delete` y `api_key.my_delete` revocan una clave al instante, así que todo cliente que la siga enviando recibe 401, también este servidor cuando es la clave con la que funciona. `api_key.update` pide confirmación cuando envía una lista de permisos, porque la lista sustituye todos los permisos de la clave. Arcane se niega a cambiar o borrar la clave estática del administrador y las claves con las que se emparejan los entornos (isStatic e isBootstrap), y `api_key.my_delete` también necesita una sesión. Quién tiene cada permiso se decide en [Roles](/arcane-mcp/es/reference/tools/role/) y [Usuarios](/arcane-mcp/es/reference/tools/user/), las sesiones del llamante están en [Autenticación](/arcane-mcp/es/reference/tools/auth/), y un entorno recibe su clave de emparejamiento, cuyos permisos solo abarcan ese entorno, cuando su agente se inscribe, en [Entornos](/arcane-mcp/es/reference/tools/environment/)."
+		]
+	},
+	"questions": {
+		"en": [
+			"Which API keys exist on this Arcane, and which of them were never used?",
+			"Create an API key for our CI runner that can only deploy projects on the production environment",
+			"Which API keys expire in the next 30 days?",
+			"Make the CI deploy key never expire and let it read containers too",
+			"Revoke the API key named old-laptop"
+		],
+		"es": [
+			"¿Qué claves de API hay en este Arcane, y cuáles no se han usado nunca?",
+			"Crea una clave de API para nuestro runner de CI que solo pueda desplegar proyectos en el entorno de producción",
+			"¿Qué claves de API caducan en los próximos 30 días?",
+			"Haz que la clave de despliegue de CI no caduque nunca y deja que lea también los contenedores",
+			"Revoca la clave de API llamada old-laptop"
+		]
+	}
+}

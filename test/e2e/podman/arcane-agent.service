@@ -1,0 +1,14 @@
+[Unit]
+Description=Arcane agent (arcane-mcp e2e estate)
+Requires=podman.socket
+After=podman.socket network-online.target
+
+[Service]
+EnvironmentFile=/etc/arcane-agent.env
+WorkingDirectory=/app
+ExecStart=/usr/local/bin/arcane-agent
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

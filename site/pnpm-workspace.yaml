@@ -1,0 +1,23 @@
+packages:
+  - .
+
+# Packages whose install scripts may run: sharp fetches its platform
+# binaries.
+allowBuilds:
+  sharp: true
+
+# Exact versions for transitive packages whose dependents still ask for a
+# vulnerable major. css-what 8.1.0 fixes GHSA-2xp8-p559-r942,
+# GHSA-4x64-245j-54h4 and GHSA-9j36-46c5-8qff; svgo 4.1.0 (astro's) asks for
+# css-what ^7 and css-select ^6 (itself css-what ^7), and no 7.x carries the
+# fix. css-what 8 changes only the module format (ESM-only), which svgo (ESM)
+# and Node 26 load. Drop the entry once svgo depends on css-what 8.
+# domutils 4.1.2 fixes GHSA-42h4-gpjh-8xhf, GHSA-5pwf-qwq7-cwxj,
+# GHSA-f3vc-4w2g-4762, GHSA-pvqx-4ghw-x6gp and GHSA-qx47-vpjg-465w (fixed in
+# 4.1.0); css-select 6 (svgo's) asks for domutils ^3, and no 3.x carries the
+# fix. svgo hands css-select its own adapter, so domutils is only loaded, and
+# 4.x is ESM-only, which Node 26 loads from either of css-select's builds.
+# Drop the entry once svgo depends on css-select 7 (domutils ^4).
+overrides:
+  css-what: 8.1.0
+  domutils: 4.1.2

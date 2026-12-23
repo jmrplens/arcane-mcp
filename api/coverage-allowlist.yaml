@@ -1,0 +1,90 @@
+# Routes deliberately not exposed as actions. cmd/audit_1to1 accepts a route
+# that is neither in the catalog nor here as a failure. Every entry must say
+# why no human user exercises the route through Arcane, so a reviewer can
+# disagree with a specific reason rather than a blanket exclusion.
+#
+# id is an extra route's id (extra-routes.yaml) or an OpenAPI operationId of
+# the vendored spec. An entry that names neither (the route or operation is
+# gone) is stale and fails the inventory's load, and so does an allowlisted
+# operation that api/actions.yaml also maps.
+
+allow:
+  - id: agent-event-ingest
+    reason: >-
+      Agent-to-manager event ingestion. Authenticated with an environment's
+      agent token (X-Arcane-Agent-Token), not a user credential; Arcane agents
+      call it, users never do. Events are read with event.list.
+  - id: tunnel-mtls-enroll
+    reason: Agent mTLS enrolment, called by the agent binary with its agent token.
+  - id: tunnel-connect
+    reason: Agent tunnel wire protocol (the WebSocket transport between an agent and its manager), authenticated with the agent's own token.
+  - id: agent-materialized-variables-get
+    reason: &agent-materialized-variables >-
+      Arcane registers getGlobalVariables and updateGlobalVariables only on an
+      agent (agent mode), behind RequireSudo: only the manager's agent token
+      passes, and a manager never registers them, so its environment proxy
+      refuses them for want of a permission mapping. They are the manager's
+      channel for pushing the materialized global variables (decrypted values
+      included) to an agent, not a user capability: no user credential can
+      call them. Global variables are managed with the variable actions.
+  - id: agent-materialized-variables-update
+    reason: *agent-materialized-variables
+  - id: telemetry-relay
+    reason: Relays the browser UI's own OpenTelemetry signals to the configured collector; not an Arcane capability.
+  - id: auto-login-config
+    reason: Exists only in special "buildables" builds used for demos and tests; absent from release images.
+  - id: auto-login
+    reason: Exists only in special "buildables" builds used for demos and tests; absent from release images.
+  - id: playwright-gitops
+    reason: &playwright >-
+      Test fixtures compiled only into Arcane's Playwright test build
+      (//go:build playwright); absent from release images.
+  - id: playwright-apikeys-create
+    reason: *playwright
+  - id: playwright-apikeys-delete
+    reason: *playwright
+  - id: playwright-federated
+    reason: *playwright
+  - id: api-docs-page
+    reason: HTML rendering of the OpenAPI document for browsers; the document itself is what this server is built from.
+  - id: api-docs-script
+    reason: >-
+      The Scalar viewer script that the /docs page loads (bundled with Arcane
+      since v2.17.2 instead of a CDN link), a static JavaScript file for
+      browsers with no Arcane data in it.
+  - id: health-check-head
+    reason: >-
+      HEAD twin of health-check (GET /health, server.health): the same
+      liveness answer as a status with no body, for load balancers and probes.
+      server.health returns that status and its UP or DOWN body.
+  - id: pprof-index
+    reason: >-
+      Redirect twin of pprof-index-slash (diagnostics.pprof_index): since
+      v3.2.0 GET /agents/{id}/debug/pprof answers only a 301 to the same path
+      with a trailing slash, the net/http/pprof index page that
+      diagnostics.pprof_index returns.
+  - id: pprof-symbol
+    reason: >-
+      GET twin of pprof-symbol-lookup (diagnostics.pprof_symbol): both run
+      net/http/pprof's Symbol handler, which reads program counters from the
+      raw query on a GET and from the body on a POST, and writes the
+      num_symbols line first whatever the method. diagnostics.pprof_symbol
+      POSTs, so it answers both the symbol lookup and, with no addresses, the
+      bare count the GET gives.
+  - id: openapi-json
+    reason: &openapi-document >-
+      The OpenAPI document Huma serves for the API (JSON or YAML, OpenAPI 3.1
+      or downgraded to 3.0): the document itself is what this server is built
+      from (api/arcane.openapi.json, fetched from this route by
+      cmd/fetch_spec), so its actions are the catalog.
+  - id: openapi-3.0-json
+    reason: *openapi-document
+  - id: openapi-yaml
+    reason: *openapi-document
+  - id: openapi-3.0-yaml
+    reason: *openapi-document
+  - id: openapi-schema
+    reason: >-
+      One JSON Schema of the OpenAPI document's components, the target of the
+      $schema links in Arcane's responses: part of the document this server is
+      built from, with no Arcane data in it.

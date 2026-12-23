@@ -1,0 +1,2 @@
+go test fuzz v1
+[]byte("{\"pAths\":{\"\":{\"post\":{\"operAtionId\":\"0\",\"requestBodY\":{\"Content\":{\"application/json\":{}}}}}}}")

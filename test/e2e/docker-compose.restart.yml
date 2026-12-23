@@ -1,0 +1,37 @@
+# Optional override: restart the managers and the Docker agents on failure.
+#
+# Only e2e.yml applies it (up.sh adds this file when
+# E2E_RESTART_ON_FAILURE=true). A local estate runs on the host's daemon,
+# which may also run other containers: a restart policy there could bring a
+# manager or an agent back on its own after a daemon restart or a reboot,
+# without the rest of the estate, so a local estate keeps Docker's default
+# (no restart).
+#
+# Arcane exits when its database stalls past its health check (seen
+# in CI: "francis host failed ... context deadline exceeded" on a
+# loaded runner, both managers gone 30 minutes before the suite ended, every
+# later scenario failing on refused connections). Restarted, a manager keeps
+# its data volume, keys and environments, so one stall costs the scenarios
+# it hit rather than the rest of the run. An agent does not exit when its
+# manager goes: its tunnel client redials with a backoff of at most 10
+# seconds (Arcane v3.4.2, pkg/agent/client.go), so it reconnects once the
+# manager is back, and its own policy covers only its own crash. All of
+# this is read from the source, not seen in a run. on-failure:3 counts a
+# container's restarts over the whole run, and Docker's delay between them
+# starts at 100 ms and doubles, so a container that fails again at once can
+# spend its three tries in about a second and stay down. e2e.yml reports
+# every restart, and every container of this file that is not running at
+# the end, as a warning (step "Estate restarts"). The Podman agent is not
+# included.
+
+services:
+  arcane-a:
+    restart: on-failure:3
+  arcane-b:
+    restart: on-failure:3
+  arcane-agent:
+    restart: on-failure:3
+  arcane-edge:
+    restart: on-failure:3
+  swarm-agent:
+    restart: on-failure:3

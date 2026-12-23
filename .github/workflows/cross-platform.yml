@@ -1,0 +1,49 @@
+# Cross-platform tests (D35). The binaries ship for Linux, macOS and Windows,
+# but ci.yml tests on Linux only and merely cross-compiles the others. Here
+# the unit tests and both transport modules (the real binary over pipes and
+# over Streamable HTTP, as a client starts and reaches it, against a fake
+# Arcane) run on every platform, so paths, process handling, signals and line
+# endings are tested where they differ. The HTTP module's shutdown checks
+# send SIGTERM, and on Windows, which has none, a CTRL_BREAK to the server's
+# own process group, which the Go runtime delivers as os.Interrupt (as
+# gitlab-mcp-server does; test/e2e/harness/terminate_windows.go); its unix
+# socket test is skipped there. The live suite stays Linux-only (e2e.yml): it
+# needs a Docker-in-Docker estate.
+
+name: Cross-platform
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: go.mod
+      - name: Unit tests
+        run: go test ./... -count=1
+      - name: stdio transport e2e
+        run: go test -tags stdioe2e -count=1 -timeout 15m ./test/e2e/stdio/
+      - name: HTTP transport e2e
+        run: go test -tags httpe2e -count=1 -timeout 15m ./test/e2e/http/

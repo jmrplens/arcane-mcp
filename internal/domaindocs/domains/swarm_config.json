@@ -1,0 +1,30 @@
+{
+	"overview": {
+		"en": [
+			"The configs of a Docker Swarm cluster: files that are not secret (a web server's configuration, an application's settings) which Docker mounts into the containers of the services that reference them, read and changed through the environment of one of its managers (outside a swarm Arcane answers 409, on a worker 403). `swarm_config.list` gives the id every other action takes (they also accept the config's name), with each config's labels and its content in base64, and `swarm_config.get` reads one config the same way. `swarm_config.create` stores a new config from base64 content, which Docker can render as a Go template for each task, and `swarm_config.update` replaces its labels, the only part Docker lets change: to change the content, create a new config and point the services at it.",
+			"`swarm_config.delete` is destructive: the content goes with the config, and Docker refuses while any service still references it. The configs a stack file declares, external ones apart, are created and removed with their stack on [Swarm stacks](/arcane-mcp/reference/tools/swarm_stack/), services mount configs through spec.TaskTemplate.ContainerSpec.Configs on [Swarm services](/arcane-mcp/reference/tools/swarm_service/), and sensitive values belong in [Swarm secrets](/arcane-mcp/reference/tools/swarm_secret/), whose content Docker never returns."
+		],
+		"es": [
+			"Las configs de un clúster Docker Swarm: ficheros que no son secretos (la configuración de un servidor web, los ajustes de una aplicación) que Docker monta en los contenedores de los servicios que los referencian, consultados y cambiados a través del entorno de uno de sus managers (fuera de un swarm Arcane responde 409, en un worker 403). `swarm_config.list` da el id que usan todas las demás acciones (que también aceptan el nombre de la config), con las etiquetas de cada config y su contenido en base64, y `swarm_config.get` lee una config de la misma forma. `swarm_config.create` guarda una config nueva a partir de contenido en base64, que Docker puede representar como plantilla Go para cada tarea, y `swarm_config.update` sustituye sus etiquetas, lo único que Docker deja cambiar: para cambiar el contenido, crea una config nueva y apunta los servicios a ella.",
+			"`swarm_config.delete` es destructiva: el contenido se va con la config, y Docker se niega mientras algún servicio la siga referenciando. Las configs que declara un fichero de stack, salvo las externas, se crean y se quitan con su stack en [Stacks de Swarm](/arcane-mcp/es/reference/tools/swarm_stack/), los servicios montan configs mediante spec.TaskTemplate.ContainerSpec.Configs en [Servicios de Swarm](/arcane-mcp/es/reference/tools/swarm_service/), y los valores sensibles van en [Secretos de Swarm](/arcane-mcp/es/reference/tools/swarm_secret/), cuyo contenido Docker nunca devuelve."
+		]
+	},
+	"questions": {
+		"en": [
+			"Which swarm configs does the swarm have, and what labels do they carry?",
+			"Show me the content of the nginx config the web service mounts",
+			"Create a swarm config named app-settings-v2 from this YAML file",
+			"Label the config web-app-config-v2 with team=web",
+			"Roll out a new version of the nginx config to the web service",
+			"Remove the swarm config that the old proxy service used"
+		],
+		"es": [
+			"¿Qué configs tiene el swarm, y qué etiquetas llevan?",
+			"Enséñame el contenido de la config de nginx que monta el servicio web",
+			"Crea una config de swarm llamada app-settings-v2 a partir de este fichero YAML",
+			"Etiqueta la config web-app-config-v2 con team=web",
+			"Despliega una versión nueva de la config de nginx en el servicio web",
+			"Quita la config de swarm que usaba el antiguo servicio proxy"
+		]
+	}
+}

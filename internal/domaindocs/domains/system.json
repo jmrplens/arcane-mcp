@@ -1,0 +1,30 @@
+{
+	"overview": {
+		"en": [
+			"Actions on the Docker host of one Arcane environment as a whole: `system.health` pings its Docker daemon, `system.docker_info` reports the daemon's version, resources and Swarm state, `system.stats` samples the host's CPU, memory, disk and GPU usage live (its disk figures are the sum of every disk Arcane can see, listed one by one in disks, and its network figures are normally the traffic of Arcane's own container, not the host's), `system.metrics` gives the recorded history of the same figures over the last hours or days, `system.temperatures` reads the host's temperature sensors, and `system.disk_usage` shows how many bytes a prune could reclaim from unused images, build cache, unused volumes and stopped containers. `system.convert_docker_run` turns a docker run command line into Compose YAML without running anything. Arcane's own upgrades are here too: `system.upgrade_check` tells whether the instance serving an environment can replace its own container, `system.upgrade` upgrades that one instance, `system.upgrade_job_start` upgrades the environments it lists from the manager, the manager last, and `system.upgrade_job_get` and `system.upgrade_progress` follow them.",
+			"`system.prune_all` is destructive: it removes the unused containers, images, volumes (with their data), networks and build cache its options select across the whole environment, not only what one project made, and runs in the background (follow its activityId with `activity.get`). `system.containers_lifecycle` with stopall stops every container of the environment but Arcane's own, and every upgrade replaces Arcane's container, so the API drops until the new one is up. To prune one resource type use [Images](/arcane-mcp/reference/tools/image/), [Volumes](/arcane-mcp/reference/tools/volume/) or [Networks](/arcane-mcp/reference/tools/network/), and Arcane's own version and health are on [Server](/arcane-mcp/reference/tools/server/)."
+		],
+		"es": [
+			"Acciones sobre el host de Docker de un entorno de Arcane en su conjunto: `system.health` comprueba que su daemon de Docker responde, `system.docker_info` informa de la versión, los recursos y el estado de Swarm del daemon, `system.stats` toma muestras en directo del uso de CPU, memoria, disco y GPU del host (sus cifras de disco son la suma de todos los discos que ve Arcane, que disks enumera uno a uno, y las de red son normalmente el tráfico del propio contenedor de Arcane, no el del host), `system.metrics` da el historial registrado de esas mismas cifras en las últimas horas o días, `system.temperatures` lee los sensores de temperatura del host, y `system.disk_usage` muestra cuántos bytes podría recuperar una purga de las imágenes sin usar, la caché de compilación, los volúmenes sin usar y los contenedores parados. `system.convert_docker_run` convierte una línea de comando docker run en YAML de Compose sin ejecutar nada. Las actualizaciones del propio Arcane también están aquí: `system.upgrade_check` indica si la instancia que sirve un entorno puede sustituir su propio contenedor, `system.upgrade` actualiza esa instancia, `system.upgrade_job_start` actualiza desde el manager los entornos que enumera, el manager el último, y `system.upgrade_job_get` y `system.upgrade_progress` siguen su avance.",
+			"`system.prune_all` es destructiva: elimina los contenedores, imágenes, volúmenes (con sus datos), redes y caché de compilación sin usar que seleccionan sus opciones en todo el entorno, no solo lo que creó un proyecto, y se ejecuta en segundo plano (su activityId se sigue con `activity.get`). `system.containers_lifecycle` con stopall para todos los contenedores del entorno salvo los del propio Arcane, y cada actualización sustituye el contenedor de Arcane, así que la API se corta hasta que el nuevo está en marcha. Para purgar un solo tipo de recurso se usan [Imágenes](/arcane-mcp/es/reference/tools/image/), [Volúmenes](/arcane-mcp/es/reference/tools/volume/) o [Redes](/arcane-mcp/es/reference/tools/network/), y la versión y la salud del propio Arcane están en [Servidor](/arcane-mcp/es/reference/tools/server/)."
+		]
+	},
+	"questions": {
+		"en": [
+			"How has the load of the local host changed over the last 24 hours, and is any disk nearly full?",
+			"How much disk space could a prune free on the local environment?",
+			"Remove every stopped container and the dangling images on the local environment",
+			"Convert docker run -d -p 8080:80 --name web nginx:1.27 to a Compose file",
+			"Can Arcane upgrade itself here, and is a newer version out?",
+			"Upgrade Arcane on the edge agent and then on the manager"
+		],
+		"es": [
+			"¿Cómo ha cambiado la carga del host local en las últimas 24 horas, y hay algún disco casi lleno?",
+			"¿Cuánto espacio en disco podría liberar una purga en el entorno local?",
+			"Elimina todos los contenedores parados y las imágenes colgantes del entorno local",
+			"Convierte docker run -d -p 8080:80 --name web nginx:1.27 en un archivo de Compose",
+			"¿Puede Arcane actualizarse a sí mismo aquí, y hay una versión más nueva?",
+			"Actualiza Arcane en el agente edge y después en el manager"
+		]
+	}
+}

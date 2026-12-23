@@ -1,0 +1,109 @@
+# Weekly vulnerability scan (D53): what changed in the advisory
+# databases since the last push, when nobody pushes. ci.yml runs govulncheck
+# and the OSV scan on every change too; this workflow asks again on a quiet
+# week, and adds what ci.yml does not run: govulncheck over the release's
+# binaries as they are built (stripped, every platform) and Trivy over the
+# container image built from this commit.
+#
+# Read-only and credential-free: nothing is pushed, signed or uploaded.
+# Tools are pinned releases checked against their SHA-256 before they run
+# (Trivy is downloaded by hand, never through Aqua's actions, whose tags were
+# force-pushed in GHSA-69fq-xp46-6x23); bump a version with its digest, from
+# the release's own checksums file, once the release is 7 days old.
+name: Vulnerabilities (weekly)
+
+on:
+  schedule:
+    - cron: "37 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vulns
+  cancel-in-progress: true
+
+jobs:
+  govulncheck:
+    name: govulncheck (source and release binaries)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: go.mod
+      - run: go install golang.org/x/vuln/cmd/govulncheck@v1.11.0
+      - name: Source
+        run: govulncheck ./...
+      # The six binaries the release ships, built with .goreleaser.yml's
+      # flags (static, -trimpath, stripped): binary mode reads the module
+      # versions and the standard library they were linked with.
+      - name: Release binaries (snapshot build)
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          for target in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 windows/arm64; do
+            out="dist/arcane-mcp-${target%/*}-${target#*/}"
+            CGO_ENABLED=0 GOOS="${target%/*}" GOARCH="${target#*/}" \
+              go build -trimpath -ldflags "-s -w" -o "$out" ./cmd/arcane-mcp
+            echo "::group::govulncheck -mode=binary $out"
+            govulncheck -mode=binary "$out"
+            echo "::endgroup::"
+          done
+
+  dependencies:
+    name: Dependency vulnerabilities (OSV)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      # The same pin as ci.yml's dependency-vulns (test/release holds them equal).
+      OSV_SCANNER_VERSION: "2.7.1"
+      OSV_SCANNER_SHA256: "fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: OSV-Scanner ${{ env.OSV_SCANNER_VERSION }}
+        run: |
+          set -euo pipefail
+          curl -fsSL --proto '=https' --tlsv1.2 --retry 3 -o "$RUNNER_TEMP/osv-scanner" \
+            "https://github.com/google/osv-scanner/releases/download/v${OSV_SCANNER_VERSION}/osv-scanner_linux_amd64"
+          echo "${OSV_SCANNER_SHA256}  $RUNNER_TEMP/osv-scanner" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/osv-scanner"
+      - name: Scan the lockfiles
+        run: OSV_SCANNER="$RUNNER_TEMP/osv-scanner" bash scripts/osv-scan.sh
+
+  image:
+    name: Container image (Trivy)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TRIVY_VERSION: "0.77.0"
+      TRIVY_SHA256: "c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      # The runner's own Docker builds the image for linux/amd64 from the
+      # Dockerfile as the release builds it (its base images are pinned by
+      # digest); nothing is pushed.
+      - name: Build the image
+        run: docker build --tag arcane-mcp:scan --build-arg VERSION=scan .
+      - name: Trivy ${{ env.TRIVY_VERSION }}
+        run: |
+          set -euo pipefail
+          tarball="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          curl -fsSL --proto '=https' --tlsv1.2 --retry 3 -o "$RUNNER_TEMP/$tarball" \
+            "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/${tarball}"
+          echo "${TRIVY_SHA256}  $RUNNER_TEMP/$tarball" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$tarball" -C "$RUNNER_TEMP" trivy
+      # The distroless OS packages and the Go binary's modules; fixed
+      # vulnerabilities of medium severity and above fail the job.
+      - name: Scan the image
+        run: |
+          "$RUNNER_TEMP/trivy" image --exit-code 1 --ignore-unfixed --scanners vuln \
+            --severity MEDIUM,HIGH,CRITICAL --no-progress arcane-mcp:scan

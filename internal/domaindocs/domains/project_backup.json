@@ -1,0 +1,30 @@
+{
+	"overview": {
+		"en": [
+			"Project backups are snapshots of a Compose project's files together with the data of its Docker volumes, kept in the environment's backup repository (shared with volume backups), on S3, or both. Start from `project_backup.list`, which gives the IDs, statuses and triggers of a project's backups (manual, scheduled, safety for the one a restore takes first). `project_backup.options` shows which volumes a backup can hold and, since Arcane v3.4.0, the host directories the project bind mounts, which a backup holds only when its volumes name their path. `project_backup.create` takes one in the background, stopping the project's running containers meanwhile unless stopContainers is false. Follow it with `project_backup.get` or `activity.get`. A project's own schedules are its policies (`project_backup.policies_get`, and `project_backup.policies_update`, which replaces the whole list), and global policies that cover every or selected projects are on [Backups](/arcane-mcp/reference/tools/backup/) (`backup.project_config_get`). On a remote environment every action runs on its agent, which keeps its own backups.",
+			"`project_backup.restore` puts the files and volume data back over the live project, exactly as the backup holds them, after a local safety backup that a failed restore rolls back to, and `project_backup.delete` forgets a backup's snapshots locally and on S3. Both ask for confirmation. A bind mount named in the restore is overwritten in place on the host, and one left out is not touched. `project_backup.restore_as_new` asks for none: it creates a new project with new volumes from a backup, refuses names and volumes that already exist, and leaves the original as it is. One backup or restore of a project runs at a time. A single volume's backups are on [Volume backups](/arcane-mcp/reference/tools/volume_backup/), Arcane's own database backups on [Backups](/arcane-mcp/reference/tools/backup/), and a one-off archive of a project to download on [Projects](/arcane-mcp/reference/tools/project/) (`project.export`)."
+		],
+		"es": [
+			"Las copias de seguridad de proyectos son instantáneas de los ficheros de un proyecto Compose junto con los datos de sus volúmenes Docker, guardadas en el repositorio de copias del entorno (compartido con las copias de volúmenes), en S3 o en ambos. Empieza por `project_backup.list`, que da los ID, los estados y los disparadores de las copias de un proyecto (manual, scheduled, safety para la que una restauración hace antes). `project_backup.options` muestra qué volúmenes puede incluir una copia y, desde Arcane v3.4.0, los directorios del host que el proyecto monta, que una copia solo incluye cuando sus volumes nombran su ruta. `project_backup.create` hace una en segundo plano, parando mientras tanto los contenedores en marcha del proyecto salvo que stopContainers sea false. Síguela con `project_backup.get` o `activity.get`. Las programaciones propias de un proyecto son sus políticas (`project_backup.policies_get`, y `project_backup.policies_update`, que sustituye la lista entera), y las políticas globales que cubren todos o algunos proyectos están en [Copias de seguridad](/arcane-mcp/es/reference/tools/backup/) (`backup.project_config_get`). En un entorno remoto cada acción se ejecuta en su agente, que guarda sus propias copias.",
+			"`project_backup.restore` devuelve los ficheros y los datos de los volúmenes sobre el proyecto en marcha, exactamente como los guarda la copia, tras una copia de seguridad local a la que vuelve una restauración que falla, y `project_backup.delete` olvida las instantáneas de una copia en local y en S3. Las dos piden confirmación. Un directorio del host nombrado en la restauración se sobrescribe en su sitio, y el que no se nombra no se toca. `project_backup.restore_as_new` no pide ninguna: crea un proyecto nuevo con volúmenes nuevos a partir de una copia, rechaza nombres y volúmenes que ya existen y deja el original como está. Solo se ejecuta una copia o restauración de un proyecto a la vez. Las copias de un solo volumen están en [Copias de volúmenes](/arcane-mcp/es/reference/tools/volume_backup/), las de la base de datos de Arcane en [Copias de seguridad](/arcane-mcp/es/reference/tools/backup/), y un archivo puntual de un proyecto para descargar en [Proyectos](/arcane-mcp/es/reference/tools/project/) (`project.export`)."
+		]
+	},
+	"questions": {
+		"en": [
+			"Which backups does the shop project have, and did the last one succeed?",
+			"Back up the shop project with only its database volume, without stopping it",
+			"Restore yesterday's backup of the shop project over the running project",
+			"Restore that backup as a new project called shop-test",
+			"Back up the shop project every night at 3 and keep the last seven",
+			"Delete the failed backups of the shop project"
+		],
+		"es": [
+			"¿Qué copias de seguridad tiene el proyecto shop, y salió bien la última?",
+			"Haz una copia del proyecto shop solo con su volumen de base de datos, sin pararlo",
+			"Restaura la copia de ayer del proyecto shop sobre el proyecto en marcha",
+			"Restaura esa copia como un proyecto nuevo llamado shop-test",
+			"Haz una copia del proyecto shop cada noche a las 3 y guarda las siete últimas",
+			"Elimina las copias fallidas del proyecto shop"
+		]
+	}
+}

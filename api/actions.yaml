@@ -1,0 +1,635 @@
+# Catalog mapping for every Arcane OpenAPI operation.
+#
+# Key: operationId. Value: canonical domain and action (ID = domain.action).
+# Optional keys: destructive (bool, overrides the verb heuristic), mutating
+# (bool, for POST routes that only read), title, description.
+# cmd/gen_actions refuses to run when an operation of the vendored spec has
+# no entry here, so every new Arcane route gets a deliberate name.
+
+# --- activity ---
+activity-action: {domain: activity, action: cancel} # POST /agents/{id}/activities/{activityId} (constant)
+clear-activity-history: {domain: activity, action: clear_history} # DELETE /agents/{id}/activities/history
+get-activity: {domain: activity, action: get} # GET /agents/{id}/activities/{activityId}
+list-activities: {domain: activity, action: list} # GET /agents/{id}/activities
+
+# --- api_key ---
+create-api-key: {domain: api_key, action: create} # POST /apikeys
+delete-api-key: {domain: api_key, action: delete} # DELETE /apikeys/{id}
+get-api-key: {domain: api_key, action: get} # GET /apikeys/{id}
+list-api-keys: {domain: api_key, action: list} # GET /apikeys
+create-my-api-key: {domain: api_key, action: my_create} # POST /auth/me/apikeys
+delete-my-api-key: {domain: api_key, action: my_delete} # DELETE /auth/me/apikeys/{id}
+list-my-api-keys: {domain: api_key, action: my_list} # GET /auth/me/apikeys
+update-api-key: {domain: api_key, action: update} # PATCH /apikeys/{id}
+
+# --- app_image ---
+delete-favicon: {domain: app_image, action: delete_favicon} # DELETE /app/images/favicon
+delete-logo: {domain: app_image, action: delete_logo} # DELETE /app/images/logo/{variant}
+delete-pwa-icon: {domain: app_image, action: delete_pwa_icon} # DELETE /app/images/pwa
+get-default-profile: {domain: app_image, action: get_default_profile} # GET /app/images/profile
+get-favicon: {domain: app_image, action: get_favicon} # GET /app/images/favicon
+get-logo: {domain: app_image, action: get_logo} # GET /app/images/logo
+get-pwa-icon: {domain: app_image, action: get_pwa_icon} # GET /app/images/pwa/{filename}
+upload-favicon: {domain: app_image, action: upload_favicon} # PUT /app/images/favicon
+upload-logo: {domain: app_image, action: upload_logo} # PUT /app/images/logo/{variant}
+upload-pwa-icon: {domain: app_image, action: upload_pwa_icon} # PUT /app/images/pwa
+
+# --- auth ---
+delete-my-avatar: {domain: auth, action: avatar_delete} # DELETE /auth/me/avatar
+upload-my-avatar: {domain: auth, action: avatar_upload} # POST /auth/me/avatar
+delete-my-backdrop: {domain: auth, action: backdrop_delete} # DELETE /auth/me/backdrop
+get-my-backdrop: {domain: auth, action: backdrop_get} # GET /auth/me/backdrop
+upload-my-backdrop: {domain: auth, action: backdrop_upload} # POST /auth/me/backdrop
+get-session-bootstrap: {domain: auth, action: bootstrap} # GET /auth/bootstrap
+change-password: {domain: auth, action: change_password, destructive: true} # POST /auth/password
+login: {domain: auth, action: login} # POST /auth/login
+logout: {domain: auth, action: logout} # POST /auth/logout
+logout-all-other-sessions: {domain: auth, action: logout_other_sessions, destructive: true} # DELETE /auth/sessions
+get-current-user: {domain: auth, action: me} # GET /auth/me
+update-my-profile: {domain: auth, action: profile_update} # PATCH /auth/me/profile
+refresh-token: {domain: auth, action: refresh} # POST /auth/refresh
+
+# --- backup ---
+browse-system-backup-files: {domain: backup, action: browse_files, mutating: false} # POST /agents/{id}/backups/{backupId}/files/browse
+create-system-backup: {domain: backup, action: create} # POST /backups
+delete-system-backup: {domain: backup, action: delete} # DELETE /agents/{id}/backups/{backupId}
+discover-system-backups: {domain: backup, action: discover} # POST /backups/discover
+list-environment-backup-history: {domain: backup, action: environment_history} # GET /agents/{id}/backups/history
+list-backup-history: {domain: backup, action: history} # GET /backups/history
+list-system-backups: {domain: backup, action: list} # GET /backups
+list-system-backup-options: {domain: backup, action: options} # GET /backups/options
+get-system-backup-policies: {domain: backup, action: policies_get} # GET /backups/policies
+update-system-backup-policies: {domain: backup, action: policies_update} # PUT /backups/policies
+get-global-project-backup-config: {domain: backup, action: project_config_get} # GET /backups/projects/config
+update-global-project-backup-config: {domain: backup, action: project_config_update} # PUT /backups/projects/config
+discover-project-backups: {domain: backup, action: project_discover} # POST /backups/projects/discover
+list-global-project-backup-options: {domain: backup, action: project_options} # GET /backups/projects/options
+run-global-project-backups: {domain: backup, action: project_run} # POST /backups/projects/run
+generate-system-backup-recovery-key: {domain: backup, action: recovery_key_generate, mutating: false} # POST /backups/recovery/key (returns a new key, stores nothing)
+set-system-backup-recovery-key: {domain: backup, action: recovery_key_set, destructive: true} # PUT /backups/recovery/key
+verify-system-backup-recovery-key: {domain: backup, action: recovery_key_verify, mutating: false} # POST /backups/recovery/key/verify (v3.3.0; opens every backup repository read-only with the key and stores nothing)
+get-backup-storage-stats: {domain: backup, action: storage_stats} # GET /agents/{id}/backups/stats (v3.3.0)
+refresh-backup-storage-stats: {domain: backup, action: storage_stats_refresh} # POST /agents/{id}/backups/stats/refresh (v3.3.0; re-reads the repositories and saves the figures, deletes nothing)
+system-backup-action: {domain: backup, action: restore, destructive: true} # POST /agents/{id}/backups/{backupId}
+upload-system-backup: {domain: backup, action: upload_to_s3} # POST /agents/{id}/backups/{backupId}/upload
+get-system-volume-backup-config: {domain: backup, action: volume_config_get} # GET /backups/volumes/config
+update-system-volume-backup-config: {domain: backup, action: volume_config_update} # PUT /backups/volumes/config
+list-system-volume-backup-options: {domain: backup, action: volume_options} # GET /backups/volumes/options
+run-system-volume-backups: {domain: backup, action: volume_run} # POST /backups/volumes/run
+
+# --- build ---
+download-build-workspace-file: {domain: build, action: workspace_file_download} # GET /agents/{id}/builds/workspace/file/download
+get-build-workspace-file: {domain: build, action: workspace_file_get} # GET /agents/{id}/builds/workspace/file
+get-build-workspace: {domain: build, action: workspace_get} # GET /agents/{id}/builds/workspace
+update-build-workspace: {domain: build, action: workspace_update, destructive: true} # PATCH /agents/{id}/builds/workspace
+upload-build-workspace-file: {domain: build, action: workspace_upload} # POST /agents/{id}/builds/workspace/upload
+
+# --- container ---
+commit-container: {domain: container, action: commit} # POST /agents/{id}/containers/{containerId}/commit
+container-status-counts: {domain: container, action: counts} # GET /agents/{id}/containers/counts
+create-container: {domain: container, action: create} # POST /agents/{id}/containers
+delete-container: {domain: container, action: delete} # DELETE /agents/{id}/containers/{containerId}
+edit-container: {domain: container, action: edit, destructive: true} # PUT /agents/{id}/containers/{containerId}/config
+get-container-edit-config: {domain: container, action: edit_config} # GET /agents/{id}/containers/{containerId}/config
+generate-compose: {domain: container, action: generate_compose, mutating: false} # POST /agents/{id}/containers/compose
+get-container: {domain: container, action: get} # GET /agents/{id}/containers/{containerId}
+container-action: {domain: container, action: lifecycle, destructive: true} # POST /agents/{id}/containers/{containerId} (kill is destructive, and stop or restart of a .kube unit's container: overlay DestructiveWhen and ConfirmCheck)
+list-containers: {domain: container, action: list} # GET /agents/{id}/containers
+download-container-logs: {domain: container, action: logs_download} # GET /agents/{id}/containers/{containerId}/logs/download
+get-container-metrics: {domain: container, action: metrics} # GET /agents/{id}/containers/{containerId}/metrics (v3.4.0)
+get-container-processes: {domain: container, action: processes} # GET /agents/{id}/containers/{containerId}/processes
+redeploy-container: {domain: container, action: redeploy, destructive: true} # POST /agents/{id}/containers/{containerId}/redeploy
+set-container-auto-update: {domain: container, action: set_auto_update} # PUT /agents/{id}/containers/{containerId}/autoupdate
+get-swarm-task-hostnames: {domain: container, action: swarm_task_hostnames, mutating: false} # POST /agents/{id}/containers/swarm-tasks/hostnames (v3.2.0: reads only)
+
+# --- diagnostics ---
+get-environment-actor-diagnostics: {domain: diagnostics, action: actors} # GET /agents/{id}/diagnostics/actors
+get-environment-goroutine-diagnostics: {domain: diagnostics, action: goroutines} # GET /agents/{id}/diagnostics/goroutines
+pprof-cmdline: {domain: diagnostics, action: pprof_cmdline} # GET /agents/{id}/debug/pprof/cmdline
+pprof-profile: {domain: diagnostics, action: pprof_cpu_profile} # GET /agents/{id}/debug/pprof/profile
+pprof-index-slash: {domain: diagnostics, action: pprof_index} # GET /agents/{id}/debug/pprof/
+pprof-named-profile: {domain: diagnostics, action: pprof_profile} # GET /agents/{id}/debug/pprof/{name}
+pprof-symbol-lookup: {domain: diagnostics, action: pprof_symbol, mutating: false} # POST /agents/{id}/debug/pprof/symbol
+pprof-trace: {domain: diagnostics, action: pprof_trace} # GET /agents/{id}/debug/pprof/trace
+
+# --- environment ---
+createEnvironment: {domain: environment, action: create} # POST /agents
+deleteEnvironment: {domain: environment, action: delete} # DELETE /agents/{id}
+getDeploymentSnippets: {domain: environment, action: deployment_snippets} # POST /agents/{id}/deployment (v3: mints a single-use enrollment token for the snippets)
+enroll-agent: {domain: environment, action: enroll, destructive: true} # POST /agents/enroll (a token bound to an environment issues it a new agent token, cutting off an agent still using the old one; which kind of token it is the call cannot tell)
+create-enrollment-token: {domain: environment, action: enrollment_token_create} # POST /enrollment-tokens
+delete-enrollment-token: {domain: environment, action: enrollment_token_delete} # DELETE /enrollment-tokens/{id}
+list-enrollment-tokens: {domain: environment, action: enrollment_token_list} # GET /enrollment-tokens
+get-enrollment-token-secret: {domain: environment, action: enrollment_token_secret_get} # GET /enrollment-tokens/{id}/token
+getEnvironment: {domain: environment, action: get} # GET /agents/{id}
+listEnvironments: {domain: environment, action: list} # GET /agents
+downloadEnvironmentMTLSBundle: {domain: environment, action: mtls_bundle_download} # GET /agents/{id}/deployment/mtls/bundle
+downloadAgentMTLSCA: {domain: environment, action: mtls_ca_download} # GET /agent/mtls/ca
+downloadEnvironmentMTLSFile: {domain: environment, action: mtls_file_download} # GET /agents/{id}/deployment/mtls/{fileName}
+pairEnvironment: {domain: environment, action: pair} # POST /agents/pair
+syncEnvironment: {domain: environment, action: sync} # POST /agents/{id}/sync
+testConnection: {domain: environment, action: test} # POST /agents/{id}/test
+restartEnvironmentTunnel: {domain: environment, action: tunnel_restart} # POST /agents/{id}/tunnel/restart
+updateEnvironment: {domain: environment, action: update} # PATCH /agents/{id} (v3: only name and enabled are writable, regenerateApiKey is gone, so no call destroys anything)
+getEnvironmentVersion: {domain: environment, action: version} # GET /agents/{id}/version
+
+# --- event ---
+deleteEvent: {domain: event, action: delete} # DELETE /events/{eventId}
+deleteEvents: {domain: event, action: delete_all} # DELETE /events (v3.3.0; every event of every environment unless environmentId names one)
+listEvents: {domain: event, action: list} # GET /events
+getEventsByEnvironment: {domain: event, action: list_by_environment} # GET /events/agent/{environmentId}
+getEventStats: {domain: event, action: stats} # GET /events/stats
+listRecentEnvironmentEvents: {domain: event, action: list_recent} # GET /agents/{id}/events (v3.1.1)
+waitForEnvironmentChanges: {domain: event, action: wait_changes} # GET /agents/{id}/events/changes
+
+# --- federated_credential ---
+create-federated-credential: {domain: federated_credential, action: create} # POST /federated/credentials
+delete-federated-credential: {domain: federated_credential, action: delete} # DELETE /federated/credentials/{id}
+get-federated-credential: {domain: federated_credential, action: get} # GET /federated/credentials/{id}
+list-federated-credentials: {domain: federated_credential, action: list} # GET /federated/credentials
+update-federated-credential: {domain: federated_credential, action: update} # PATCH /federated/credentials/{id}
+
+# --- git_repository ---
+listGitRepositoryBranches: {domain: git_repository, action: branches} # GET /gitops/repositories/{id}/branches
+browseGitRepositoryFiles: {domain: git_repository, action: browse_files} # GET /gitops/repositories/{id}/files
+createGitRepository: {domain: git_repository, action: create} # POST /gitops/repositories
+createGitCredential: {domain: git_repository, action: credential_create} # POST /gitops/credentials (v3.4.0)
+deleteGitCredential: {domain: git_repository, action: credential_delete} # DELETE /gitops/credentials/{id} (v3.4.0)
+listGitCredentials: {domain: git_repository, action: credential_list} # GET /gitops/credentials (v3.4.0)
+updateGitCredential: {domain: git_repository, action: credential_update, destructive: true} # PATCH /gitops/credentials/{id} (v3.4.0; a secret sent replaces one no route can read back: overlay DestructiveWhen)
+deleteGitRepository: {domain: git_repository, action: delete} # DELETE /gitops/repositories/{id}
+getGitRepository: {domain: git_repository, action: get} # GET /gitops/repositories/{id}
+listGitRepositories: {domain: git_repository, action: list} # GET /gitops/repositories
+syncGitRepositories: {domain: git_repository, action: sync, destructive: true} # POST /git/repositories/sync
+gitRepositoryAction: {domain: git_repository, action: test} # POST /gitops/repositories/{id} (constant)
+updateGitRepository: {domain: git_repository, action: update, destructive: true} # PATCH /gitops/repositories/{id} (a secret or a credentialId sent replaces or erases one no route can read back: overlay DestructiveWhen)
+
+# --- gitops ---
+listGitOpsBackupHistory: {domain: gitops, action: backup_history} # GET /agents/{id}/gitops/syncs/{syncId}/backup/history
+previewGitOpsBackup: {domain: gitops, action: backup_preview} # GET /agents/{id}/gitops/syncs/{syncId}/backup/preview
+resolveGitOpsBackupConflict: {domain: gitops, action: backup_resolve_conflict, destructive: true} # POST /agents/{id}/gitops/syncs/{syncId}/backup/resolve (replaces the repository's backup files with Arcane's)
+getGitOpsBackupRevision: {domain: gitops, action: backup_revision} # GET /agents/{id}/gitops/syncs/{syncId}/backup/history/{commit}
+browseGitOpsSyncFiles: {domain: gitops, action: browse_files} # GET /agents/{id}/gitops/syncs/{syncId}/files
+createGitOpsSync: {domain: gitops, action: create} # POST /agents/{id}/gitops/syncs
+deleteGitOpsSync: {domain: gitops, action: delete} # DELETE /agents/{id}/gitops/syncs/{syncId}
+getGitOpsSync: {domain: gitops, action: get} # GET /agents/{id}/gitops/syncs/{syncId}
+importGitOpsSyncs: {domain: gitops, action: import} # POST /agents/{id}/gitops/syncs/import
+listGitOpsSyncs: {domain: gitops, action: list} # GET /agents/{id}/gitops/syncs
+getGitOpsSyncStatus: {domain: gitops, action: status} # GET /agents/{id}/gitops/syncs/{syncId}/status
+gitOpsSyncAction: {domain: gitops, action: sync, destructive: true} # POST /agents/{id}/gitops/syncs/{syncId} (constant; rewrites the project's files from Git and may redeploy it)
+updateGitOpsSync: {domain: gitops, action: update} # PATCH /agents/{id}/gitops/syncs/{syncId}
+
+# --- group ---
+create-group: {domain: group, action: create} # POST /groups
+delete-group: {domain: group, action: delete} # DELETE /groups/{id}
+get-group: {domain: group, action: get} # GET /groups/{id}
+create-group-idp-mapping: {domain: group, action: idp_mapping_create} # POST /groups/idp-mappings
+delete-group-idp-mapping: {domain: group, action: idp_mapping_delete} # DELETE /groups/idp-mappings/{id}
+list-group-idp-mappings: {domain: group, action: idp_mapping_list} # GET /groups/idp-mappings
+list-groups: {domain: group, action: list} # GET /groups
+list-group-members: {domain: group, action: members_get} # GET /groups/{id}/members
+set-group-members: {domain: group, action: members_set, destructive: true} # PUT /groups/{id}/members (replaces every manual membership)
+list-group-role-assignments: {domain: group, action: role_assignments_get} # GET /groups/{id}/roles
+set-group-role-assignments: {domain: group, action: role_assignments_set, destructive: true} # PUT /groups/{id}/roles (replaces every manual role assignment)
+update-group: {domain: group, action: update, destructive: true} # PATCH /groups/{id} (memberUserIds or roleAssignments replace the manual lists: overlay DestructiveWhen)
+
+# --- image ---
+get-image-attestations: {domain: image, action: attestations} # GET /agents/{id}/images/{name}/attestations
+build-image: {domain: image, action: build} # POST /agents/{id}/images/build
+get-image-build: {domain: image, action: build_get} # GET /agents/{id}/images/builds/{buildId}
+list-image-builds: {domain: image, action: build_list} # GET /agents/{id}/images/builds
+get-image-usage-counts: {domain: image, action: counts} # GET /agents/{id}/images/counts
+remove-image: {domain: image, action: delete} # DELETE /agents/{id}/images/{imageId}
+export-image: {domain: image, action: export} # GET /agents/{id}/images/{name}/export
+get-image: {domain: image, action: get} # GET /agents/{id}/images/{imageId}
+get-image-history: {domain: image, action: history} # GET /agents/{id}/images/{name}/history
+list-images: {domain: image, action: list} # GET /agents/{id}/images
+patch-image: {domain: image, action: patch} # POST /agents/{id}/images/{imageId}/patch
+list-image-patch-targets: {domain: image, action: patch_targets} # GET /agents/{id}/images/patches/targets
+list-image-patches: {domain: image, action: patches} # GET /agents/{id}/images/patches
+prune-images: {domain: image, action: prune} # POST /agents/{id}/images/prune
+pull-image: {domain: image, action: pull} # POST /agents/{id}/images/pull
+search-images: {domain: image, action: search} # GET /agents/{id}/images/search
+tag-image: {domain: image, action: tag} # POST /agents/{id}/images/{name}/tag
+upload-image: {domain: image, action: upload} # POST /agents/{id}/images/upload
+
+# --- image_update ---
+check-image-update-by-id: {domain: image_update, action: check_by_id, mutating: true} # GET /agents/{id}/images/updates/check/{imageId} (stores the result, logs an activity and an event)
+check-image-update-by-id-post: {domain: image_update, action: check_by_id_refresh} # POST /agents/{id}/images/updates/check/{imageId}
+check-images: {domain: image_update, action: check_images} # POST /agents/{id}/images/updates/check
+check-image-update: {domain: image_update, action: check_ref, mutating: true} # GET /agents/{id}/images/updates/check (stores the result, logs an activity and an event)
+get-update-info-by-refs: {domain: image_update, action: info_by_refs} # GET /agents/{id}/images/updates/refs
+get-image-release-notes: {domain: image_update, action: release_notes} # GET /agents/{id}/images/updates/releasenotes
+get-update-summary: {domain: image_update, action: summary} # GET /agents/{id}/images/updates/summary
+
+# --- job ---
+get-job-run: {domain: job, action: get_run} # GET /agents/{id}/jobs/{jobId}/runs/{runId}
+list-jobs: {domain: job, action: list} # GET /agents/{id}/jobs
+list-job-runs: {domain: job, action: list_runs} # GET /agents/{id}/jobs/{jobId}/runs
+job-action: {domain: job, action: run} # POST /agents/{id}/jobs/{jobId}
+job-run-action: {domain: job, action: run_lifecycle} # POST /agents/{id}/jobs/{jobId}/runs/{runId}
+get-job-schedules: {domain: job, action: schedules_get} # GET /agents/{id}/jobs/schedules
+update-job-schedules: {domain: job, action: schedules_update} # PATCH /agents/{id}/jobs/schedules
+
+# --- mobile_push ---
+delete-apns-device: {domain: mobile_push, action: device_delete} # DELETE /apns/devices/{id}
+register-apns-device: {domain: mobile_push, action: device_register} # POST /apns/devices
+apns-device-action: {domain: mobile_push, action: device_test} # POST /apns/devices/{id} (constant)
+update-apns-device: {domain: mobile_push, action: device_update} # PATCH /apns/devices/{id}
+create-apns-pairing-token: {domain: mobile_push, action: pairing_token_create} # POST /apns/pairing
+get-apns-status: {domain: mobile_push, action: status} # GET /apns/status
+
+# --- network ---
+network-container-action: {domain: network, action: container_attachment} # POST /agents/{id}/networks/{networkId}
+network-counts: {domain: network, action: counts} # GET /agents/{id}/networks/counts
+create-network: {domain: network, action: create} # POST /agents/{id}/networks
+delete-network: {domain: network, action: delete} # DELETE /agents/{id}/networks/{networkId}
+get-network: {domain: network, action: get} # GET /agents/{id}/networks/{networkId}
+list-networks: {domain: network, action: list} # GET /agents/{id}/networks
+prune-networks: {domain: network, action: prune} # POST /agents/{id}/networks/prune
+get-network-topology: {domain: network, action: topology} # GET /agents/{id}/networks/topology
+
+# --- notification ---
+dispatch-notification: {domain: notification, action: dispatch} # POST /notifications/dispatch
+get-default-email-template: {domain: notification, action: email_template_default} # GET /notifications/email/template/default (v3.4.0)
+preview-email-template: {domain: notification, action: email_template_preview, mutating: false} # POST /notifications/email/template/preview (v3.4.0: renders sample data, sends and stores nothing)
+delete-notification-settings: {domain: notification, action: settings_delete} # DELETE /notifications/settings/{provider}
+get-notification-settings: {domain: notification, action: settings_get} # GET /notifications/settings/{provider}
+get-all-notification-settings: {domain: notification, action: settings_list} # GET /notifications/settings
+create-or-update-notification-settings: {domain: notification, action: settings_upsert} # POST /notifications/settings
+notification-settings-action: {domain: notification, action: test} # POST /notifications/settings/{provider} (constant)
+
+# --- oidc ---
+get-oidc-auth-url: {domain: oidc, action: auth_url, mutating: false} # POST /oidc/url
+handle-oidc-callback: {domain: oidc, action: callback} # POST /oidc/callback
+get-oidc-config: {domain: oidc, action: config} # GET /oidc/config
+initiate-oidc-device-auth: {domain: oidc, action: device_auth_start} # POST /oidc/device/code
+exchange-oidc-device-token: {domain: oidc, action: device_token_exchange} # POST /oidc/device/token
+create-oidc-role-mapping: {domain: oidc, action: role_mapping_create} # POST /oidc/mappings
+delete-oidc-role-mapping: {domain: oidc, action: role_mapping_delete} # DELETE /oidc/mappings/{id}
+list-oidc-role-mappings: {domain: oidc, action: role_mapping_list} # GET /oidc/mappings
+update-oidc-role-mapping: {domain: oidc, action: role_mapping_update} # PATCH /oidc/mappings/{id}
+get-oidc-status: {domain: oidc, action: status} # GET /oidc/status
+
+# --- passkey ---
+get-passkey-capabilities: {domain: passkey, action: capabilities} # GET /auth/me/passkeys/capabilities
+delete-my-passkey: {domain: passkey, action: delete} # DELETE /auth/me/passkeys/{id}
+list-my-passkeys: {domain: passkey, action: list} # GET /auth/me/passkeys
+get-passkey-login-availability: {domain: passkey, action: login_availability} # GET /auth/passkey/login/availability
+begin-passkey-login: {domain: passkey, action: login_begin} # POST /auth/passkey/login/begin
+finish-passkey-login: {domain: passkey, action: login_finish} # POST /auth/passkey/login/finish
+begin-passkey-mfa: {domain: passkey, action: mfa_begin} # POST /auth/mfa/passkey/begin
+disable-passkey-mfa: {domain: passkey, action: mfa_disable, destructive: true} # POST /auth/me/mfa/disable
+enable-passkey-mfa: {domain: passkey, action: mfa_enable} # POST /auth/me/mfa/enable
+finish-passkey-mfa: {domain: passkey, action: mfa_finish} # POST /auth/mfa/passkey/finish
+get-passkey-mfa-status: {domain: passkey, action: mfa_status} # GET /auth/me/mfa
+exchange-mobile-passkey-login: {domain: passkey, action: mobile_login_exchange} # POST /auth/passkey/mobile/exchange
+finish-mobile-passkey-login: {domain: passkey, action: mobile_login_finish} # POST /auth/passkey/mobile/finish
+use-passkey-recovery-code: {domain: passkey, action: recovery_code_use} # POST /auth/mfa/recovery
+regenerate-passkey-recovery-codes: {domain: passkey, action: recovery_codes_regenerate, destructive: true} # POST /auth/me/mfa/recovery
+begin-passkey-registration: {domain: passkey, action: registration_begin} # POST /auth/me/passkeys/register/begin
+finish-passkey-registration: {domain: passkey, action: registration_finish} # POST /auth/me/passkeys/register/finish
+rename-my-passkey: {domain: passkey, action: rename} # PATCH /auth/me/passkeys/{id}
+begin-passkey-step-up: {domain: passkey, action: step_up_begin} # POST /auth/me/passkeys/reauth/begin
+finish-passkey-step-up: {domain: passkey, action: step_up_finish} # POST /auth/me/passkeys/reauth/finish
+password-step-up: {domain: passkey, action: step_up_password} # POST /auth/me/passkeys/reauth/password
+
+# --- podman ---
+run-podman-autoupdate: {domain: podman, action: auto_update_run, destructive: true} # POST /agents/{id}/podman/autoupdate (pulls newer images and recreates the containers whose auto-update policy matches, like updater.run; a dryRun=true call only reports and needs no confirm: overlay DestructiveWhen)
+get-podman-info: {domain: podman, action: info} # GET /agents/{id}/podman/info
+down-podman-kube: {domain: podman, action: kube_down, destructive: true} # POST /agents/{id}/podman/kube/down (removes the pods and containers created from the YAML; force also removes its volumes)
+generate-podman-kube: {domain: podman, action: kube_generate, mutating: false} # POST /agents/{id}/podman/kube/generate (renders YAML from existing pods, containers or volumes; stores nothing)
+play-podman-kube: {domain: podman, action: kube_play, destructive: true} # POST /agents/{id}/podman/kube/play (every call needs confirm, with no DestructiveWhen: a Secret document deletes and replaces a same-named Podman secret with or without replace, and replace=true also removes and recreates existing pods of the same name; the server does not read the manifest, D10)
+get-podman-status: {domain: podman, action: status} # GET /agents/{id}/podman/status
+
+# --- podman_pod ---
+create-podman-pod: {domain: podman_pod, action: create} # POST /agents/{id}/podman/pods
+delete-podman-pod: {domain: podman_pod, action: delete} # DELETE /agents/{id}/podman/pods/{podId}
+get-podman-pod: {domain: podman_pod, action: get} # GET /agents/{id}/podman/pods/{podId}
+podman-pod-action: {domain: podman_pod, action: lifecycle, destructive: true} # POST /agents/{id}/podman/pods/{podId} (one route for start, stop, restart, pause, unpause and kill; only kill needs confirm, as container.kill: overlay DestructiveWhen)
+list-podman-pods: {domain: podman_pod, action: list} # GET /agents/{id}/podman/pods
+prune-podman-pods: {domain: podman_pod, action: prune} # POST /agents/{id}/podman/pods/prune
+get-podman-pod-stats: {domain: podman_pod, action: stats} # GET /agents/{id}/podman/pods/stats
+get-podman-pod-top: {domain: podman_pod, action: top} # GET /agents/{id}/podman/pods/{podId}/top
+
+# --- podman_quadlet ---
+install-podman-quadlet: {domain: podman_quadlet, action: create} # POST /agents/{id}/podman/quadlets (installs a quadlet file)
+delete-podman-quadlet: {domain: podman_quadlet, action: delete} # DELETE /agents/{id}/podman/quadlets/{name}
+get-podman-quadlet-file: {domain: podman_quadlet, action: file_get} # GET /agents/{id}/podman/quadlets/{name}/file
+get-podman-quadlet: {domain: podman_quadlet, action: get} # GET /agents/{id}/podman/quadlets/{name}
+podman-quadlet-journal: {domain: podman_quadlet, action: journal} # GET /agents/{id}/podman/quadlets/{name}/journal (v3.4.0)
+podman-quadlet-action: {domain: podman_quadlet, action: lifecycle, destructive: true} # POST /agents/{id}/podman/quadlets/{name} (stop and restart of a .container quadlet remove its container and anonymous volumes: the generated unit runs podman run --rm and rm -v; start needs no confirm: overlay DestructiveWhen)
+list-podman-quadlets: {domain: podman_quadlet, action: list} # GET /agents/{id}/podman/quadlets
+preview-podman-quadlet: {domain: podman_quadlet, action: preview, mutating: false} # POST /agents/{id}/podman/quadlets/tools/preview (v3.4.0: runs the generator in dry-run on a temporary copy, installs nothing)
+update-podman-quadlet: {domain: podman_quadlet, action: update, destructive: true} # PUT /agents/{id}/podman/quadlets/{name} (replaces the quadlet file and its extra files, as project.update)
+
+# --- podman_secret ---
+create-podman-secret: {domain: podman_secret, action: create} # POST /agents/{id}/podman/secrets
+delete-podman-secret: {domain: podman_secret, action: delete} # DELETE /agents/{id}/podman/secrets/{secretId}
+get-podman-secret: {domain: podman_secret, action: get} # GET /agents/{id}/podman/secrets/{secretId}
+list-podman-secrets: {domain: podman_secret, action: list} # GET /agents/{id}/podman/secrets
+update-podman-secret: {domain: podman_secret, action: update, destructive: true} # PUT /agents/{id}/podman/secrets/{secretId} (replaces the value, which no route can read back)
+
+# --- port ---
+list-ports: {domain: port, action: list} # GET /agents/{id}/ports
+
+# --- project ---
+build-project-images: {domain: project, action: build} # POST /agents/{id}/projects/{projectId}/build
+get-project-export-options: {domain: project, action: export_options} # GET /agents/{id}/projects/{projectId}/export
+create-project-transfer-resource: {domain: project, action: transfer_resource_create} # POST /agents/{id}/projects/{projectId}/transfer/resources (v3.1.1)
+export-project-archive: {domain: project, action: export} # POST /agents/{id}/projects/{projectId}/export (v3.1.1: packs the project into an upload session)
+import-project-archive: {domain: project, action: import} # POST /agents/{id}/projects/import (v3.1.1: creates a project, refuses an existing directory)
+run-project-job: {domain: project, action: job_run} # POST /agents/{id}/projects/{projectId}/jobs/{jobName}/run (v3.1.1, progress stream)
+preflight-project-transfer: {domain: project, action: transfer_preflight, mutating: false} # POST /agents/{id}/projects/{projectId}/transfer/preflight (v3.1.1: reports only)
+start-project-transfer: {domain: project, action: transfer, destructive: true} # POST /agents/{id}/projects/{projectId}/transfer (v3.1.1: move or includeVolumes takes the source down: overlay DestructiveWhen)
+get-project-compose: {domain: project, action: compose} # GET /agents/{id}/projects/{projectId}/compose
+get-project-status-counts: {domain: project, action: counts} # GET /agents/{id}/projects/counts
+create-project: {domain: project, action: create} # POST /agents/{id}/projects
+deploy-project: {domain: project, action: deploy, destructive: true} # POST /agents/{id}/projects/{projectId}/deploy (redeploy, or up with recreateVolumes/forceRecreate/removeOrphans: overlay DestructiveWhen)
+destroy-project: {domain: project, action: destroy} # DELETE /agents/{id}/projects/{projectId}
+list-project-directories: {domain: project, action: directories} # GET /agents/{id}/projects/directories
+get-project: {domain: project, action: get} # GET /agents/{id}/projects/{projectId}
+project-action: {domain: project, action: lifecycle, destructive: true} # POST /agents/{id}/projects/{projectId} (down and updateservices destructive: overlay DestructiveWhen)
+list-projects: {domain: project, action: list} # GET /agents/{id}/projects
+get-project-metrics: {domain: project, action: metrics} # GET /agents/{id}/projects/{projectId}/metrics (v3.4.0)
+list-project-references: {domain: project, action: references} # GET /agents/{id}/projects/references
+get-project-revision: {domain: project, action: revision_get} # GET /agents/{id}/projects/{projectId}/revisions/{revisionId} (v3.4.0)
+list-project-revisions: {domain: project, action: revision_list} # GET /agents/{id}/projects/{projectId}/revisions (v3.4.0)
+get-project-runtime: {domain: project, action: runtime} # GET /agents/{id}/projects/{projectId}/runtime
+list-project-tags: {domain: project, action: tags} # GET /agents/{id}/projects/tags
+update-project-tag: {domain: project, action: tags_update} # PATCH /agents/{id}/projects/{projectId}/tags
+update-project: {domain: project, action: update, destructive: true} # PATCH /agents/{id}/projects/{projectId} (replaces the compose, .env and override files; a rename moves the directory)
+get-project-updates: {domain: project, action: updates} # GET /agents/{id}/projects/{projectId}/updates
+download-project-workspace-file: {domain: project, action: workspace_file_download} # GET /agents/{id}/projects/{projectId}/workspace/file/download
+get-project-workspace-file: {domain: project, action: workspace_file_get} # GET /agents/{id}/projects/{projectId}/workspace/file
+get-project-workspace: {domain: project, action: workspace_get} # GET /agents/{id}/projects/{projectId}/workspace
+update-project-workspace: {domain: project, action: workspace_update, destructive: true} # PATCH /agents/{id}/projects/{projectId}/workspace
+
+# --- project_backup ---
+create-project-backup: {domain: project_backup, action: create} # POST /agents/{id}/projects/{projectId}/backups
+delete-project-backup: {domain: project_backup, action: delete} # DELETE /agents/{id}/projects/{projectId}/backups/{backupId}
+get-project-backup: {domain: project_backup, action: get} # GET /agents/{id}/projects/{projectId}/backups/{backupId}
+list-project-backups: {domain: project_backup, action: list} # GET /agents/{id}/projects/{projectId}/backups
+get-project-backup-options: {domain: project_backup, action: options} # GET /agents/{id}/projects/{projectId}/backup-options
+get-project-backup-policies: {domain: project_backup, action: policies_get} # GET /agents/{id}/projects/{projectId}/backups/policies
+update-project-backup-policies: {domain: project_backup, action: policies_update} # PUT /agents/{id}/projects/{projectId}/backups/policies
+restore-project-backup: {domain: project_backup, action: restore, destructive: true} # POST /agents/{id}/projects/{projectId}/backups/{backupId}/restore (puts files and volume data back over the live project)
+restore-project-backup-as-new: {domain: project_backup, action: restore_as_new} # POST /agents/{id}/projects/{projectId}/backups/{backupId}/restore-as-new
+
+# --- registry ---
+createContainerRegistry: {domain: registry, action: create} # POST /registries
+deleteContainerRegistry: {domain: registry, action: delete} # DELETE /registries/{id}
+getContainerRegistry: {domain: registry, action: get} # GET /registries/{id}
+listContainerRegistries: {domain: registry, action: list} # GET /registries
+getContainerRegistryPullUsage: {domain: registry, action: pull_usage} # GET /registries/usage
+listContainerRegistryRepositories: {domain: registry, action: repositories} # GET /registries/{id}/repositories
+syncContainerRegistries: {domain: registry, action: sync, destructive: true} # POST /registries/sync
+deleteContainerRegistryTag: {domain: registry, action: tag_delete} # DELETE /registries/{id}/tags
+listContainerRegistryTags: {domain: registry, action: tags} # GET /registries/{id}/tags
+containerRegistryAction: {domain: registry, action: test} # POST /registries/{id} (constant)
+listToolsImageVersions: {domain: registry, action: tools_versions} # GET /agents/{id}/registries/tools/versions (v3.4.1)
+updateContainerRegistry: {domain: registry, action: update} # PATCH /registries/{id}
+
+# --- role ---
+create-role: {domain: role, action: create} # POST /roles
+delete-role: {domain: role, action: delete} # DELETE /roles/{id}
+get-role: {domain: role, action: get} # GET /roles/{id}
+list-roles: {domain: role, action: list} # GET /roles
+get-permissions-manifest: {domain: role, action: permissions} # GET /roles/permissions
+update-role: {domain: role, action: update} # PATCH /roles/{id}
+list-user-role-assignments: {domain: role, action: user_assignments_get} # GET /users/{userId}/roles
+set-user-role-assignments: {domain: role, action: user_assignments_set, destructive: true} # PUT /users/{userId}/roles
+
+# --- s3_destination ---
+create-s3-destination: {domain: s3_destination, action: create} # POST /backups/s3
+delete-s3-destination: {domain: s3_destination, action: delete} # DELETE /backups/s3/{id}
+get-s3-destination: {domain: s3_destination, action: get} # GET /backups/s3/{id}
+list-s3-destinations: {domain: s3_destination, action: list} # GET /backups/s3
+list-all-s3-destinations: {domain: s3_destination, action: options} # GET /backups/s3/options
+sync-s3-destinations: {domain: s3_destination, action: sync, destructive: true} # POST /backups/s3/sync
+s3-destination-action: {domain: s3_destination, action: test} # POST /backups/s3/{id} (constant; writes a probe object)
+test-s3-destination-configuration: {domain: s3_destination, action: test_configuration} # POST /backups/s3/test (writes, reads back and deletes a probe object in the bucket, as test does)
+update-s3-destination: {domain: s3_destination, action: update} # PATCH /backups/s3/{id}
+get-s3-destination-usage: {domain: s3_destination, action: usage} # GET /backups/s3/{id}/usage
+
+# --- search ---
+search-resources: {domain: search, action: resources} # GET /search (v3.3.0; replays the caller's own list routes, so it reads only what the caller may list)
+
+# --- server ---
+getAppVersion: {domain: server, action: app_version} # GET /app/version
+health-check: {domain: server, action: health} # GET /health
+health-ready: {domain: server, action: ready} # GET /health/ready
+getVersion: {domain: server, action: version} # GET /version
+
+# --- settings ---
+get-authentication-settings: {domain: settings, action: authentication_get} # GET /settings/authentication
+update-authentication-settings: {domain: settings, action: authentication_update} # PATCH /settings/authentication
+get-settings-categories: {domain: settings, action: categories} # GET /settings/categories
+get-environment-settings: {domain: settings, action: environment_get} # GET /agents/{id}/settings
+update-environment-settings: {domain: settings, action: environment_update} # PATCH /agents/{id}/settings
+get-settings: {domain: settings, action: get} # GET /settings
+get-public-settings: {domain: settings, action: public} # GET /agents/{id}/settings/public
+search-settings: {domain: settings, action: search, mutating: false} # POST /settings/search
+update-settings: {domain: settings, action: update} # PATCH /settings
+
+# --- stream ---
+streamClient: {domain: stream, action: snapshot} # GET /stream
+
+# --- swarm ---
+get-swarm-info: {domain: swarm, action: info} # GET /agents/{id}/swarm/info
+init-swarm: {domain: swarm, action: init} # POST /agents/{id}/swarm/init
+join-swarm: {domain: swarm, action: join} # POST /agents/{id}/swarm/join
+get-swarm-join-candidates: {domain: swarm, action: join_candidates} # GET /agents/{id}/swarm/join/candidates
+join-swarm-environments: {domain: swarm, action: join_environments} # POST /agents/{id}/swarm/join/agents
+get-swarm-join-tokens: {domain: swarm, action: join_tokens} # GET /agents/{id}/swarm/join/tokens
+swarm-join-tokens-action: {domain: swarm, action: join_tokens_rotate, destructive: true} # POST /agents/{id}/swarm/join/tokens (constant)
+leave-swarm: {domain: swarm, action: leave, destructive: true} # POST /agents/{id}/swarm/leave
+get-swarm-node-identity: {domain: swarm, action: node_identity} # GET /swarm/identity
+update-swarm-spec: {domain: swarm, action: spec_update, destructive: true} # PUT /agents/{id}/swarm/spec
+get-swarm-status: {domain: swarm, action: status} # GET /agents/{id}/swarm/status
+unlock-swarm: {domain: swarm, action: unlock, destructive: true} # POST /agents/{id}/swarm/unlock
+get-swarm-unlock-key: {domain: swarm, action: unlock_key} # GET /agents/{id}/swarm/unlock/key
+
+# --- swarm_config ---
+create-swarm-config: {domain: swarm_config, action: create} # POST /agents/{id}/swarm/configs
+delete-swarm-config: {domain: swarm_config, action: delete} # DELETE /agents/{id}/swarm/configs/{configId}
+get-swarm-config: {domain: swarm_config, action: get} # GET /agents/{id}/swarm/configs/{configId}
+list-swarm-configs: {domain: swarm_config, action: list} # GET /agents/{id}/swarm/configs
+update-swarm-config: {domain: swarm_config, action: update} # PUT /agents/{id}/swarm/configs/{configId} (labels only; the data is immutable)
+
+# --- swarm_node ---
+delete-swarm-node-agent-binding: {domain: swarm_node, action: agent_binding_delete} # DELETE /agents/{id}/swarm/nodes/{nodeId}/agent/binding
+put-swarm-node-agent-binding: {domain: swarm_node, action: agent_binding_set, destructive: true} # PUT /agents/{id}/swarm/nodes/{nodeId}/agent/binding (body.rebind clears other bindings, body.replaceDeployment deletes the hidden environment; a condition cannot reach into body, so every call confirms)
+get-swarm-node-agent-deployment: {domain: swarm_node, action: agent_deployment_create} # POST /agents/{id}/swarm/nodes/{nodeId}/agent/deployment (v3: mints a single-use enrollment token bound to the node's environment, which replaces that environment's previous token, used or not; enrolled agents keep theirs; rotate is gone; non-destructive, since the only thing it replaces is a token)
+delete-swarm-node-agent-deployment: {domain: swarm_node, action: agent_deployment_delete} # DELETE /agents/{id}/swarm/nodes/{nodeId}/agent/deployment
+reconcile-swarm-node-agents: {domain: swarm_node, action: agents_reconcile} # POST /agents/{id}/swarm/nodes/agents/reconcile
+delete-swarm-node: {domain: swarm_node, action: delete} # DELETE /agents/{id}/swarm/nodes/{nodeId}
+get-swarm-node: {domain: swarm_node, action: get} # GET /agents/{id}/swarm/nodes/{nodeId}
+list-swarm-nodes: {domain: swarm_node, action: list} # GET /agents/{id}/swarm/nodes
+swarm-node-action: {domain: swarm_node, action: role_change, destructive: true} # POST /agents/{id}/swarm/nodes/{nodeId} (demote destructive: overlay DestructiveWhen)
+list-swarm-node-tasks: {domain: swarm_node, action: tasks} # GET /agents/{id}/swarm/nodes/{nodeId}/tasks
+update-swarm-node: {domain: swarm_node, action: update, destructive: true} # PATCH /agents/{id}/swarm/nodes/{nodeId} (availability drain and role worker destructive: overlay DestructiveWhen)
+
+# --- swarm_secret ---
+create-swarm-secret: {domain: swarm_secret, action: create} # POST /agents/{id}/swarm/secrets
+delete-swarm-secret: {domain: swarm_secret, action: delete} # DELETE /agents/{id}/swarm/secrets/{secretId}
+get-swarm-secret: {domain: swarm_secret, action: get} # GET /agents/{id}/swarm/secrets/{secretId}
+list-swarm-secrets: {domain: swarm_secret, action: list} # GET /agents/{id}/swarm/secrets
+update-swarm-secret: {domain: swarm_secret, action: update} # PUT /agents/{id}/swarm/secrets/{secretId} (labels only; the data is immutable)
+
+# --- swarm_service ---
+create-swarm-service: {domain: swarm_service, action: create} # POST /agents/{id}/swarm/services
+delete-swarm-service: {domain: swarm_service, action: delete} # DELETE /agents/{id}/swarm/services/{serviceId}
+get-swarm-service: {domain: swarm_service, action: get} # GET /agents/{id}/swarm/services/{serviceId}
+list-swarm-services: {domain: swarm_service, action: list} # GET /agents/{id}/swarm/services
+swarm-service-action: {domain: swarm_service, action: redeploy, destructive: true} # POST /agents/{id}/swarm/services/{serviceId} (?action=rollback replaces the spec with the previous one, force-update replaces every task on the tag's newest digest; v3.3.0 added force-update, so rollback is no constant any more)
+scale-swarm-service: {domain: swarm_service, action: scale, destructive: true} # PATCH /agents/{id}/swarm/services/{serviceId} (a lower count removes the surplus tasks with their containers; the arguments cannot tell a scale down)
+list-swarm-service-tasks: {domain: swarm_service, action: tasks} # GET /agents/{id}/swarm/services/{serviceId}/tasks
+update-swarm-service: {domain: swarm_service, action: update, destructive: true} # PUT /agents/{id}/swarm/services/{serviceId} (replaces the whole service spec and recreates its tasks)
+
+# --- swarm_stack ---
+delete-swarm-stack: {domain: swarm_stack, action: delete} # DELETE /agents/{id}/swarm/stacks/{name}
+deploy-swarm-stack: {domain: swarm_stack, action: deploy, destructive: true} # POST /agents/{id}/swarm/stacks (deploying an existing stack name replaces its services)
+down-swarm-stack: {domain: swarm_stack, action: down, destructive: true} # POST /agents/{id}/swarm/stacks/{name}/down
+force-update-swarm-stack: {domain: swarm_stack, action: force_update, destructive: true} # POST /agents/{id}/swarm/stacks/{name}/force-update (v3.3.0; replaces every task of every service of the stack on its tag's newest digest)
+get-swarm-stack: {domain: swarm_stack, action: get} # GET /agents/{id}/swarm/stacks/{name}
+list-swarm-stacks: {domain: swarm_stack, action: list} # GET /agents/{id}/swarm/stacks
+render-swarm-stack-config: {domain: swarm_stack, action: render_config, mutating: false} # POST /agents/{id}/swarm/stacks/config/render
+list-swarm-stack-services: {domain: swarm_stack, action: services} # GET /agents/{id}/swarm/stacks/{name}/services
+get-swarm-stack-source: {domain: swarm_stack, action: source_get} # GET /agents/{id}/swarm/stacks/{name}/source
+update-swarm-stack-source: {domain: swarm_stack, action: source_update, destructive: true} # PATCH /agents/{id}/swarm/stacks/{name}/source (changes the stack's stored source and redeploys it with prune)
+list-swarm-stack-tasks: {domain: swarm_stack, action: tasks} # GET /agents/{id}/swarm/stacks/{name}/tasks
+up-swarm-stack: {domain: swarm_stack, action: up, destructive: true} # POST /agents/{id}/swarm/stacks/{name}/up (redeploys the saved source with prune and resolveImage always: removes services not in it, moves tags to new digests)
+
+# --- swarm_task ---
+list-swarm-tasks: {domain: swarm_task, action: list} # GET /agents/{id}/swarm/tasks
+
+# --- system ---
+system-containers-action: {domain: system, action: containers_lifecycle, destructive: true} # POST /agents/{id}/system/containers (stopall destructive: overlay DestructiveWhen)
+convert-docker-run: {domain: system, action: convert_docker_run, mutating: false} # POST /agents/{id}/system/convert
+df: {domain: system, action: disk_usage} # GET /agents/{id}/system/df
+get-docker-info: {domain: system, action: docker_info} # GET /agents/{id}/system/docker/info
+system-health: {domain: system, action: health} # HEAD /agents/{id}/system/health (Docker ping)
+get-host-metrics: {domain: system, action: metrics} # GET /agents/{id}/metrics/host (v3.4.0)
+prune-all: {domain: system, action: prune_all} # POST /agents/{id}/system/prune
+get-host-temperatures: {domain: system, action: temperatures} # GET /agents/{id}/system/temperatures (v3.4.0)
+trigger-upgrade: {domain: system, action: upgrade, destructive: true} # POST /agents/{id}/system/upgrade
+check-upgrade: {domain: system, action: upgrade_check} # GET /agents/{id}/system/upgrade/check
+get-current-upgrade-job: {domain: system, action: upgrade_job_get} # GET /agents/{id}/system/upgrade/jobs/current
+start-upgrade-job: {domain: system, action: upgrade_job_start, destructive: true} # POST /agents/{id}/system/upgrade/jobs
+stream-upgrade-progress: {domain: system, action: upgrade_progress} # GET /agents/{id}/system/upgrade/progress
+
+# --- template ---
+getTemplateContent: {domain: template, action: content} # GET /templates/{id}/content
+createTemplate: {domain: template, action: create} # POST /templates
+getDefaultTemplates: {domain: template, action: default_get} # GET /templates/default
+saveDefaultTemplates: {domain: template, action: default_save, destructive: true} # POST /templates/default
+deleteTemplate: {domain: template, action: delete} # DELETE /templates/{id}
+templateAction: {domain: template, action: download} # POST /templates/{id} (constant)
+getTemplate: {domain: template, action: get} # GET /templates/{id}
+listTemplatesPaginated: {domain: template, action: list} # GET /templates
+getAllTemplates: {domain: template, action: list_all} # GET /templates/all
+createTemplateRegistry: {domain: template, action: registry_create} # POST /templates/registries
+deleteTemplateRegistry: {domain: template, action: registry_delete} # DELETE /templates/registries/{id}
+fetchTemplateRegistry: {domain: template, action: registry_fetch} # GET /templates/fetch
+getTemplateRegistries: {domain: template, action: registry_list} # GET /templates/registries
+updateTemplateRegistry: {domain: template, action: registry_update} # PATCH /templates/registries/{id}
+updateTemplate: {domain: template, action: update} # PATCH /templates/{id}
+
+# --- updater ---
+update-container: {domain: updater, action: container_update, destructive: true} # POST /agents/{id}/containers/{containerId}/update
+get-updater-history: {domain: updater, action: history} # GET /agents/{id}/updater/history
+get-updater-overview: {domain: updater, action: overview} # GET /agents/{id}/updater/overview (v3.3.0)
+decide-patch-deployment: {domain: updater, action: patch_decide, destructive: true} # POST /agents/{id}/updater/patches/{deploymentId} (v3.4.0; approve and rollback recreate the workload, reject only marks the row: overlay DestructiveWhen)
+list-patch-deployments: {domain: updater, action: patch_list} # GET /agents/{id}/updater/patches (v3.4.0)
+check-project-updates: {domain: updater, action: project_check} # POST /agents/{id}/updater/projects/{projectId}/check
+run-updater: {domain: updater, action: run, destructive: true} # POST /agents/{id}/updater/run (a dryRun=true call only reports and needs no confirm: overlay DestructiveWhen)
+get-updater-status: {domain: updater, action: status} # GET /agents/{id}/updater/status
+
+# --- upload ---
+upload-chunk: {domain: upload, action: chunk_put} # PUT /agents/{id}/uploads/{kind}/{uploadId}/chunks/{index}
+read-upload-chunk: {domain: upload, action: chunk_get} # GET /agents/{id}/uploads/{kind}/{uploadId}/chunks/{index} (v3.1.1, raw bytes)
+create-upload-session: {domain: upload, action: session_create} # POST /agents/{id}/uploads/{kind}
+delete-upload-session: {domain: upload, action: session_delete} # DELETE /agents/{id}/uploads/{kind}/{uploadId}
+download-upload-session: {domain: upload, action: session_download, mutating: true} # GET /agents/{id}/uploads/{kind}/{uploadId}/download (deletes the session once the whole file was sent)
+get-upload-session: {domain: upload, action: session_get} # GET /agents/{id}/uploads/{kind}/{uploadId}
+
+# --- user ---
+getUserAvatar: {domain: user, action: avatar} # GET /users/{userId}/avatar
+sync-ldap: {domain: user, action: ldap_sync, destructive: true} # POST /ldap/sync (v3.1.1: deletes or disables LDAP users missing from the directory)
+createUser: {domain: user, action: create} # POST /users
+deleteUser: {domain: user, action: delete} # DELETE /users/{userId}
+getUser: {domain: user, action: get} # GET /users/{userId}
+listUsers: {domain: user, action: list} # GET /users
+updateUser: {domain: user, action: update} # PATCH /users/{userId}
+
+# --- variable ---
+createVariable: {domain: variable, action: create} # POST /variables
+deleteVariable: {domain: variable, action: delete} # DELETE /variables/{id}
+listVariables: {domain: variable, action: list} # GET /variables
+createProvider: {domain: variable, action: provider_create} # POST /variables/providers (v3.4.0)
+deleteProvider: {domain: variable, action: provider_delete} # DELETE /variables/providers/{id} (v3.4.0)
+getProvider: {domain: variable, action: provider_get} # GET /variables/providers/{id} (v3.4.0)
+listProviders: {domain: variable, action: provider_list} # GET /variables/providers (v3.4.0)
+listProviderPresets: {domain: variable, action: provider_presets} # GET /variables/providers/presets (v3.4.0)
+refreshProvider: {domain: variable, action: provider_refresh} # POST /variables/providers/{id}/refresh (v3.4.0)
+testProvider: {domain: variable, action: provider_test} # POST /variables/providers/test (v3.4.0; stores nothing, but runs the container or sends the credentials out, so it stays mutating)
+updateProvider: {domain: variable, action: provider_update, destructive: true} # PATCH /variables/providers/{id} (v3.4.0; can drop stored credentials or take variables away from environments: overlay DestructiveWhen)
+validateProviderDefinition: {domain: variable, action: provider_validate, mutating: false} # POST /variables/providers/validate (v3.4.0: parses the YAML, stores nothing)
+syncVariables: {domain: variable, action: sync} # POST /variables/sync
+getVariableSyncStatus: {domain: variable, action: sync_status} # GET /variables/sync
+updateVariable: {domain: variable, action: update} # PATCH /variables/{id}
+
+# --- volume ---
+get-volume-usage-counts: {domain: volume, action: counts} # GET /agents/{id}/volumes/counts
+export-volume-archive: {domain: volume, action: export} # POST /agents/{id}/volumes/{volumeName}/export (v3.1.1: packs the volume into an upload session)
+create-volume: {domain: volume, action: create} # POST /agents/{id}/volumes
+remove-volume: {domain: volume, action: delete} # DELETE /agents/{id}/volumes/{volumeName}
+get-volume: {domain: volume, action: get} # GET /agents/{id}/volumes/{volumeName}
+list-volumes: {domain: volume, action: list} # GET /agents/{id}/volumes
+prune-volumes: {domain: volume, action: prune} # POST /agents/{id}/volumes/prune
+rename-volume: {domain: volume, action: rename} # POST /agents/{id}/volumes/{volumeName}/rename
+get-volume-sizes: {domain: volume, action: sizes} # GET /agents/{id}/volumes/sizes
+get-volume-usage: {domain: volume, action: usage} # GET /agents/{id}/volumes/{volumeName}/usage
+download-volume-workspace-file: {domain: volume, action: workspace_file_download} # GET /agents/{id}/volumes/{volumeName}/workspace/file/download
+get-volume-workspace-file: {domain: volume, action: workspace_file_get} # GET /agents/{id}/volumes/{volumeName}/workspace/file
+get-volume-workspace: {domain: volume, action: workspace_get} # GET /agents/{id}/volumes/{volumeName}/workspace
+update-volume-workspace: {domain: volume, action: workspace_update, destructive: true} # PATCH /agents/{id}/volumes/{volumeName}/workspace
+
+# --- volume_backup ---
+browse-volume-backup-files: {domain: volume_backup, action: browse_files} # GET /agents/{id}/volumes/backups/{backupId}/files/browse
+create-volume-backup: {domain: volume_backup, action: create} # POST /agents/{id}/volumes/{volumeName}/backups
+delete-volume-backup: {domain: volume_backup, action: delete} # DELETE /agents/{id}/volumes/backups/{backupId}
+discover-volume-backups: {domain: volume_backup, action: discover} # POST /agents/{id}/volumes/backups/discover
+download-volume-backup: {domain: volume_backup, action: download} # GET /agents/{id}/volumes/backups/{backupId}/download
+list-backup-files: {domain: volume_backup, action: files} # GET /agents/{id}/volumes/backups/{backupId}/files
+backup-has-path: {domain: volume_backup, action: has_path} # GET /agents/{id}/volumes/backups/{backupId}/files/exists
+list-volume-backups: {domain: volume_backup, action: list} # GET /agents/{id}/volumes/{volumeName}/backups
+get-volume-backup-policy: {domain: volume_backup, action: policy_get} # GET /agents/{id}/volumes/{volumeName}/backups/policy
+update-volume-backup-policy: {domain: volume_backup, action: policy_update} # PUT /agents/{id}/volumes/{volumeName}/backups/policy
+volume-backup-action: {domain: volume_backup, action: restore, destructive: true} # POST /agents/{id}/volumes/{volumeName}/backups/{backupId}
+upload-volume-backup: {domain: volume_backup, action: upload, destructive: true} # POST /agents/{id}/volumes/{volumeName}/backups/upload (empties the volume before restoring the archive)
+upload-retained-volume-backup-to-s3: {domain: volume_backup, action: upload_to_s3} # POST /agents/{id}/volumes/backups/{backupId}/upload
+
+# --- vulnerability ---
+export-environment-vulnerabilities: {domain: vulnerability, action: export} # GET /agents/{id}/vulnerabilities/export
+ignore-vulnerability: {domain: vulnerability, action: ignore} # POST /agents/{id}/vulnerabilities/ignored
+bulk-ignored-vulnerabilities-action: {domain: vulnerability, action: ignore_bulk} # POST /agents/{id}/vulnerabilities/ignored/bulk
+list-ignored-vulnerabilities: {domain: vulnerability, action: ignored} # GET /agents/{id}/vulnerabilities/ignored
+list-image-vulnerabilities: {domain: vulnerability, action: image_list} # GET /agents/{id}/images/{imageId}/vulnerabilities/list
+list-environment-vulnerability-image-options: {domain: vulnerability, action: image_options} # GET /agents/{id}/vulnerabilities/images
+scan-image-vulnerabilities: {domain: vulnerability, action: image_scan} # POST /agents/{id}/images/{imageId}/vulnerabilities/scan
+get-image-vulnerabilities: {domain: vulnerability, action: image_scan_result} # GET /agents/{id}/images/{imageId}/vulnerabilities
+get-image-vulnerability-summaries: {domain: vulnerability, action: image_summaries, mutating: false} # POST /agents/{id}/images/vulnerabilities/summaries
+get-image-vulnerability-summary: {domain: vulnerability, action: image_summary} # GET /agents/{id}/images/{imageId}/vulnerabilities/summary
+list-environment-vulnerabilities: {domain: vulnerability, action: list} # GET /agents/{id}/vulnerabilities/all
+get-environment-vulnerability-overview: {domain: vulnerability, action: overview} # GET /agents/{id}/vulnerabilities/overview
+get-vulnerability-scanner-status: {domain: vulnerability, action: scanner_status} # GET /agents/{id}/vulnerabilities/scanner
+get-environment-vulnerability-summary: {domain: vulnerability, action: summary} # GET /agents/{id}/vulnerabilities/summary
+unignore-vulnerability: {domain: vulnerability, action: unignore} # DELETE /agents/{id}/vulnerabilities/ignored/{ignoreId}
+
+# --- webhook ---
+create-webhook: {domain: webhook, action: create} # POST /agents/{id}/webhooks
+delete-webhook: {domain: webhook, action: delete} # DELETE /agents/{id}/webhooks/{webhookId}
+list-webhooks: {domain: webhook, action: list} # GET /agents/{id}/webhooks
+update-webhook: {domain: webhook, action: update} # PATCH /agents/{id}/webhooks/{webhookId}

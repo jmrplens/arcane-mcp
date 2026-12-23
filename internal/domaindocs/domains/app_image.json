@@ -1,0 +1,28 @@
+{
+	"overview": {
+		"en": [
+			"The branding images of the Arcane web UI: the logo, the browser favicon, the icons of the installable web app (PWA) and the placeholder avatar. The four reads are public and need no login: `app_image.get_logo` returns the square icon or, with full=true, the logo with its word mark (Arcane's own as SVG, which can preview an accent color), `app_image.get_favicon` the favicon, `app_image.get_pwa_icon` one of the eight sized PNG icons, and `app_image.get_default_profile` the avatar shown for users without a picture. An administrator replaces the artwork with `app_image.upload_logo` (a PNG, JPEG, WebP or SVG for the mark or the full slot), `app_image.upload_favicon` (PNG, SVG or ICO) and `app_image.upload_pwa_icon` (a square PNG from 512 to 4096 pixels, resized to every icon size), each at most 2 MB, and the reads then serve the uploads instead.",
+			"Every upload and reset changes what the whole manager shows to every user, needs the settings:update permission granted globally, and is refused while ARCANE_UI_CONFIGURATION_DISABLED is set. `app_image.delete_logo`, `app_image.delete_favicon` and `app_image.delete_pwa_icon` are destructive: Arcane keeps no copy of the upload, so read it first to keep it. The placeholder avatar cannot be replaced, a user's own picture belongs to [Users](/arcane-mcp/reference/tools/user/), and the public setting that records each upload's hash is read with `settings.public` on [Settings](/arcane-mcp/reference/tools/settings/)."
+		],
+		"es": [
+			"Las imágenes de marca de la interfaz web de Arcane: el logotipo, el favicon del navegador, los iconos de la aplicación web instalable (PWA) y el avatar de relleno. Las cuatro lecturas son públicas y no piden sesión: `app_image.get_logo` devuelve el icono cuadrado o, con full=true, el logotipo con su nombre (el de Arcane en SVG, que puede previsualizar un color de acento), `app_image.get_favicon` el favicon, `app_image.get_pwa_icon` uno de los ocho iconos PNG por tamaño, y `app_image.get_default_profile` el avatar que se muestra a los usuarios sin foto. Un administrador sustituye las imágenes con `app_image.upload_logo` (un PNG, JPEG, WebP o SVG para la ranura mark o full), `app_image.upload_favicon` (PNG, SVG o ICO) y `app_image.upload_pwa_icon` (un PNG cuadrado de 512 a 4096 píxeles, redimensionado a cada tamaño de icono), cada uno de 2 MB como mucho, y a partir de ahí las lecturas sirven lo subido.",
+			"Cada subida y cada restablecimiento cambia lo que el manager entero muestra a todos los usuarios, pide el permiso settings:update concedido de forma global, y Arcane lo rechaza mientras ARCANE_UI_CONFIGURATION_DISABLED esté puesta. `app_image.delete_logo`, `app_image.delete_favicon` y `app_image.delete_pwa_icon` son destructivas: Arcane no guarda copia de lo subido, así que léelo antes para conservarlo. El avatar de relleno no se puede sustituir, la foto propia de un usuario corresponde a [Usuarios](/arcane-mcp/es/reference/tools/user/), y el ajuste público que guarda el hash de cada subida se lee con `settings.public` en [Ajustes](/arcane-mcp/es/reference/tools/settings/)."
+		]
+	},
+	"questions": {
+		"en": [
+			"Show me the Arcane logo with a teal accent color",
+			"Which favicon does this Arcane serve right now, the built-in one or a custom upload?",
+			"Replace the Arcane logo with our company logo from this SVG",
+			"Set this 1024x1024 PNG as the icon of the installed web app",
+			"Go back to Arcane's built-in favicon"
+		],
+		"es": [
+			"Enséñame el logotipo de Arcane con un color de acento verde azulado",
+			"¿Qué favicon sirve ahora este Arcane, el de serie o uno subido?",
+			"Sustituye el logotipo de Arcane por el de nuestra empresa a partir de este SVG",
+			"Pon este PNG de 1024x1024 como icono de la aplicación web instalada",
+			"Vuelve al favicon de serie de Arcane"
+		]
+	}
+}

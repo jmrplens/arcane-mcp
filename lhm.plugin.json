@@ -1,0 +1,266 @@
+{
+  "identifier": "jmrplens-arcane-mcp",
+  "name": "Arcane MCP Server",
+  "version": "3.0.0",
+  "description": "Model Context Protocol server for Arcane, the Docker management UI: every Arcane API capability (536 actions in 53 domains: containers, images, Compose projects, volumes, networks, Swarm, environments, registries, GitOps, templates, backups, vulnerability scans) as tools. One static Go binary or container image. Runs over stdio or Streamable HTTP, offers dynamic, meta and individual tool surfaces, read-only and safe modes, and confirmation before anything destructive.",
+  "author": "José M. Requena Plens",
+  "authorUrl": "https://github.com/jmrplens",
+  "homepage": "https://docs.jmrp.io/arcane-mcp/",
+  "icon": "https://docs.jmrp.io/arcane-mcp/logo-512.png",
+  "tags": [
+    "arcane",
+    "docker",
+    "docker-compose",
+    "containers",
+    "swarm",
+    "devops",
+    "mcp",
+    "go"
+  ],
+  "tools": [
+    {
+      "name": "arcane_execute_action",
+      "title": "Execute an Arcane action",
+      "description": "Execute one Arcane catalog action by canonical ID (as returned by arcane_find_action). Pass the action's parameters inside params. Destructive actions require top-level confirm=true. environmentId defaults to the configured environment where the action's description says so, and is otherwise a filter sent only when given. Example: {\"action\":\"container.list\",\"params\":{\"limit\":20}}",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "description": "Canonical action ID such as container.list or image.pull (any surface's tool name for the action is accepted too).",
+            "type": "string"
+          },
+          "confirm": {
+            "description": "Set to true to approve a destructive action. Top level, not inside params.",
+            "type": "boolean"
+          },
+          "params": {
+            "additionalProperties": true,
+            "description": "The action's parameters, validated against its input schema. Omit or pass {} for actions without parameters.",
+            "type": "object"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": true,
+        "readOnlyHint": false,
+        "title": "Execute an Arcane action"
+      }
+    },
+    {
+      "name": "arcane_find_action",
+      "title": "Find an Arcane action",
+      "description": "Search the Arcane action catalog (Docker containers, images, Compose projects, volumes, networks, Swarm, environments, registries, GitOps, backups, users and settings). Local and read-only: no Arcane call. Returns matching action IDs with descriptions, required params, destructive flags and full input schemas for the best matches. Use before arcane_execute_action when the action ID or its params are unclear. Example: {\"query\":\"restart container\"}",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "description": "Maximum matches to return. Defaults to 10, capped at 50.",
+            "type": "integer"
+          },
+          "query": {
+            "description": "What you want to do, in plain words: a resource and a verb such as 'list containers', 'pull image', 'project logs' or 'swarm service scale'. At most 256 characters.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "Find an Arcane action"
+      }
+    }
+  ],
+  "prompts": [
+    {
+      "name": "backup_volume",
+      "title": "Back up a volume",
+      "description": "Back up one Docker volume with Arcane, wait for the backup to finish, check what it holds, and suggest a schedule.",
+      "arguments": [
+        {
+          "name": "volumeName",
+          "title": "Volume",
+          "description": "Volume name, from volume.list.",
+          "required": true
+        },
+        {
+          "name": "environmentId",
+          "title": "Environment",
+          "description": "Environment ID from environment.list (\"0\" is Arcane's local host). Optional: defaults to the configured environment."
+        }
+      ]
+    },
+    {
+      "name": "cleanup_disk",
+      "title": "Free disk space",
+      "description": "Measure what unused images, stopped containers, volumes and networks take on an environment, show what each prune would remove, and prune only what the user approves.",
+      "arguments": [
+        {
+          "name": "environmentId",
+          "title": "Environment",
+          "description": "Environment ID from environment.list (\"0\" is Arcane's local host). Optional: defaults to the configured environment."
+        }
+      ]
+    },
+    {
+      "name": "diagnose_container",
+      "title": "Diagnose a container",
+      "description": "Find out why a container is unhealthy, restarting or stopped: read its state, health-check log, logs and processes, then propose a fix and apply it only with the user's approval.",
+      "arguments": [
+        {
+          "name": "containerId",
+          "title": "Container",
+          "description": "Container ID or name, from container.list.",
+          "required": true
+        },
+        {
+          "name": "environmentId",
+          "title": "Environment",
+          "description": "Environment ID from environment.list (\"0\" is Arcane's local host). Optional: defaults to the configured environment."
+        },
+        {
+          "name": "symptom",
+          "title": "Symptom",
+          "description": "Optional: what the user saw (\"restarts every minute\", \"502 from the proxy\"), as free text."
+        }
+      ]
+    },
+    {
+      "name": "environment_overview",
+      "title": "Environment overview",
+      "description": "A read-only health check of one environment: status, Docker host, containers and projects, pending updates, vulnerabilities and recent errors.",
+      "arguments": [
+        {
+          "name": "environmentId",
+          "title": "Environment",
+          "description": "Environment ID from environment.list (\"0\" is Arcane's local host). Optional: defaults to the configured environment."
+        }
+      ]
+    },
+    {
+      "name": "rollback_service",
+      "title": "Roll back a Swarm service",
+      "description": "Inspect a Swarm service's failing update, show what a rollback to its previous spec would change, and roll it back with the user's approval, then verify.",
+      "arguments": [
+        {
+          "name": "serviceId",
+          "title": "Service",
+          "description": "Swarm service ID or name, from swarm_service.list (a stack's services are named <stack>_<service>).",
+          "required": true
+        },
+        {
+          "name": "environmentId",
+          "title": "Environment",
+          "description": "Environment ID from environment.list (\"0\" is Arcane's local host). Optional: defaults to the configured environment."
+        }
+      ]
+    },
+    {
+      "name": "security_report",
+      "title": "Vulnerability report",
+      "description": "Summarize the vulnerabilities of an environment's images (or of one image): risk score, riskiest images and findings, what is fixable and which running containers are exposed.",
+      "arguments": [
+        {
+          "name": "environmentId",
+          "title": "Environment",
+          "description": "Environment ID from environment.list (\"0\" is Arcane's local host). Optional: defaults to the configured environment."
+        },
+        {
+          "name": "imageId",
+          "title": "Image",
+          "description": "Optional: one image's sha256 ID (id from image.list) to report on instead of the whole environment."
+        },
+        {
+          "name": "severity",
+          "title": "Severity",
+          "description": "Optional: comma-separated severities to list (CRITICAL, HIGH, MEDIUM, LOW, UNKNOWN). CRITICAL,HIGH when left out."
+        }
+      ]
+    },
+    {
+      "name": "update_project_images",
+      "title": "Update a Compose project's images",
+      "description": "Check a Compose project for newer images, show what would change, back up its data if needed, and update its services with the user's approval, then verify.",
+      "arguments": [
+        {
+          "name": "projectId",
+          "title": "Project",
+          "description": "Compose project ID (id from project.list: Arcane finds a project by its ID, not its name).",
+          "required": true
+        },
+        {
+          "name": "environmentId",
+          "title": "Environment",
+          "description": "Environment ID from environment.list (\"0\" is Arcane's local host). Optional: defaults to the configured environment."
+        },
+        {
+          "name": "services",
+          "title": "Services",
+          "description": "Optional: comma-separated service names to update (from project.runtime). All services when left out."
+        }
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "uri": "arcane://environments",
+      "name": "arcane-environments",
+      "title": "Arcane environments",
+      "description": "Every Docker host (environment) the caller can see, with id (the environmentId the other resources take, \"0\" is the local host), name, apiUrl, status and enabled. Backed by environment.list. Redacted: each agentSessionId (the live session of the environment's agent tunnel), and the user:password@ of any URL. Redacted values are replaced with \"[redacted: use environment.list]\" (a URL only loses its user:password@) and listed in _redacted. environment.list returns everything.",
+      "mimeType": "application/json"
+    },
+    {
+      "uri": "arcane://guides/back-up-and-restore-a-volume",
+      "name": "arcane-guide-back-up-and-restore-a-volume",
+      "title": "Guide: back up and restore a volume",
+      "description": "Back up a Docker volume, inspect the backup, restore it whole or in part, and schedule backups.",
+      "mimeType": "text/markdown"
+    },
+    {
+      "uri": "arcane://guides/deploy-compose-project",
+      "name": "arcane-guide-deploy-compose-project",
+      "title": "Guide: deploy a Compose project",
+      "description": "Steps and actions to create, deploy, verify and change a Docker Compose project (from compose text, a template or Git).",
+      "mimeType": "text/markdown"
+    },
+    {
+      "uri": "arcane://guides/diagnose-an-unhealthy-container",
+      "name": "arcane-guide-diagnose-an-unhealthy-container",
+      "title": "Guide: diagnose an unhealthy container",
+      "description": "Read a container's state, health-check log, logs, processes and history to find why it is unhealthy, then fix it.",
+      "mimeType": "text/markdown"
+    },
+    {
+      "uri": "arcane://guides/update-images-safely",
+      "name": "arcane-guide-update-images-safely",
+      "title": "Guide: update images safely",
+      "description": "Check for image updates without pulling, read the stored results, then apply them to one project, one container or the whole environment, and verify.",
+      "mimeType": "text/markdown"
+    },
+    {
+      "uri": "arcane://tools",
+      "name": "arcane-tools",
+      "title": "Arcane action catalog",
+      "description": "Every Arcane action this server exposes, with the tool and call shape of the active surface.",
+      "mimeType": "application/json"
+    },
+    {
+      "uri": "arcane://version",
+      "name": "arcane-version",
+      "title": "Arcane version",
+      "description": "Version and build of the Arcane manager (currentVersion, revision, enabledFeatures) and whether an update is available. Backed by server.app_version. Redacted: the user:password@ of any URL. Redacted values are replaced with \"[redacted: use server.app_version]\" (a URL only loses its user:password@) and listed in _redacted. server.app_version returns everything.",
+      "mimeType": "application/json"
+    }
+  ]
+}

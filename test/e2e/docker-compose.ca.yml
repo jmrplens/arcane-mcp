@@ -1,0 +1,38 @@
+# Optional override: trust an extra CA bundle inside the estate.
+#
+# Needed only where outbound TLS is intercepted by a proxy with its own CA
+# (corporate networks, sandboxed CI). Without it the dind daemons cannot pull
+# images ("x509: certificate signed by unknown authority") and Arcane cannot
+# reach registries or git hosts, because none of these containers trust the
+# host's extra CA.
+#
+# up.sh adds this file when E2E_CA_BUNDLE is set, or, failing that, when
+# SSL_CERT_FILE names a readable file. The bundle replaces each container's
+# system trust store, so it must be a complete bundle (public roots plus the
+# extra CA), which is what a host's /etc/ssl/certs/ca-certificates.crt is.
+# The Go processes (dockerd, Arcane, the agents) read
+# /etc/ssl/certs/ca-certificates.crt directly; nothing needs regenerating.
+# The Podman leg is built, not mounted: up.sh copies the bundle into its
+# build context (podman/extra-ca.crt), so dnf, Podman and the agent trust it.
+
+x-ca-bundle: &ca-bundle
+  type: bind
+  source: ${E2E_CA_BUNDLE:?E2E_CA_BUNDLE must name a CA bundle file}
+  target: /etc/ssl/certs/ca-certificates.crt
+  read_only: true
+
+services:
+  docker:
+    volumes: [*ca-bundle]
+  docker-swarm:
+    volumes: [*ca-bundle]
+  arcane-a:
+    volumes: [*ca-bundle]
+  arcane-b:
+    volumes: [*ca-bundle]
+  arcane-agent:
+    volumes: [*ca-bundle]
+  arcane-edge:
+    volumes: [*ca-bundle]
+  swarm-agent:
+    volumes: [*ca-bundle]

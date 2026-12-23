@@ -1,0 +1,30 @@
+{
+	"overview": {
+		"en": [
+			"Sign-in through an OpenID Connect provider, and the mappings that turn the provider's group claims into Arcane roles. `oidc.status` and `oidc.config` are public reads of what the login page shows and of the client side of the OIDC settings, which `settings.authentication_get` and `settings.authentication_update` hold. A browser login runs `oidc.auth_url`, whose answer carries a signed state cookie, then `oidc.callback` with the provider's code and that cookie, and a login without a browser runs `oidc.device_auth_start` then polls `oidc.device_token_exchange`. Each login creates or links the local user by its subject and replaces its OIDC role assignments and group memberships from the mappings. The tokens it returns belong to that user, not to this server.",
+			"Start the mappings from `oidc.role_mapping_list`, which gives the id the other mapping actions take. Creating, updating and deleting a mapping needs a global administrator and takes effect at each user's next OIDC login or LDAP sync, because LDAP applies the same mappings. `oidc.role_mapping_delete` asks for confirmation, and mappings declared by ARCANE_OIDC_ROLE_MAPPINGS are read-only. The roles themselves and a user's assignments are in [Roles](/arcane-mcp/reference/tools/role/), claims that make users members of a group in [Groups](/arcane-mcp/reference/tools/group/), the passkey second step of a login in [Passkeys](/arcane-mcp/reference/tools/passkey/), and token exchange for workloads in [Federated credentials](/arcane-mcp/reference/tools/federated_credential/)."
+		],
+		"es": [
+			"El inicio de sesión a través de un proveedor OpenID Connect, y las asociaciones que convierten las reclamaciones de grupo del proveedor en roles de Arcane. `oidc.status` y `oidc.config` son lecturas públicas de lo que muestra la página de inicio de sesión y de la parte cliente de los ajustes OIDC, que guardan `settings.authentication_get` y `settings.authentication_update`. Un inicio de sesión en navegador ejecuta `oidc.auth_url`, cuya respuesta lleva una cookie de estado firmada, y después `oidc.callback` con el código del proveedor y esa cookie, y un inicio de sesión sin navegador ejecuta `oidc.device_auth_start` y después consulta `oidc.device_token_exchange` hasta que termina. Cada inicio de sesión crea o vincula el usuario local por su sujeto y sustituye sus asignaciones de rol OIDC y sus pertenencias a grupos a partir de las asociaciones. Los tokens que devuelve pertenecen a ese usuario, no a este servidor.",
+			"Empieza las asociaciones por `oidc.role_mapping_list`, que da el id que piden las demás acciones de asociación. Crear, actualizar y eliminar una asociación requiere un administrador global y surte efecto en el siguiente inicio de sesión OIDC o la siguiente sincronización LDAP de cada usuario, porque LDAP aplica las mismas asociaciones. `oidc.role_mapping_delete` pide confirmación, y las asociaciones declaradas por ARCANE_OIDC_ROLE_MAPPINGS son de solo lectura. Los roles en sí y las asignaciones de un usuario están en [Roles](/arcane-mcp/es/reference/tools/role/), las reclamaciones que hacen a los usuarios miembros de un grupo en [Grupos](/arcane-mcp/es/reference/tools/group/), el segundo paso con llave de acceso de un inicio de sesión en [Llaves de acceso](/arcane-mcp/es/reference/tools/passkey/), y el intercambio de tokens para cargas de trabajo en [Credenciales federadas](/arcane-mcp/es/reference/tools/federated_credential/)."
+		]
+	},
+	"questions": {
+		"en": [
+			"Is OIDC sign-in configured, and which redirect URI must the provider allow?",
+			"Give me a link to sign in with our identity provider.",
+			"Start a device login for a terminal without a browser.",
+			"Which provider groups grant which Arcane roles?",
+			"Map the provider group docker-deployers to the deployer role on the production environment only.",
+			"Remove the mapping that makes the contractors group administrators."
+		],
+		"es": [
+			"¿Está configurado el inicio de sesión OIDC, y qué URI de redirección debe permitir el proveedor?",
+			"Dame un enlace para iniciar sesión con nuestro proveedor de identidad.",
+			"Inicia un inicio de sesión por dispositivo para un terminal sin navegador.",
+			"¿Qué grupos del proveedor conceden qué roles de Arcane?",
+			"Asocia el grupo del proveedor docker-deployers al rol de despliegue solo en el entorno de producción.",
+			"Quita la asociación que hace administradores al grupo de contratistas."
+		]
+	}
+}

@@ -1,0 +1,28 @@
+{
+	"overview": {
+		"en": [
+			"Docker Swarm stacks on an environment that is a Swarm manager: list them (`swarm_stack.list` gives every stack name, with the stacks Arcane only keeps a saved source for), read one stack's services (`swarm_stack.services`) and tasks (`swarm_stack.tasks`), check a compose file without deploying it (`swarm_stack.render_config`) and deploy or update a stack from Compose YAML, its .env and the files its configs and secrets read (`swarm_stack.deploy`). Arcane saves the source of every stack it deploys: `swarm_stack.source_get` reads it, `swarm_stack.source_update` changes only the fields passed and redeploys at once, `swarm_stack.down` removes the running stack while keeping the source, and `swarm_stack.up` deploys the saved source again.",
+			"`swarm_stack.deploy`, `swarm_stack.source_update`, `swarm_stack.up`, `swarm_stack.down`, `swarm_stack.force_update` (Arcane v3.3.0) and `swarm_stack.delete` are destructive: they update, replace the tasks of or remove services, remove configs, secrets and networks, or replace the saved source, and `swarm_stack.delete` removes the source as well, so the stack cannot be brought up again. Volumes are always kept. A single service of a stack is scaled, updated or read on [Swarm services](/arcane-mcp/reference/tools/swarm_service/), the nodes its tasks run on on [Swarm nodes](/arcane-mcp/reference/tools/swarm_node/), and a Compose project on a plain Docker host on [Projects](/arcane-mcp/reference/tools/project/)."
+		],
+		"es": [
+			"Los stacks de Docker Swarm de un entorno que es manager de Swarm: listarlos (`swarm_stack.list` da el nombre de cada stack, con los stacks de los que Arcane solo guarda la fuente), leer los servicios (`swarm_stack.services`) y las tareas (`swarm_stack.tasks`) de un stack, comprobar un archivo compose sin desplegarlo (`swarm_stack.render_config`) y desplegar o actualizar un stack a partir de YAML de Compose, su .env y los archivos que leen sus configs y secrets (`swarm_stack.deploy`). Arcane guarda la fuente de cada stack que despliega: `swarm_stack.source_get` la lee, `swarm_stack.source_update` cambia solo los campos que se pasan y vuelve a desplegar en el acto, `swarm_stack.down` elimina el stack en marcha y conserva la fuente, y `swarm_stack.up` vuelve a desplegar la fuente guardada.",
+			"`swarm_stack.deploy`, `swarm_stack.source_update`, `swarm_stack.up`, `swarm_stack.down`, `swarm_stack.force_update` (Arcane v3.3.0) y `swarm_stack.delete` son destructivas: actualizan servicios, sustituyen sus tareas o los eliminan, eliminan configs, secrets y redes, o sustituyen la fuente guardada, y `swarm_stack.delete` elimina también la fuente, así que el stack ya no se puede volver a levantar. Los volúmenes se conservan siempre. Un servicio concreto de un stack se escala, se actualiza o se lee en [Servicios de Swarm](/arcane-mcp/es/reference/tools/swarm_service/), los nodos en los que se ejecutan sus tareas en [Nodos de Swarm](/arcane-mcp/es/reference/tools/swarm_node/), y un proyecto de Compose en un host Docker normal en [Proyectos](/arcane-mcp/es/reference/tools/project/)."
+		]
+	},
+	"questions": {
+		"en": [
+			"Which stacks run on the swarm, and how many services does each have?",
+			"Why is one replica of the shop stack not running?",
+			"Deploy this compose file as the monitoring stack on the swarm",
+			"Change the .env of the shop stack and redeploy it",
+			"Take the shop stack down for now but keep its files so I can bring it back later"
+		],
+		"es": [
+			"¿Qué stacks se ejecutan en el swarm y cuántos servicios tiene cada uno?",
+			"¿Por qué no está en marcha una réplica del stack shop?",
+			"Despliega este archivo compose como el stack monitoring en el swarm",
+			"Cambia el .env del stack shop y vuelve a desplegarlo",
+			"Baja el stack shop por ahora pero conserva sus archivos para poder levantarlo más tarde"
+		]
+	}
+}

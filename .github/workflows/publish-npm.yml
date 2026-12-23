@@ -1,0 +1,171 @@
+# npm: @jmrp.io/arcane-mcp (launcher) and its six platform packages.
+#
+# A reusable workflow (D29's channel contract), called by release.yml after
+# the release is published, never run on its own. The packages are built from
+# the release's raw binaries (the release-dist artifact this run produced,
+# checked against checksums.txt and, outside a rehearsal, against that file's
+# cosign signature), validated offline (scripts/validate-npm.mjs: fields,
+# pins, file lists, reproducible tarballs, and the launcher run from an
+# offline install of the tarballs), then published platforms first and the
+# launcher last (scripts/publish-npm.sh, which skips a version already on
+# the registry, so a re-run completes a partial publish).
+#
+# Trusted publishing: no npm token. npm matches the OIDC token against each
+# package's trusted publisher, which must name this repository, the CALLING
+# workflow file (release.yml: npm checks workflow_ref, not this file) and the
+# `release` environment this job runs in. npm >= 11.5.1 performs the exchange
+# (Node 26.15.0 bundles npm 11.21.3; the job runs the exact npm pinned
+# below instead). The packages must exist before a trusted publisher can be
+# configured: the one-time bootstrap is on the release page (site:
+# development/release, "npm").
+#
+# Dist-tag: latest for the newest release, release-X.Y for a backport.
+# Rehearsal: build, validate and pack; nothing is published.
+name: Publish to npm
+
+on:
+  workflow_call:
+    inputs:
+      release_tag:
+        description: "vX.Y.Z"
+        required: true
+        type: string
+      version:
+        description: "X.Y.Z"
+        required: true
+        type: string
+      newest:
+        description: "Publish under the latest dist-tag (else release-X.Y)"
+        required: true
+        type: boolean
+      rehearsal:
+        description: "Build, validate and pack; publish nothing"
+        required: true
+        type: boolean
+      artifact:
+        description: "Workflow artifact with the release assets"
+        required: false
+        default: release-dist
+        type: string
+    outputs:
+      npm_sha256:
+        description: "sha256sum lines of the seven validated tarballs; verify-published holds what npm serves to them"
+        value: ${{ jobs.npm.outputs.npm_sha256 }}
+
+permissions: {}
+
+env:
+  # The same cosign as release.yml (test/release holds them equal).
+  COSIGN_VERSION: "v3.1.6"
+  # The npm that publishes, fetched as the registry's tarball and held to the
+  # SHA-512 the registry lists for it (dist.integrity of npm@NPM_VERSION),
+  # not resolved by `npm install -g npm@…` in a job that holds the OIDC
+  # identity. A bump is a hand edit of both.
+  NPM_VERSION: "12.2.3"
+  NPM_SHA512: "a2f98d4517bbe89bdca7513a88e78f43a1fd66be1730eaea81f69e18d86d46f3f75d29762e8fdaf42d4de7f8d194b2ebb2a09e9bfa268067591e96796baca7d5"
+
+jobs:
+  npm:
+    name: Build, validate, publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: ${{ inputs.rehearsal && 'release-rehearsal' || 'release' }}
+    outputs:
+      npm_sha256: ${{ steps.digests.outputs.sha256 }}
+    permissions:
+      contents: read
+      id-token: write # npm trusted publishing and provenance
+    env:
+      REHEARSAL: ${{ inputs.rehearsal }}
+      RELEASE_TAG: ${{ inputs.release_tag }}
+      VERSION: ${{ inputs.version }}
+      NEWEST: ${{ inputs.newest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ inputs.artifact }}
+          path: dist/assets
+
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        if: ${{ !inputs.rehearsal }}
+        with:
+          cosign-release: ${{ env.COSIGN_VERSION }}
+
+      # checksums.txt is what release.yml's build job signed; build-npm.mjs
+      # then holds every binary to it.
+      - name: Verify the signed checksums
+        if: ${{ !inputs.rehearsal }}
+        working-directory: dist/assets
+        run: |
+          cosign verify-blob \
+            --bundle checksums.txt.sigstore.json \
+            --certificate-identity "https://github.com/${GITHUB_REPOSITORY}/.github/workflows/release.yml@refs/tags/${RELEASE_TAG}" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            checksums.txt
+
+      # The repository's exact Node (site/.node-version), so the runtime
+      # that publishes does not move with whatever 26.x is newest; npm 12
+      # needs ^22.22.2, ^24.15.0 or >=26.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: site/.node-version
+          registry-url: https://registry.npmjs.org
+          # This job holds the publishing identity: nothing restored from an
+          # Actions cache another run wrote (D44, rule cache).
+          package-manager-cache: false
+
+      # npm's tarball bundles its dependencies, so installing the checked
+      # file resolves nothing from the registry.
+      - name: npm ${{ env.NPM_VERSION }}
+        run: |
+          set -euo pipefail
+          TARBALL="npm-${NPM_VERSION}.tgz"
+          cd "$RUNNER_TEMP"
+          curl -fsSL --proto '=https' --tlsv1.2 --retry 3 -o "$TARBALL" "https://registry.npmjs.org/npm/-/${TARBALL}"
+          echo "${NPM_SHA512}  ${TARBALL}" | sha512sum -c -
+          npm install -g --ignore-scripts "$RUNNER_TEMP/$TARBALL"
+          rm -f "$TARBALL"
+          npm --version
+
+      - name: Build the packages
+        run: node scripts/build-npm.mjs --binaries dist/assets --version "$VERSION" --out dist/npm
+
+      - name: Validate the packages
+        run: node scripts/validate-npm.mjs dist/npm --version "$VERSION" --binaries dist/assets --smoke
+
+      # The digests of the tarballs just validated, for verify-published.
+      # publish-npm.sh packs each directory again when it publishes; the packs
+      # are byte-reproducible (validate-npm.mjs checks two), so the tarball
+      # npm serves must be this one.
+      - name: Record the validated tarballs' digests
+        id: digests
+        working-directory: dist/npm/tarballs
+        run: |
+          set -euo pipefail
+          {
+            echo "sha256<<NPM_SHA256_EOF"
+            sha256sum -- *.tgz
+            echo "NPM_SHA256_EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: npm-packages
+          path: dist/npm/tarballs/
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Publish (platforms first, then the launcher)
+        if: ${{ !inputs.rehearsal }}
+        run: |
+          set -euo pipefail
+          if [ "$NEWEST" = "true" ]; then tag=latest; else tag="release-${VERSION%.*}"; fi
+          bash scripts/publish-npm.sh dist/npm "$VERSION" --tag "$tag" --provenance
+
+      - name: Pack without publishing (rehearsal)
+        if: ${{ inputs.rehearsal }}
+        run: bash scripts/publish-npm.sh dist/npm "$VERSION" --dry-run

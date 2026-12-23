@@ -1,0 +1,18 @@
+# Build context of the Dockerfile: only what `go build ./cmd/arcane-mcp`
+# reads (go.mod, go.sum, api/, cmd/, internal/) plus LICENSE and
+# THIRD_PARTY_NOTICES, which the image carries. Everything else stays out so
+# a change there does not invalidate the build cache.
+.git
+.github
+.claude
+docs
+plan
+site
+test
+dist
+coverage*
+*.out
+*.test
+.env
+.env.*
+docker

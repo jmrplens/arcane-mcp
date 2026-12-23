@@ -1,0 +1,28 @@
+{
+	"overview": {
+		"en": [
+			"The pods of a Podman environment, groups of containers that share an infra container and its network, IPC and UTS namespaces (on a Docker environment every action answers 400). `podman_pod.list` gives the id or name that is the podId of every other action, with each pod's state (Created, Running, Degraded, Paused, Exited) and its containers, and `podman_pod.get` inspects one pod with its namespaces, limits, mounts and member containers. `podman_pod.create` makes a pod with only its infra container, ready for containers to join, and `podman.kube_play` makes one with its containers from Kubernetes YAML. `podman_pod.lifecycle` starts, stops, restarts, pauses, unpauses or kills every container of a pod at once (Podman stops only a Running pod, and reports a stop of any other as completed), and `podman_pod.stats` and `podman_pod.top` read the usage and the processes of its containers.",
+			"`podman_pod.delete` and `podman_pod.prune` are destructive, and so is `podman_pod.lifecycle` with action kill. A delete removes the pod with every container in it and their anonymous volumes, and needs force while a container other than the infra container runs. A prune removes every stopped pod of the environment, whoever created it, because Arcane sends Podman no filter. Named volumes and host paths stay either way, except for a pod a .kube quadlet runs: once a stop or kill leaves none of the manifest's pods running, or a delete removes the last of them, the quadlet's unit ends and its stop runs podman kube down, which deletes the Podman secrets named like the Secrets the manifest declares (or whose ID starts with such a name) and, with KubeDownForce=true, the volumes named like its PersistentVolumeClaims and like the claims, ConfigMaps and Secrets its Pod documents mount, or the single volume whose name starts with such a name when no volume has that name (a stop does not ask even then). A pod Podman's podman-kube@ unit runs ends its unit the same way, which deletes those secrets but keeps the volumes. The Podman engine itself and Kubernetes YAML are on [Podman](/arcane-mcp/reference/tools/podman/), pods run by systemd units on [Podman quadlets](/arcane-mcp/reference/tools/podman_quadlet/), and single containers on [Containers](/arcane-mcp/reference/tools/container/)."
+		],
+		"es": [
+			"Los pods de un entorno Podman, grupos de contenedores que comparten un contenedor infra y sus espacios de nombres de red, IPC y UTS (en un entorno Docker todas las acciones responden 400). `podman_pod.list` da el id o el nombre que es el podId de todas las demás acciones, con el estado de cada pod (Created, Running, Degraded, Paused, Exited) y sus contenedores, y `podman_pod.get` inspecciona un pod con sus espacios de nombres, límites, montajes y contenedores miembros. `podman_pod.create` crea un pod con solo su contenedor infra, listo para que se le unan contenedores, y `podman.kube_play` crea uno con sus contenedores a partir de YAML de Kubernetes. `podman_pod.lifecycle` arranca, para, reinicia, pausa, reanuda o mata todos los contenedores de un pod a la vez (Podman solo para un pod en Running, y da por completada la parada de cualquier otro), y `podman_pod.stats` y `podman_pod.top` leen el uso y los procesos de sus contenedores.",
+			"`podman_pod.delete` y `podman_pod.prune` son destructivas, y también lo es `podman_pod.lifecycle` con la acción kill. Un borrado quita el pod con todos sus contenedores y los volúmenes anónimos de estos, y necesita force mientras se ejecute un contenedor que no sea el infra. Una poda quita todos los pods parados del entorno, los haya creado quien los haya creado, porque Arcane no envía ningún filtro a Podman. Los volúmenes con nombre y las rutas del host se quedan en ambos casos, salvo para un pod que ejecuta un quadlet .kube: cuando un stop o un kill deja sin ningún pod del manifiesto en marcha, o un borrado quita el último, la unidad del quadlet termina y su parada ejecuta podman kube down, que borra los secretos de Podman con el nombre de los Secret que declara el manifiesto (o cuyo ID empieza por uno de esos nombres) y, con KubeDownForce=true, los volúmenes con el nombre de sus PersistentVolumeClaim y de los claims, ConfigMap y Secret que montan sus documentos Pod, o el único volumen cuyo nombre empieza por uno de esos nombres cuando ningún volumen tiene ese nombre (un stop no pide confirmación ni así). Un pod que ejecuta la unidad podman-kube@ de Podman termina su unidad del mismo modo, que borra esos secretos pero conserva los volúmenes. El motor Podman en sí y el YAML de Kubernetes están en [Podman](/arcane-mcp/es/reference/tools/podman/), los pods gestionados por unidades de systemd en [Quadlets de Podman](/arcane-mcp/es/reference/tools/podman_quadlet/), y los contenedores sueltos en [Contenedores](/arcane-mcp/es/reference/tools/container/)."
+		]
+	},
+	"questions": {
+		"en": [
+			"Which Podman pods are degraded or exited right now?",
+			"Create a pod named web-pod that publishes port 8080 to port 80",
+			"Restart every container of the pod api-pod",
+			"How much CPU and memory are the containers of web-pod using?",
+			"Remove the pod old-pod and its containers"
+		],
+		"es": [
+			"¿Qué pods de Podman están degradados o terminados ahora mismo?",
+			"Crea un pod llamado web-pod que publique el puerto 8080 hacia el puerto 80",
+			"Reinicia todos los contenedores del pod api-pod",
+			"¿Cuánta CPU y memoria están usando los contenedores de web-pod?",
+			"Quita el pod old-pod y sus contenedores"
+		]
+	}
+}

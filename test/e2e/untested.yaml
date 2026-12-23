@@ -1,0 +1,8 @@
+# Catalog actions the disposable e2e estate cannot exercise, each with the
+# reason. cmd/audit_e2e_gaps accepts these as uncovered; everything else must
+# succeed live on all three surfaces.
+
+# An entry whose reason starts with "v3-sync:" is an action new in an Arcane
+# release whose scenario is still to be written. The change that writes the
+# scenario removes the entry, and none may reach main (make check-v3-sync).
+untested:

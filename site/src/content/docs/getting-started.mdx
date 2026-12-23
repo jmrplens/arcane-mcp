@@ -1,0 +1,222 @@
+---
+title: Getting started
+description: Create an Arcane API key, install arcane-mcp and add it to Claude Desktop, Claude Code, VS Code or any MCP client over stdio or Streamable HTTP.
+---
+
+import { Steps, Tabs, TabItem, Aside } from "@astrojs/starlight/components";
+
+arcane-mcp is a single Go binary. Your MCP client either starts it as a child process and talks to it over standard input and output (**stdio**, the default), or reaches it over the network when it runs with `--http` (**Streamable HTTP**). Either way it needs two things: the URL of your Arcane server and a credential.
+
+## 1. Create an Arcane API key
+
+<Steps>
+
+1. Sign in to Arcane as the user the assistant should act as.
+2. Create a key. A **personal** key, created on your **Account** page, carries your own role permissions, so the assistant can do exactly what you can do in Arcane. A **scoped** key, created under **System → API Keys**, holds only the permissions you pick for it (never more than yours): use one to give the assistant less.
+3. Copy the key (it starts with `arc_`). Arcane shows it once.
+
+</Steps>
+
+The same keys can be created through the API: a personal one with `POST /api/auth/me/apikeys` (the catalog action `api_key.my_create`, which Arcane accepts only from a logged-in session), a scoped one with `POST /api/apikeys` (`api_key.create`).
+
+<Aside>
+	An API key is sent as `X-API-Key` and does not expire unless it was given an expiry date. You can use
+	`ARCANE_USERNAME` and `ARCANE_PASSWORD` instead; the server then logs in and
+	refreshes its session by itself. A few account operations that Arcane accepts
+	only from a logged-in session (passkeys, MFA) use the session when both are
+	configured. See [Configuration](/arcane-mcp/configuration/).
+</Aside>
+
+## 2. Install the server
+
+arcane-mcp is one static binary, published through several channels; [Installation](/arcane-mcp/install/overview/) compares them and has a page for each. The shortest paths, once a release exists:
+
+| You have | Run or install |
+| --- | --- |
+| Node.js | `npx -y @jmrp.io/arcane-mcp` ([npm](/arcane-mcp/install/npm/)) |
+| Homebrew | `brew install jmrplens/tap/arcane-mcp` ([Homebrew](/arcane-mcp/install/homebrew/)) |
+| Windows | `winget install --id jmrplens.arcane-mcp -e` ([winget](/arcane-mcp/install/winget/)) |
+| Docker | `ghcr.io/jmrplens/arcane-mcp` ([Docker](/arcane-mcp/install/docker/)) |
+| Claude Desktop | the `.mcpb` extension ([Claude Desktop extension](/arcane-mcp/install/mcpb/)) |
+
+<Aside type="caution" title="No release yet">
+	Nothing is published until the first version is tagged, so those commands
+	do not work yet. Until then, build the server from source. Do not install
+	`jmrplens-arcane-mcp` from PyPI or NuGet before the first release: the name
+	is not this project's yet, and whoever registers it first would receive your
+	API key.
+</Aside>
+
+### Build from source
+
+arcane-mcp needs Go 1.27.5. With an older Go installed, `GOTOOLCHAIN=go1.27.5` fetches the right one.
+
+```bash
+git clone https://github.com/jmrplens/arcane-mcp.git
+cd arcane-mcp
+make build            # writes dist/arcane-mcp
+./dist/arcane-mcp --version
+```
+
+Without `make`: `CGO_ENABLED=0 go build -trimpath -o dist/arcane-mcp ./cmd/arcane-mcp`. The binary has no runtime dependencies; copy it wherever your MCP client can start it. [go install](/arcane-mcp/install/go-install/) builds it without a clone.
+
+## 3. Add it to your MCP client
+
+Every stdio entry below starts the binary with `ARCANE_URL` and `ARCANE_API_KEY` in its environment. Replace `/path/to/arcane-mcp` with the absolute path of the binary and the URL with your Arcane server's. With `npx` or Docker, the command and its arguments are on that channel's [install page](/arcane-mcp/install/overview/); the environment stays the same.
+
+<Tabs syncKey="client">
+<TabItem label="Claude Desktop">
+
+Edit `claude_desktop_config.json` (**Settings → Developer → Edit Config**) and restart Claude Desktop:
+
+```json title="claude_desktop_config.json"
+{
+  "mcpServers": {
+    "arcane": {
+      "command": "/path/to/arcane-mcp",
+      "env": {
+        "ARCANE_URL": "https://arcane.example.com",
+        "ARCANE_API_KEY": "arc_..."
+      }
+    }
+  }
+}
+```
+
+</TabItem>
+<TabItem label="Claude Code">
+
+```bash
+claude mcp add arcane \
+  --env ARCANE_URL=https://arcane.example.com \
+  --env ARCANE_API_KEY=arc_... \
+  -- /path/to/arcane-mcp
+```
+
+Add `--scope user` to make it available in every project, or `--scope project` to write it to the repository's `.mcp.json`.
+
+</TabItem>
+<TabItem label="VS Code (Copilot)">
+
+VS Code reads `.vscode/mcp.json` (or the `mcp.json` of your user profile) and keeps servers under `servers`. An input with `"password": true` prompts for the key so it never lands in the file:
+
+```json title=".vscode/mcp.json"
+{
+  "inputs": [
+    {
+      "type": "promptString",
+      "id": "arcane-api-key",
+      "description": "Arcane API key",
+      "password": true
+    }
+  ],
+  "servers": {
+    "arcane": {
+      "type": "stdio",
+      "command": "/path/to/arcane-mcp",
+      "env": {
+        "ARCANE_URL": "https://arcane.example.com",
+        "ARCANE_API_KEY": "${input:arcane-api-key}"
+      }
+    }
+  }
+}
+```
+
+</TabItem>
+<TabItem label="Generic stdio">
+
+Any client that starts MCP servers as processes needs the same three things: the command, no arguments (or flags such as `--tool-surface meta`), and the environment.
+
+```json
+{
+  "command": "/path/to/arcane-mcp",
+  "args": ["--tool-surface", "dynamic"],
+  "env": {
+    "ARCANE_URL": "https://arcane.example.com",
+    "ARCANE_API_KEY": "arc_..."
+  }
+}
+```
+
+The server also reads `~/.arcane-mcp.env`, one `KEY=value` per line, for anything its environment does not set, so the key can stay out of the client's configuration; a `.env` in its working directory is never read (see [Configuration files](/arcane-mcp/configuration/#configuration-files)). Logs go to standard error only; standard output carries the protocol.
+
+</TabItem>
+</Tabs>
+
+For every other client (Cursor, Windsurf, Zed, Cline, Continue, LM Studio, Kiro, Gemini CLI, Codex, JetBrains, Goose) and for the Docker image, see [Client setup](/arcane-mcp/install/clients/).
+
+## Streamable HTTP
+
+Run one server for several clients with `--http` (or `ARCANE_MCP_HTTP_ADDR`). It serves MCP at `/mcp` and a liveness probe at `/healthz`.
+
+```bash
+ARCANE_URL=https://arcane.example.com \
+ARCANE_MCP_HTTP_TOKEN=change-me \
+./dist/arcane-mcp --http :8080
+```
+
+- `ARCANE_MCP_HTTP_TOKEN` makes every request to `/mcp` present `Authorization: Bearer <token>`. Set it whenever the port is reachable by anyone but you.
+- `:8080` listens on every interface, so without TLS the server warns at startup that it serves plain HTTP to the network. Use `--http 127.0.0.1:8080` when only this machine connects, or see [Plain HTTP and the hardened mode](/arcane-mcp/operations/http-deployment/#plain-http-and-the-hardened-mode).
+- Each client may send its own Arcane key in the `X-Arcane-API-Key` header and then acts with that key's permissions. Without the header the server falls back to `ARCANE_API_KEY` (or the configured username and password), and refuses the request if none is configured. See [Safety](/arcane-mcp/safety/#per-client-api-keys-in-http-mode).
+
+<Tabs syncKey="client">
+<TabItem label="Claude Code">
+
+```bash
+claude mcp add --transport http arcane http://localhost:8080/mcp \
+  --header "Authorization: Bearer change-me" \
+  --header "X-Arcane-API-Key: arc_..."
+```
+
+</TabItem>
+<TabItem label="VS Code (Copilot)">
+
+```json title=".vscode/mcp.json"
+{
+  "inputs": [
+    { "type": "promptString", "id": "arcane-api-key", "description": "Arcane API key", "password": true }
+  ],
+  "servers": {
+    "arcane": {
+      "type": "http",
+      "url": "http://localhost:8080/mcp",
+      "headers": {
+        "Authorization": "Bearer change-me",
+        "X-Arcane-API-Key": "${input:arcane-api-key}"
+      }
+    }
+  }
+}
+```
+
+</TabItem>
+<TabItem label="Generic HTTP">
+
+Point the client at `http://<host>:8080/mcp` with the Streamable HTTP transport and these headers on every request:
+
+```http
+Authorization: Bearer change-me
+X-Arcane-API-Key: arc_...
+```
+
+</TabItem>
+</Tabs>
+
+<Aside type="caution">
+	The bearer token and the Arcane keys travel in the request headers. Before
+	exposing the server beyond localhost or a trusted network, put it behind a
+	TLS-terminating reverse proxy or give it a certificate;
+	[HTTP deployment](/arcane-mcp/operations/http-deployment/) has the recipes.
+</Aside>
+
+## 4. Try it
+
+Ask your assistant something like:
+
+- _"List the running containers in the local environment."_
+- _"Which images have updates available?"_
+- _"Show the last 50 log lines of the `db` container."_
+- _"Pull nginx:1.27 and redeploy the `web` project."_
+
+On the default dynamic surface the assistant first calls `arcane_find_action` to find the action and its parameters, then `arcane_execute_action` to run it. Destructive actions come back asking for confirmation; see [Safety](/arcane-mcp/safety/). Most actions take an optional `environmentId`, which defaults to `ARCANE_ENVIRONMENT_ID` (`0`, Arcane's local Docker environment).

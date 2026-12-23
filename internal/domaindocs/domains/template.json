@@ -1,0 +1,30 @@
+{
+	"overview": {
+		"en": [
+			"Compose templates that new projects start from, shared by every user of the manager. `template.list` (paged, with search) and `template.list_all` give the id every other action takes: a UUID for a local template, one saved with `template.create`, downloaded or found as a folder of the templates directory, and remote:<registry>:<slug> for a template offered by a registry. `template.get` reads one, `template.content` returns its compose and env text with the parsed service names and variables (fetched from the registry for a remote one), ready for `project.create`, and `template.update` changes only the fields it is sent. Registries are JSON manifests of remote templates: `template.registry_fetch` checks a URL, `template.registry_create` adds it, `template.registry_list` shows each one with its last fetch error, and `template.registry_update` changes or disables it. `template.download` keeps an editable local copy of a remote template. `template.default_get` reads the starter compose and env files of a new project and of a new Swarm stack.",
+			"`template.delete`, `template.registry_delete` and `template.default_save` are destructive: a deleted downloaded template takes its folder with it, a deleted registry takes its remote templates out of the lists, and the saved defaults overwrite the old ones for everybody. `template.update` asks for confirmation only when it replaces the compose or env text, and `template.download` on every call, since downloading the same template again overwrites the local copy and its edits. Arcane fetches registries and remote files from public addresses only. Projects made from a template live on [Projects](/arcane-mcp/reference/tools/project/), and Swarm stacks on [Swarm stacks](/arcane-mcp/reference/tools/swarm_stack/)."
+		],
+		"es": [
+			"Plantillas de Compose de las que parten los proyectos nuevos, compartidas por todos los usuarios del manager. `template.list` (paginada, con búsqueda) y `template.list_all` dan el id que usan todas las demás acciones: un UUID para una plantilla local, guardada con `template.create`, descargada o encontrada como carpeta del directorio de plantillas, y remote:<registro>:<slug> para una plantilla que ofrece un registro. `template.get` lee una, `template.content` devuelve su texto de compose y de env con los nombres de servicio y las variables ya interpretados (descargados del registro si es remota), listo para `project.create`, y `template.update` cambia solo los campos que recibe. Los registros son manifiestos JSON de plantillas remotas: `template.registry_fetch` comprueba una URL, `template.registry_create` lo añade, `template.registry_list` muestra cada uno con su último error de descarga, y `template.registry_update` lo cambia o lo desactiva. `template.download` guarda una copia local editable de una plantilla remota. `template.default_get` lee los ficheros de compose y env de partida de un proyecto nuevo y de un stack de Swarm nuevo.",
+			"`template.delete`, `template.registry_delete` y `template.default_save` son destructivas: una plantilla descargada que se borra se lleva su carpeta, un registro borrado saca sus plantillas remotas de las listas, y los valores por defecto guardados sustituyen a los anteriores para todos. `template.update` pide confirmación solo cuando sustituye el texto de compose o de env, y `template.download` en cada llamada, porque descargar otra vez la misma plantilla sobrescribe la copia local y sus cambios. Arcane descarga registros y ficheros remotos solo de direcciones públicas. Los proyectos creados a partir de una plantilla están en [Proyectos](/arcane-mcp/es/reference/tools/project/), y los stacks de Swarm en [Stacks de Swarm](/arcane-mcp/es/reference/tools/swarm_stack/)."
+		]
+	},
+	"questions": {
+		"en": [
+			"Which compose templates can I start a project from?",
+			"Show me the compose file and variables of the uptime-kuma template",
+			"Save this compose file as a template called nginx-web",
+			"Add the community template registry and list its templates",
+			"Why does the team registry show no templates?",
+			"Change the default compose file new projects start with"
+		],
+		"es": [
+			"¿De qué plantillas de Compose puedo partir para crear un proyecto?",
+			"Enséñame el fichero compose y las variables de la plantilla uptime-kuma",
+			"Guarda este fichero compose como una plantilla llamada nginx-web",
+			"Añade el registro de plantillas de la comunidad y lista sus plantillas",
+			"¿Por qué el registro del equipo no muestra ninguna plantilla?",
+			"Cambia el fichero compose por defecto con el que empiezan los proyectos nuevos"
+		]
+	}
+}

@@ -1,0 +1,28 @@
+{
+	"overview": {
+		"en": [
+			"The local Docker images of one Arcane environment: list them (filtered by use, stored update checks, labels or Docker Hardened Image status) and inspect them, read their layers and attestations (SBOM, provenance), pull one from a registry (`image.pull`, with the credentials saved on [Registries](/arcane-mcp/reference/tools/registry/)), search Docker Hub, tag one, and move images in and out as `docker save` archives (`image.export`, `image.upload`). `image.build` builds an image with BuildKit from a directory on the Arcane host or a Git repository, and every build is recorded (`image.build_list`, `image.build_get`).",
+			"Removing an image and pruning unused ones are destructive: without a filter, `image.prune` removes every unused image, tagged ones included. `image.patch` updates the OS packages of a pulled image with Copacetic, from the findings of a vulnerability scan (see [Vulnerability](/arcane-mcp/reference/tools/vulnerability/)) or for every outdated package. Whether a newer image exists in its registry is on [Image updates](/arcane-mcp/reference/tools/image_update/)."
+		],
+		"es": [
+			"Las imágenes de Docker locales de un entorno de Arcane: listarlas (filtradas por uso, comprobaciones de actualización guardadas, etiquetas o estado de Docker Hardened Image) e inspeccionarlas, leer sus capas y sus atestaciones (SBOM, procedencia), descargar una de un registro (`image.pull`, con las credenciales guardadas en [Registros](/arcane-mcp/es/reference/tools/registry/)), buscar en Docker Hub, etiquetar una, y sacar y meter imágenes como archivos de `docker save` (`image.export`, `image.upload`). `image.build` construye una imagen con BuildKit a partir de un directorio del host de Arcane o de un repositorio Git, y cada construcción queda registrada (`image.build_list`, `image.build_get`).",
+			"Borrar una imagen y podar las que no se usan son acciones destructivas: sin filtro, `image.prune` borra todas las imágenes sin usar, también las etiquetadas. `image.patch` actualiza los paquetes del sistema de una imagen descargada con Copacetic, a partir de los hallazgos de un análisis de vulnerabilidades (consulta [Vulnerability](/arcane-mcp/es/reference/tools/vulnerability/)) o de todos los paquetes desactualizados. Si existe una imagen más reciente en su registro se consulta en [Actualizaciones de imagen](/arcane-mcp/es/reference/tools/image_update/)."
+		]
+	},
+	"questions": {
+		"en": [
+			"Pull nginx:1.27 on the local environment",
+			"Which images are not used by any container, and how much space do they take?",
+			"Show the layers of the postgres:17 image",
+			"Remove the dangling images",
+			"Patch the OS packages of the alpine:3.20 image with the findings of its last scan"
+		],
+		"es": [
+			"Descarga nginx:1.27 en el entorno local",
+			"¿Qué imágenes no usa ningún contenedor y cuánto espacio ocupan?",
+			"Muestra las capas de la imagen postgres:17",
+			"Borra las imágenes colgantes",
+			"Parchea los paquetes del sistema de la imagen alpine:3.20 con los hallazgos de su último análisis"
+		]
+	}
+}

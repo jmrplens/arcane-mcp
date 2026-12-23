@@ -1,0 +1,30 @@
+{
+	"overview": {
+		"en": [
+			"The container registry logins an Arcane manager stores: a user name and token, or AWS credentials for Amazon ECR, that Arcane uses for every image on the registry's host, in pulls, project deploys and builds, Swarm service deploys, update checks and vulnerability scans. They belong to the manager, not to one environment, and Arcane pushes the whole set to every remote environment in the background after each change. `registry.list` gives the id every other action takes, `registry.get` reads one, and neither ever returns a token or AWS secret. `registry.create` stores a login, `registry.update` changes the fields it sends, and `registry.test` makes the manager's own Docker daemon log in with it. `registry.repositories` and `registry.tags` browse what a registry holds through its catalog API, and `registry.pull_usage` counts the pulls from each host and shows Docker Hub's live rate limit. `registry.tools_versions` is apart from the stored logins: it lists the published versions of Arcane's own tools image, to choose the one an environment runs.",
+			"`registry.delete` removes a login with its secret, `registry.tag_delete` deletes a manifest from the remote registry, and with it every tag on the same digest, and `registry.sync` replaces the whole set of an instance, deleting every registry it does not list: it is the endpoint a manager calls on its agents, and `environment.sync` is the way to push again. `registry.update` asks for confirmation when it passes a token or an AWS credential field, because it replaces or drops a secret no action reads back. Pulling and removing images on a Docker host is on [Images](/arcane-mcp/reference/tools/image/), and whether a newer image exists in its registry on [Image updates](/arcane-mcp/reference/tools/image_update/)."
+		],
+		"es": [
+			"Los inicios de sesión en registros de contenedores que guarda un manager de Arcane: un usuario y un token, o credenciales de AWS para Amazon ECR, que Arcane usa para cada imagen del host del registro, en las descargas, los despliegues y construcciones de proyectos, los despliegues de servicios de Swarm, las comprobaciones de actualización y los análisis de vulnerabilidades. Pertenecen al manager, no a un entorno, y Arcane envía el conjunto completo a cada entorno remoto en segundo plano tras cada cambio. `registry.list` da el id que toman todas las demás acciones, `registry.get` lee uno, y ninguna de las dos devuelve nunca un token ni un secreto de AWS. `registry.create` guarda un inicio de sesión, `registry.update` cambia los campos que envía, y `registry.test` hace que el propio daemon de Docker del manager inicie sesión con él. `registry.repositories` y `registry.tags` recorren lo que guarda un registro a través de su API de catálogo, y `registry.pull_usage` cuenta las descargas de cada host y muestra el límite de descargas de Docker Hub en vivo. `registry.tools_versions` queda aparte de los inicios de sesión guardados: lista las versiones publicadas de la propia imagen de herramientas de Arcane, para elegir la que usa un entorno.",
+			"`registry.delete` borra un inicio de sesión con su secreto, `registry.tag_delete` borra un manifiesto del registro remoto, y con él todas las etiquetas del mismo digest, y `registry.sync` sustituye el conjunto completo de una instancia, borrando cada registro que no incluye: es el endpoint al que llama un manager en sus agentes, y `environment.sync` es la forma de volver a enviarlos. `registry.update` pide confirmación cuando envía un token o un campo de credenciales de AWS, porque sustituye o descarta un secreto que ninguna acción vuelve a leer. Descargar y borrar imágenes en un host Docker se hace en [Imágenes](/arcane-mcp/es/reference/tools/image/), y si existe una imagen más reciente en su registro se consulta en [Actualizaciones de imagen](/arcane-mcp/es/reference/tools/image_update/)."
+		]
+	},
+	"questions": {
+		"en": [
+			"Which private registries does Arcane have credentials for?",
+			"Add our GitHub Container Registry login for the acme organization and check that it works",
+			"How many Docker Hub pulls do we have left before the rate limit?",
+			"List the tags of acme/web in our private registry and their sizes",
+			"Rotate the token of the registry.example.com login",
+			"Delete the old 1.2.0 tag of acme/web from our registry"
+		],
+		"es": [
+			"¿Para qué registros privados tiene credenciales Arcane?",
+			"Añade nuestro inicio de sesión en GitHub Container Registry para la organización acme y comprueba que funciona",
+			"¿Cuántas descargas de Docker Hub nos quedan antes del límite?",
+			"Lista las etiquetas de acme/web en nuestro registro privado y sus tamaños",
+			"Rota el token del inicio de sesión de registry.example.com",
+			"Borra la etiqueta antigua 1.2.0 de acme/web de nuestro registro"
+		]
+	}
+}

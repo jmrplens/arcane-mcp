@@ -1,0 +1,30 @@
+{
+	"overview": {
+		"en": [
+			"The event log of Arcane: what Arcane did (container started, image pulled, project deployed, user logged in, webhook triggered, agent connected) and what each Docker daemon reported by itself (a container that died, ran out of memory or turned unhealthy), with each remote environment's events forwarded by its agent. A cleanup job removes events older than 36 hours. Start from `event.list` (every environment, or one with environmentId since Arcane v3.3.0, filtered by severity, type or text, newest first with sort timestamp and order desc) or `event.list_by_environment` for one environment, and `event.stats` counts the stored events by severity, of every environment or of one. `event.list_recent` gives the latest events of one environment, per type, and `event.wait_changes` waits until something in an environment changes, so a client can react to a change instead of polling a list.",
+			"Two actions are destructive, and Arcane records no event of either deletion: `event.delete` removes one entry from the log for every user, and `event.delete_all` (Arcane v3.3.0) removes the events of one environment, or without environmentId every event of every environment and those tied to none. The progress of an environment's background tasks is in [Activities](/arcane-mcp/reference/tools/activity/), and a live feed of the environments over a few seconds is in [Stream](/arcane-mcp/reference/tools/stream/)."
+		],
+		"es": [
+			"El registro de eventos de Arcane: lo que hizo Arcane (contenedor arrancado, imagen descargada, proyecto desplegado, usuario que inició sesión, webhook disparado, agente conectado) y lo que cada daemon de Docker notificó por su cuenta (un contenedor que murió, se quedó sin memoria o pasó a no saludable), con los eventos de cada entorno remoto reenviados por su agente. Una tarea de limpieza quita los eventos de más de 36 horas. Se empieza por `event.list` (todos los entornos, o uno con environmentId desde Arcane v3.3.0, filtrados por gravedad, tipo o texto, los más recientes primero con sort timestamp y order desc) o por `event.list_by_environment` para un entorno, y `event.stats` cuenta los eventos guardados por gravedad, de todos los entornos o de uno. `event.list_recent` da los últimos eventos de un entorno, por tipo, y `event.wait_changes` espera hasta que algo cambie en un entorno, para que un cliente reaccione a un cambio en vez de consultar una lista una y otra vez.",
+			"Dos acciones son destructivas, y Arcane no registra ningún evento de ninguno de los dos borrados: `event.delete` quita una entrada del registro para todos los usuarios, y `event.delete_all` (Arcane v3.3.0) quita los eventos de un entorno, o sin environmentId todos los eventos de todos los entornos y los que no están ligados a ninguno. El progreso de las tareas en segundo plano de un entorno está en [Actividades](/arcane-mcp/es/reference/tools/activity/), y un flujo en vivo de los entornos durante unos segundos está en [Stream](/arcane-mcp/es/reference/tools/stream/)."
+		]
+	},
+	"questions": {
+		"en": [
+			"Which errors and warnings happened in the last hours?",
+			"Did any container on the agent environment die or run out of memory today?",
+			"Who deployed the monitoring project, and when?",
+			"Show the latest container and image events of the local environment",
+			"Wait until something changes on the local environment",
+			"Delete that webhook trigger event from the log"
+		],
+		"es": [
+			"¿Qué errores y avisos hubo en las últimas horas?",
+			"¿Murió o se quedó sin memoria algún contenedor del entorno agent hoy?",
+			"¿Quién desplegó el proyecto de monitorización, y cuándo?",
+			"Muestra los últimos eventos de contenedores e imágenes del entorno local",
+			"Espera hasta que algo cambie en el entorno local",
+			"Borra del registro ese evento de disparo del webhook"
+		]
+	}
+}

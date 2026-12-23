@@ -1,0 +1,6 @@
+# Code owners: GitHub requests a review from them on every pull request.
+# Docs: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
+#
+# One maintainer owns everything; add narrower patterns below this line
+# (the last match wins) when a second reviewer joins.
+* @jmrplens

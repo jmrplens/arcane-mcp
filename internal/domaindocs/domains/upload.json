@@ -1,0 +1,28 @@
+{
+	"overview": {
+		"en": [
+			"Chunked upload sessions stage a file on the node that serves an environment before an action consumes it: a Docker image archive for `image.upload`, a volume archive for `volume_backup.upload`, a build context file for `build.workspace_upload` or a project archive for `project.import`. Start from `upload.session_create` with the kind of the consumer, the file name and its size: it returns the session's id (the uploadId every other action takes) and its chunk layout. Send each chunk with `upload.chunk_put`, check which arrived with `upload.session_get` to resume an interrupted upload, then pass the id to the consumer, which uses the session up. There is no list of sessions: keep the id, and expect an unused session to be purged 24 hours after its last write. `project.export` and `volume.export` also return complete sessions. Only the file of a project archive can be read back: `upload.chunk_get` reads it chunk by chunk, to copy it to a session on another environment, and `upload.session_download` streams it whole.",
+			"`upload.session_delete` is destructive: the session and its chunks are deleted for good. `upload.session_download` also ends the session, which Arcane deletes once it has sent the whole file, so import an exported project before downloading it, or copy it with `upload.chunk_get` instead. Project-archive and volume-backup sessions need free disk on the node, beyond a reserve of 5% of its disk and at least 1 GiB. The permission each action needs is listed with the action below. What happens to the file afterwards belongs to [Images](/arcane-mcp/reference/tools/image/), [Volume backups](/arcane-mcp/reference/tools/volume_backup/), [Builds](/arcane-mcp/reference/tools/build/) and [Projects](/arcane-mcp/reference/tools/project/)."
+		],
+		"es": [
+			"Las sesiones de subida por fragmentos dejan un archivo en el nodo que sirve un entorno antes de que una acción lo consuma: un archivo de imagen de Docker para `image.upload`, un archivo de volumen para `volume_backup.upload`, un archivo del contexto de construcción para `build.workspace_upload` o un archivo de proyecto para `project.import`. Se empieza por `upload.session_create` con el tipo del consumidor, el nombre del archivo y su tamaño: devuelve el id de la sesión (el uploadId que piden las demás acciones) y su reparto en fragmentos. Cada fragmento se envía con `upload.chunk_put`, `upload.session_get` dice cuáles han llegado para reanudar una subida interrumpida, y después el id se pasa al consumidor, que gasta la sesión. No hay lista de sesiones: guarda el id, y cuenta con que una sesión sin usar se purga 24 horas después de su última escritura. `project.export` y `volume.export` también devuelven sesiones completas. Solo se puede volver a leer el archivo de un proyecto: `upload.chunk_get` lo lee fragmento a fragmento, para copiarlo a una sesión de otro entorno, y `upload.session_download` lo descarga entero.",
+			"`upload.session_delete` es destructiva: la sesión y sus fragmentos se borran para siempre. `upload.session_download` también termina la sesión, que Arcane borra en cuanto ha enviado el archivo entero, así que importa un proyecto exportado antes de descargarlo, o cópialo con `upload.chunk_get`. Las sesiones de archivos de proyecto y de copias de volúmenes necesitan disco libre en el nodo, por encima de una reserva del 5% de su disco y de al menos 1 GiB. El permiso que necesita cada acción figura con ella más abajo. Lo que pasa después con el archivo corresponde a [Imágenes](/arcane-mcp/es/reference/tools/image/), [Copias de volúmenes](/arcane-mcp/es/reference/tools/volume_backup/), [Construcciones](/arcane-mcp/es/reference/tools/build/) y [Proyectos](/arcane-mcp/es/reference/tools/project/)."
+		]
+	},
+	"questions": {
+		"en": [
+			"Upload this nginx image archive to the agent environment and load it",
+			"How many chunks of my image upload are still missing?",
+			"Copy the export of the web project to the agent environment and import it there",
+			"Cancel the volume backup upload I started earlier",
+			"Download the archive of the project I just exported"
+		],
+		"es": [
+			"Sube este archivo de imagen de nginx al entorno del agente y cárgalo",
+			"¿Cuántos fragmentos de mi subida de imagen faltan todavía?",
+			"Copia la exportación del proyecto web al entorno del agente e impórtala allí",
+			"Cancela la subida de copia de volumen que empecé antes",
+			"Descarga el archivo del proyecto que acabo de exportar"
+		]
+	}
+}

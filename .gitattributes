@@ -1,0 +1,36 @@
+# Normalise every text file to LF, whatever the contributor's platform.
+* text=auto eol=lf
+
+*.go text eol=lf diff=golang
+*.sh text eol=lf
+
+# Binary assets (brand PNGs, site images and fonts).
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.woff binary
+*.woff2 binary
+
+# Generated or vendored: collapsed in diffs and left out of GitHub's language
+# statistics. Each is rewritten by a make target, never by hand.
+internal/tools/**/zz_generated_*.go linguist-generated=true
+site/src/content/docs/reference/tools/** linguist-generated=true
+site/src/content/docs/es/reference/tools/** linguist-generated=true
+docs/capabilities.md linguist-generated=true
+llms-medium.txt linguist-generated=true
+llms-full.txt linguist-generated=true
+api/arcane.openapi.json linguist-vendored=true
+go.sum linguist-generated=true
+site/pnpm-lock.yaml linguist-generated=true
+THIRD_PARTY_NOTICES linguist-generated=true
+
+# Left out of `git archive` and of the source archives GitHub makes from it:
+# none of this is needed to build or test the module. test/ and api/ stay in
+# because the module compiles them (api/embed.go embeds the catalog). Go
+# module zips ignore this attribute.
+.github/ export-ignore
+site/ export-ignore
+docs/ export-ignore

@@ -1,0 +1,30 @@
+{
+	"overview": {
+		"en": [
+			"The Podman engine of an environment: whether it is Podman at all, what it can do, and Kubernetes YAML and auto-updates on it. Start from `podman.status`, which answers on any environment: detected is false on a Docker engine (where every other podman, podman_pod, podman_quadlet and podman_secret action answers 400), and on Podman it gives the version, the pod count, whether quadlets are supported (Podman 5.8 or later) and how auto-update runs. `podman.info` is the host and storage description of podman info. `podman.kube_play` creates pods, containers and volumes from a Kubernetes manifest, `podman.kube_generate` writes a manifest back from existing pods, containers or volumes, and `podman.kube_down` removes what a manifest created.",
+			"`podman.kube_down` is destructive: it force-removes every pod the manifest names, whoever created it, with the Podman secrets named like the Secrets it declares (or whose ID starts with such a name), and with force also the volumes named like its PersistentVolumeClaims and like the claims, ConfigMaps and Secrets its Pod documents mount, or the single volume whose name starts with such a name when no volume has that name. `podman.kube_play` always asks for confirmation: a Secret in the manifest replaces the Podman secret of the same name even without replace, and this server does not inspect the manifest. With replace it also force-removes the pods and containers that already hold the manifest's names. Podman plays Secrets and volumes before the pods and does not undo them when a later document fails, so a play that fails may still have replaced secrets and pods. `podman.auto_update_run` restarts every labeled container of the host on a newer image, so it asks for confirmation unless dryRun is true (dry runs and the other options need Podman 6.2 or later: before it, when Arcane reaches the host's systemd, the call starts the host's podman-auto-update.service, which takes no options and also prunes dangling images). Pods one by one are on [podman_pod](/arcane-mcp/reference/tools/podman_pod/), systemd-managed workloads on [podman_quadlet](/arcane-mcp/reference/tools/podman_quadlet/), secrets on [podman_secret](/arcane-mcp/reference/tools/podman_secret/), and a pod's containers, their logs and images on [container](/arcane-mcp/reference/tools/container/) like any other."
+		],
+		"es": [
+			"El motor Podman de un entorno: si es Podman o no, qué puede hacer, y YAML de Kubernetes y actualizaciones automáticas en él. Empieza por `podman.status`, que responde en cualquier entorno: detected es false en un motor Docker (donde todas las demás acciones podman, podman_pod, podman_quadlet y podman_secret responden 400), y en Podman da la versión, el número de pods, si admite quadlets (Podman 5.8 o posterior) y cómo se ejecuta la actualización automática. `podman.info` es la descripción del host y del almacenamiento de podman info. `podman.kube_play` crea pods, contenedores y volúmenes a partir de un manifiesto de Kubernetes, `podman.kube_generate` escribe un manifiesto a partir de pods, contenedores o volúmenes existentes, y `podman.kube_down` elimina lo que creó un manifiesto.",
+			"`podman.kube_down` es destructiva: elimina a la fuerza todos los pods que nombra el manifiesto, los haya creado quien los haya creado, con los secretos de Podman con el nombre de los Secrets que declara (o cuyo ID empieza por uno de esos nombres), y con force también los volúmenes con el nombre de sus PersistentVolumeClaim y de los claims, ConfigMap y Secret que montan sus documentos Pod, o el único volumen cuyo nombre empieza por uno de esos nombres cuando ningún volumen tiene ese nombre. `podman.kube_play` pide siempre confirmación: un Secret del manifiesto sustituye el secreto de Podman del mismo nombre incluso sin replace, y este servidor no examina el manifiesto. Con replace además elimina a la fuerza los pods y contenedores que ya tienen los nombres del manifiesto. Podman aplica los Secrets y los volúmenes antes que los pods y no los deshace cuando falla un documento posterior, así que una aplicación que falla puede haber sustituido ya secretos y pods. `podman.auto_update_run` reinicia con una imagen más nueva todos los contenedores etiquetados del host, así que pide confirmación salvo con dryRun a true (las ejecuciones de prueba y las demás opciones necesitan Podman 6.2 o posterior: antes, si Arcane alcanza el systemd del host, la llamada arranca el podman-auto-update.service del host, que no admite opciones y además purga las imágenes colgantes). Los pods uno a uno están en [podman_pod](/arcane-mcp/es/reference/tools/podman_pod/), las cargas gestionadas por systemd en [podman_quadlet](/arcane-mcp/es/reference/tools/podman_quadlet/), los secretos en [podman_secret](/arcane-mcp/es/reference/tools/podman_secret/), y los contenedores de un pod, sus logs y sus imágenes en [container](/arcane-mcp/es/reference/tools/container/) como cualquier otro."
+		]
+	},
+	"questions": {
+		"en": [
+			"Is the engine of this environment Podman, and does it support quadlets?",
+			"Which Podman version, storage driver and network backend does the Podman host use?",
+			"Deploy this Kubernetes pod manifest on the Podman environment",
+			"Export the web pod as Kubernetes YAML so I can recreate it elsewhere",
+			"Which auto-update containers have a newer image, without updating them yet?",
+			"Tear down everything the monitoring manifest created, volumes included"
+		],
+		"es": [
+			"¿El motor de este entorno es Podman, y admite quadlets?",
+			"¿Qué versión de Podman, driver de almacenamiento y backend de red usa el host de Podman?",
+			"Despliega este manifiesto de pod de Kubernetes en el entorno Podman",
+			"Exporta el pod web como YAML de Kubernetes para poder recrearlo en otro sitio",
+			"¿Qué contenedores con actualización automática tienen una imagen más nueva, sin actualizarlos todavía?",
+			"Desmonta todo lo que creó el manifiesto de monitorización, volúmenes incluidos"
+		]
+	}
+}
