@@ -25,7 +25,7 @@ In an MCP client:
   "mcpServers": {
     "arcane": {
       "command": "dnx",
-      "args": ["jmrplens-arcane-mcp"],
+      "args": ["jmrplens-arcane-mcp", "--yes"],
       "env": {
         "ARCANE_URL": "https://arcane.example.com",
         "ARCANE_API_KEY": "<your Arcane API key>"
@@ -35,9 +35,9 @@ In an MCP client:
 }
 ```
 
-Pin a version (`dnx jmrplens-arcane-mcp@X.Y.Z`) for anything you depend on. `dotnet tool install -g jmrplens-arcane-mcp` puts an `arcane-mcp` command on your `PATH` instead. `dnx` reads its own options anywhere on the command line, so arguments meant for the server go after `--` (`dnx jmrplens-arcane-mcp -- --version`). When its standard input is not a terminal, as when an MCP client starts it, `dnx` installs the tool without asking first.
+Pin a version (`dnx jmrplens-arcane-mcp@X.Y.Z`) for anything you depend on. `dotnet tool install -g jmrplens-arcane-mcp` puts an `arcane-mcp` command on your `PATH` instead. `dnx` reads its own options anywhere on the command line, so arguments meant for the server go after `--` (`dnx jmrplens-arcane-mcp -- --version`). `--yes` lets `dnx` download the package without asking for a confirmation, which a client cannot give; without it, some .NET 10 SDKs refuse to start a package they have not downloaded yet.
 
-Over stdio it needs `ARCANE_URL` and an Arcane API key (`ARCANE_API_KEY`). It serves a low-token `dynamic` surface by default (two tools, `arcane_find_action` and `arcane_execute_action`); `ARCANE_MCP_TOOL_SURFACE=meta` or `individual` exposes one tool per domain or per action. `ARCANE_MCP_READ_ONLY=true` hides every action that changes anything and `ARCANE_MCP_SAFE_MODE=true` previews changes instead of making them; destructive actions always need confirmation. `ARCANE_MCP_HTTP_ADDR=:8080` serves Streamable HTTP on `/mcp` instead of stdio.
+Over stdio it needs `ARCANE_URL` and an Arcane API key (`ARCANE_API_KEY`). It serves a low-token `dynamic` surface by default (two tools, `arcane_find_action` and `arcane_execute_action`); `ARCANE_MCP_TOOL_SURFACE=meta` or `individual` exposes one tool per domain or per action. `ARCANE_MCP_READ_ONLY=true` hides every action that changes anything and `ARCANE_MCP_SAFE_MODE=true` previews changes instead of making them; destructive actions need `confirm: true`, or the user's answer in a client with MCP elicitation. `ARCANE_MCP_HTTP_ADDR=:8080` serves Streamable HTTP on `/mcp` instead of stdio.
 
 The Linux binaries are static, so the Linux packages work on musl (Alpine) too.
 

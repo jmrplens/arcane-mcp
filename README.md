@@ -62,17 +62,20 @@ Arcane project.
   | `individual` | `ARCANE_MCP_TOOL_SURFACE=individual` | 536: one per action (`arcane_container_lifecycle`, …) | ~639 k tokens | Maximum granularity; per-tool allow-lists |
 
 - **Safe by default where it matters.** Destructive actions (deletes, prunes,
-  kills, restores, redeploys…) need the user's approval: clients with MCP
-  elicitation ask the user directly, others need `confirm: true`. `ARCANE_MCP_READ_ONLY`
-  removes every mutating action; `ARCANE_MCP_SAFE_MODE` previews mutations
-  instead of running them.
+  kills, restores, redeploys…) need approval: without `confirm: true`, a client
+  with MCP elicitation asks the user directly and any other is refused. With it
+  the server does not ask, and relies on the model having asked the user.
+  `ARCANE_MCP_READ_ONLY` removes every mutating action; `ARCANE_MCP_SAFE_MODE`
+  previews mutations instead of running them.
 - **Private by design.** No telemetry and nothing stored: data goes only
   between your client, the server and your Arcane ([PRIVACY.md](PRIVACY.md)).
 
 ## Install
 
-**There is no release yet: build from source.** You need Go 1.27.5 (an older
-Go fetches it with `GOTOOLCHAIN=go1.27.5`):
+**While the [Releases page](https://github.com/jmrplens/arcane-mcp/releases)
+is empty, build from source.** Once it lists a version, you can also use
+[one of the channels below](#from-the-first-release). To build, you need Go
+1.27.5 (an older Go fetches it with `GOTOOLCHAIN=go1.27.5`):
 
 ```bash
 git clone https://github.com/jmrplens/arcane-mcp
@@ -104,8 +107,9 @@ the last 50 log lines of the database container"*.
 
 ### From the first release
 
-The buttons and commands in this section do not work yet: they need the first
-release, which will publish the image and the packages. The buttons register
+The buttons and commands in this section work once the
+[Releases page](https://github.com/jmrplens/arcane-mcp/releases) lists a
+version: its release publishes the image and the packages. The buttons register
 the container image, so they need [Docker](https://www.docker.com/), and
 `ARCANE_URL` must be reachable from inside the container (`localhost` there
 is the container itself). The Claude Desktop row downloads a native
@@ -163,9 +167,10 @@ brew install jmrplens/tap/arcane-mcp          # Homebrew (macOS, Linux), then: a
 winget install --id jmrplens.arcane-mcp -e    # winget (Windows), then: arcane-mcp
 ```
 
-On PyPI and NuGet (.NET 10+ SDK) the package will be `jmrplens-arcane-mcp`.
-**Do not install that name before the first release: it is not this project's
-yet**, and whoever registers it first would receive your Arcane API key. The
+On PyPI and NuGet (.NET 10+ SDK) the package is `jmrplens-arcane-mcp`.
+**Do not install that name while the Releases page is empty: until the first
+release it is not this project's**, and whoever registers it first would
+receive your Arcane API key. The
 PyPI project named `arcane-mcp` belongs to an unrelated project, so never
 install that one. The command every channel installs is `arcane-mcp`.
 

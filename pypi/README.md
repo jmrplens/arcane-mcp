@@ -39,7 +39,7 @@ In an MCP client:
 
 Pin a version (`uvx --from jmrplens-arcane-mcp==X.Y.Z arcane-mcp`) for anything you depend on. `pipx install jmrplens-arcane-mcp`, `uv tool install jmrplens-arcane-mcp` or `pip install jmrplens-arcane-mcp` put the `arcane-mcp` command on your `PATH` instead; `pipx run --spec jmrplens-arcane-mcp arcane-mcp` runs it without installing, and `python -m arcane_mcp` runs the same binary.
 
-Over stdio it needs `ARCANE_URL` and an Arcane API key (`ARCANE_API_KEY`). It serves a low-token `dynamic` surface by default (two tools, `arcane_find_action` and `arcane_execute_action`); `ARCANE_MCP_TOOL_SURFACE=meta` or `individual` exposes one tool per domain or per action. `ARCANE_MCP_READ_ONLY=true` hides every action that changes anything and `ARCANE_MCP_SAFE_MODE=true` previews changes instead of making them; destructive actions always need confirmation. `ARCANE_MCP_HTTP_ADDR=:8080` serves Streamable HTTP on `/mcp` instead of stdio.
+Over stdio it needs `ARCANE_URL` and an Arcane API key (`ARCANE_API_KEY`). It serves a low-token `dynamic` surface by default (two tools, `arcane_find_action` and `arcane_execute_action`); `ARCANE_MCP_TOOL_SURFACE=meta` or `individual` exposes one tool per domain or per action. `ARCANE_MCP_READ_ONLY=true` hides every action that changes anything and `ARCANE_MCP_SAFE_MODE=true` previews changes instead of making them; destructive actions need `confirm: true`, or the user's answer in a client with MCP elicitation. `ARCANE_MCP_HTTP_ADDR=:8080` serves Streamable HTTP on `/mcp` instead of stdio.
 
 ## Verify what you run
 

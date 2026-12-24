@@ -42,9 +42,9 @@ func TestRender_Catalog_SizeAndEveryDomain(t *testing.T) {
 		}
 	}
 	for _, want := range []string{
-		"No release exists yet", "`git clone https://github.com/jmrplens/arcane-mcp`", "`make build`", "absolute path of `dist/arcane-mcp`",
+		"lists no version, build it from source", "`git clone https://github.com/jmrplens/arcane-mcp`", "`make build`", "absolute path of `dist/arcane-mcp`",
 		"ghcr.io/jmrplens/arcane-mcp:latest", "npx -y @jmrp.io/arcane-mcp", "PyPI and NuGet (.NET 10+ SDK): `jmrplens-arcane-mcp`",
-		"Do not install that name before then",
+		"Do not install that name while the Releases page is empty",
 		"brew install jmrplens/tap/arcane-mcp", "winget install --id jmrplens.arcane-mcp -e", "llms-install.md",
 	} {
 		if !strings.Contains(text, want) {

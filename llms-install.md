@@ -9,11 +9,11 @@ arcane-mcp is an MCP server for [Arcane](https://github.com/getarcaneapp/arcane)
 
 Never write the API key into a file that is committed to a repository. Put it in the client's own configuration, which stays on the user's machine, or let the client prompt for it.
 
-Ask whether the assistant may change things in Arcane. If not, also set `ARCANE_MCP_READ_ONLY=true` (only read-only actions are served); `ARCANE_MCP_SAFE_MODE=true` instead turns every change into a preview. Destructive actions always need confirmation.
+Ask whether the assistant may change things in Arcane. If not, also set `ARCANE_MCP_READ_ONLY=true` (only read-only actions are served); `ARCANE_MCP_SAFE_MODE=true` instead turns every change into a preview. Destructive actions need `confirm: true`, or the user's answer in a client with MCP elicitation.
 
 ## 2. Choose how to run it
 
-**No release exists yet, so build it from source.** With git, `make` and Go 1.27.5 (an older Go fetches it with `GOTOOLCHAIN=go1.27.5`):
+Look at <https://github.com/jmrplens/arcane-mcp/releases> first. **While it lists no version, build from source.** With git, `make` and Go 1.27.5 (an older Go fetches it with `GOTOOLCHAIN=go1.27.5`):
 
 ```bash
 git clone https://github.com/jmrplens/arcane-mcp
@@ -21,9 +21,9 @@ cd arcane-mcp
 make build
 ```
 
-Use the absolute path of `dist/arcane-mcp` as the command, with no arguments. The commands below do not work until the first release.
+Use the absolute path of `dist/arcane-mcp` as the command, with no arguments. The commands below do not work until then.
 
-From the first release on, use the first one the user's machine already has:
+Once it lists a version, use the first one the user's machine already has:
 
 | Available | Command | Arguments |
 | --- | --- | --- |
@@ -32,7 +32,7 @@ From the first release on, use the first one the user's machine already has:
 | Homebrew | `brew install jmrplens/tap/arcane-mcp`, then the command `arcane-mcp` | none |
 | winget | `winget install --id jmrplens.arcane-mcp -e`, then the command `arcane-mcp` | none |
 
-On PyPI and NuGet (which needs the .NET 10+ SDK) the package will be `jmrplens-arcane-mcp`, from the first release on. Do not install that name before then: it is not this project's yet, and whoever registers it first would receive the user's Arcane API key. Never fetch the unprefixed name `arcane-mcp` from PyPI: it belongs to an unrelated project, which would receive the key too.
+On PyPI and NuGet (which needs the .NET 10+ SDK) the package is `jmrplens-arcane-mcp`, from the first release on. Do not install that name while the Releases page is empty: it is not this project's until then, and whoever registers it first would receive the user's Arcane API key. Never fetch the unprefixed name `arcane-mcp` from PyPI: it belongs to an unrelated project, which would receive the key too.
 
 Or, from the first release on, download the binary for the user's system from <https://github.com/jmrplens/arcane-mcp/releases/latest> (`arcane-mcp-<os>-<arch>`, `.exe` on Windows) and use its absolute path as the command.
 

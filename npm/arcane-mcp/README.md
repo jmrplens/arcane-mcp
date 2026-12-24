@@ -31,7 +31,7 @@ In an MCP client:
 
 Pin a version (`@jmrp.io/arcane-mcp@X.Y.Z`) for anything you depend on. `npm install -g @jmrp.io/arcane-mcp` puts an `arcane-mcp` command on your `PATH` instead.
 
-Over stdio it needs `ARCANE_URL` and an Arcane API key (`ARCANE_API_KEY`). It serves a low-token `dynamic` surface by default (two tools, `arcane_find_action` and `arcane_execute_action`); `ARCANE_MCP_TOOL_SURFACE=meta` or `individual` exposes one tool per domain or per action. `ARCANE_MCP_READ_ONLY=true` hides every action that changes anything and `ARCANE_MCP_SAFE_MODE=true` previews changes instead of making them; destructive actions always need confirmation. `ARCANE_MCP_HTTP_ADDR=:8080` serves Streamable HTTP on `/mcp` instead of stdio.
+Over stdio it needs `ARCANE_URL` and an Arcane API key (`ARCANE_API_KEY`). It serves a low-token `dynamic` surface by default (two tools, `arcane_find_action` and `arcane_execute_action`); `ARCANE_MCP_TOOL_SURFACE=meta` or `individual` exposes one tool per domain or per action. `ARCANE_MCP_READ_ONLY=true` hides every action that changes anything and `ARCANE_MCP_SAFE_MODE=true` previews changes instead of making them; destructive actions need `confirm: true`, or the user's answer in a client with MCP elicitation. `ARCANE_MCP_HTTP_ADDR=:8080` serves Streamable HTTP on `/mcp` instead of stdio.
 
 - Documentation and every setting: <https://docs.jmrp.io/arcane-mcp/>
 - Source, issues and releases: <https://github.com/jmrplens/arcane-mcp>

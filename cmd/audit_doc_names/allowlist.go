@@ -19,18 +19,6 @@ var allowlist = map[string]struct {
 			"site/src/content/docs/es/install/pypi.md",
 		},
 	},
-	"job.resolve_run": {
-		reason:  "an action of the v2.17.3 catalog, removed with Arcane v3: the changelog names it among the actions gone",
-		sources: []string{"site/src/content/docs/changelog.md", "site/src/content/docs/es/changelog.md"},
-	},
-	"environment.heartbeat": {
-		reason:  "an action of the v2.17.3 catalog, removed with Arcane v3's polling agents: the changelog names it among the actions gone",
-		sources: []string{"site/src/content/docs/changelog.md", "site/src/content/docs/es/changelog.md"},
-	},
-	"environment.pair_agent": {
-		reason:  "an action of the v2.17.3 catalog, removed with Arcane v3's direct agents: the changelog names it among the actions gone",
-		sources: []string{"site/src/content/docs/changelog.md", "site/src/content/docs/es/changelog.md"},
-	},
 	"container.start": {
 		reason: "an event type of Arcane's event log (event.EventTypeContainerStart), the example of an exact type filter in the event actions, not an action (container.lifecycle starts a container)",
 		sources: []string{
