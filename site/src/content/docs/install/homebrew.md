@@ -3,11 +3,11 @@ title: Homebrew
 description: Install arcane-mcp on macOS or Linux from the jmrplens/tap Homebrew tap, find where the binary lands, point your MCP client at it, and upgrade with brew upgrade.
 ---
 
-The formula is `Formula/arcane-mcp.rb` in the [`jmrplens/homebrew-tap`](https://github.com/jmrplens/homebrew-tap) tap, rewritten by the release workflow for every new release from the release's signed `checksums.txt`. It is a binary formula: it picks the release binary for your system and CPU, checks it against the SHA-256 pinned in the formula and installs it as `arcane-mcp`, with `LICENSE` and `THIRD_PARTY_NOTICES` in its prefix. Nothing compiles and nothing else is pulled in. Nothing is published until the first release; see [Installation](/arcane-mcp/install/overview/).
+The formula is `Formula/arcane-mcp.rb` in the [`jmrplens/homebrew-tap`](https://github.com/jmrplens/homebrew-tap) tap, rewritten by the release workflow for every new release from the release's signed `checksums.txt`. It is a binary formula: it picks the release binary for your system and CPU, checks it against the SHA-256 pinned in the formula and installs it as `arcane-mcp`, with `LICENSE` and `THIRD_PARTY_NOTICES` in its prefix. Nothing compiles and nothing else is pulled in. [Installation](/arcane-mcp/install/overview/) compares the channels.
 
 ## Requirements
 
-[Homebrew](https://brew.sh/) on macOS 13 or later (Apple Silicon or Intel) or Linux (x86-64 or arm64). Windows has no Homebrew; use [winget](/arcane-mcp/install/winget/).
+[Homebrew](https://brew.sh/) on macOS 13 or later (Apple Silicon or Intel) or Linux (x86-64 or arm64). Windows has no Homebrew; use the [release binary](/arcane-mcp/install/binary/), or [winget](/arcane-mcp/install/winget/) once it is available.
 
 ## Install
 

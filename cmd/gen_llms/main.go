@@ -188,17 +188,16 @@ func render(root string, cat *actioncatalog.Catalog, sizes map[string]int) ([]by
 	w("It speaks stdio by default and Streamable HTTP with `ARCANE_MCP_HTTP_ADDR`.\n\n")
 
 	w("## Install\n\n")
-	// Until the first release: the notice, and no command for PyPI or NuGet,
-	// whose package name belongs to nobody yet.
-	w("**While [the Releases page](https://github.com/jmrplens/arcane-mcp/releases) lists no version, build it from source**: `git clone https://github.com/jmrplens/arcane-mcp`, then `make build` in it (needs Go 1.27.5), and use the absolute path of `dist/arcane-mcp` as the server's command. The channels below work from the first release on.\n\n")
 	w("Any one of these is the server's command; pass `ARCANE_URL` and `ARCANE_API_KEY` in its environment. The step-by-step guide for an assistant is [llms-install.md](%s/blob/main/llms-install.md).\n\n", repo)
 	w("- Container image: `docker run -i --rm -e ARCANE_URL -e ARCANE_API_KEY ghcr.io/jmrplens/arcane-mcp:latest` (ARCANE_URL must be reachable from inside the container)\n")
 	w("- npm: `npx -y @jmrp.io/arcane-mcp`\n")
-	w("- PyPI and NuGet (.NET 10+ SDK): `jmrplens-arcane-mcp`, from the first release on. Do not install that name while the Releases page is empty: it is not this project's until then. The PyPI project named arcane-mcp is an unrelated one\n")
+	w("- PyPI: `uvx --from jmrplens-arcane-mcp arcane-mcp` (the PyPI project named arcane-mcp is an unrelated one, never install it)\n")
+	w("- NuGet (.NET 10+ SDK): `dnx jmrplens-arcane-mcp --yes`\n")
 	w("- Homebrew (macOS, Linux): `brew install jmrplens/tap/arcane-mcp`, then `arcane-mcp`\n")
-	w("- winget (Windows): `winget install --id jmrplens.arcane-mcp -e`, then `arcane-mcp`\n")
+	w("- winget (Windows), not available yet: `winget install --id jmrplens.arcane-mcp -e`, then `arcane-mcp`, works only once Microsoft's reviewers have merged the first version. Use another channel until then\n")
 	w("- Claude Desktop: the extension `arcane-mcp-<darwin|windows|linux>.mcpb` from [the latest release](%s/releases/latest)\n", repo)
-	w("- Binaries for Linux, macOS and Windows (amd64, arm64): [the latest release](%s/releases/latest), verified by its signed `checksums.txt`\n\n", repo)
+	w("- Binaries for Linux, macOS and Windows (amd64, arm64): [the latest release](%s/releases/latest), verified by its signed `checksums.txt`\n", repo)
+	w("- From source: `git clone https://github.com/jmrplens/arcane-mcp`, then `make build` in it (needs Go 1.27.5), and use the absolute path of `dist/arcane-mcp`\n\n")
 
 	w("## Documentation\n\n")
 	for _, p := range docPages {

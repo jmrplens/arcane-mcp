@@ -56,7 +56,6 @@ Pon el token en el `.env` del proyecto (`ARCANE_MCP_HTTP_TOKEN=` seguido de la s
 - `ARCANE_MCP_HTTP_ALLOW_PLAINTEXT: "true"`: dentro de su contenedor el servidor escucha en todas las interfaces (`:8080`), así que sin él avisa al arrancar de que sirve HTTP sin cifrar a la red. Aquí el puerto se publica solo en el loopback del anfitrión y el otro tramo es la red del propio proyecto, así que el valor lo declara. Los ejemplos detrás de un proxy, más abajo, lo definen por la misma razón: el proxy termina TLS.
 - El puerto se publica solo en loopback. Expón el servidor a otros mediante un proxy inverso (más abajo) o con [TLS en el propio servidor](#tls-en-el-propio-servidor), no publicando HTTP sin cifrar en `0.0.0.0:8080`.
 - La imagen tiene `HEALTHCHECK` (`arcane-mcp --probe`), así que `docker compose ps` muestra el servicio como `healthy` en cuanto responde `/healthz`; no hace falta una entrada `healthcheck:`. Consulta [Estado, disponibilidad y parada](#estado-disponibilidad-y-parada).
-- Hasta que se publique la primera versión, construye la imagen desde el repositorio (`docker build -t arcane-mcp .`) y usa ese nombre.
 
 ## Detrás de un proxy inverso
 

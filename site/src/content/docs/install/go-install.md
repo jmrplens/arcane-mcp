@@ -3,7 +3,7 @@ title: go install
 description: "Build arcane-mcp from its Go module with go install: requirements, the module path, where the binary lands, a client entry, pinning, what it does not carry, and updating."
 ---
 
-`go install` downloads the module and builds the server on your machine. The result is the same program as the release binary, but built by your toolchain rather than the release workflow, so it carries no signature or attestation, and the version it reports comes from the Go module rather than the release build. From the first release, `@latest` resolves to the newest release tag. Until then, `@latest` builds the newest commit of `main` as a pseudo-version, which is not a release (see [Installation](/arcane-mcp/install/overview/)).
+`go install` downloads the module and builds the server on your machine. The result is the same program as the release binary, but built by your toolchain rather than the release workflow, so it carries no signature or attestation, and the version it reports comes from the Go module rather than the release build. `@latest` resolves to the newest release tag. [Installation](/arcane-mcp/install/overview/) compares the channels.
 
 ## Requirements
 

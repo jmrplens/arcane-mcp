@@ -3,7 +3,7 @@ title: npm
 description: Run arcane-mcp with npx or install it globally from npm — the launcher and its platform packages, a client entry, pinning, verifying with npm's provenance, and updating.
 ---
 
-`@jmrp.io/arcane-mcp` is a thin launcher. The server is the release binary, carried by one of six platform packages that npm installs as optional dependencies, only the one whose system and CPU match yours. Nothing runs at install time, nothing is compiled and nothing is downloaded but the packages. Nothing is published until the first release; see [Installation](/arcane-mcp/install/overview/).
+`@jmrp.io/arcane-mcp` is a thin launcher. The server is the release binary, carried by one of six platform packages that npm installs as optional dependencies, only the one whose system and CPU match yours. Nothing runs at install time, nothing is compiled and nothing is downloaded but the packages. [Installation](/arcane-mcp/install/overview/) compares the channels.
 
 ## Requirements
 

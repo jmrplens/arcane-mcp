@@ -3,7 +3,7 @@ title: Release binary
 description: Download the arcane-mcp binary from a GitHub release for Linux, macOS or Windows, check it, put it on your PATH, point your MCP client at it, and replace it with a newer release.
 ---
 
-Each GitHub release carries the static binary for every supported system, raw and in archives. It is the binary every other channel except Docker installs, so this page is also what Homebrew, winget, npm, PyPI and NuGet do for you. Nothing is published until the first release; see [Installation](/arcane-mcp/install/overview/).
+Each GitHub release carries the static binary for every supported system, raw and in archives. It is the binary every other channel except Docker installs, so this page is also what Homebrew, winget, npm, PyPI and NuGet do for you. [Installation](/arcane-mcp/install/overview/) compares the channels.
 
 ## Requirements
 

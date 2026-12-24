@@ -9,8 +9,6 @@ Esta página es para quien instala y ejecuta arcane-mcp. Describe cada versión 
 
 ## v3.0.0 (2026-12-24)
 
-Mientras [Instalación](/arcane-mcp/es/install/overview/) diga que no hay nada publicado, esta versión sigue en preparación y aún no está lista para instalarse.
-
 La primera versión: un servidor MCP que pone al alcance de un asistente todas las capacidades de [Arcane](https://github.com/getarcaneapp/arcane), la plataforma de gestión de Docker. La versión mayor sigue a la de Arcane, así que no hay ninguna arcane-mcp 1.x ni 2.x, nada desde lo que actualizar ni nada que migrar.
 
 ### Versión de Arcane
@@ -48,7 +46,8 @@ La primera versión: un servidor MCP que pone al alcance de un asistente todas l
 ### Paquetes
 
 - La versión se compila como binarios estáticos para Linux, macOS y Windows en amd64 y arm64, una imagen de contenedor para `linux/amd64` y `linux/arm64`, una extensión de Claude Desktop, un plugin para agentes que ejecuta la imagen y paquetes para npm, PyPI, NuGet, Homebrew y winget.
-- Primero sale la versión en GitHub y después los demás canales, algunos más tarde. [Instalación](/arcane-mcp/es/install/overview/) indica cuáles se pueden usar y cómo. Mientras esa página diga que no hay nada publicado, no instales `jmrplens-arcane-mcp` desde PyPI ni NuGet: el nombre no es de este proyecto hasta que su primer paquete esté allí. El proyecto de PyPI llamado `arcane-mcp` es ajeno a este.
+- [Instalación](/arcane-mcp/es/install/overview/) compara los canales y explica cómo usar cada uno. [winget](/arcane-mcp/es/install/winget/) llega más tarde: los revisores de Microsoft tienen que fusionar antes su primera versión.
+- En PyPI y NuGet el paquete es `jmrplens-arcane-mcp`. El proyecto de PyPI llamado `arcane-mcp` es ajeno a este.
 - Los ficheros de la versión van acompañados de un `checksums.txt` firmado, un SBOM por binario y la procedencia de la compilación. Consulta [Verificar una versión](/arcane-mcp/es/operations/security/#verificar-una-versión).
 
 ### Límites conocidos

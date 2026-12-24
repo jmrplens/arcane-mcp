@@ -3,7 +3,7 @@ title: Docker
 description: Run arcane-mcp from its container image — tags and platforms, a stdio entry for an MCP client, HTTP mode, the built-in health check, pinning, verifying and updating.
 ---
 
-The image is `ghcr.io/jmrplens/arcane-mcp`, published by the release workflow for every version, and also `docker.io/jmrplens/arcane-mcp` with the same digest once the Docker Hub repository is set up. It is the static binary on `gcr.io/distroless/static-debian13:nonroot`: no shell, no package manager, running as the non-root user `65532`. Nothing is published until the first release; see [Installation](/arcane-mcp/install/overview/).
+The image is `ghcr.io/jmrplens/arcane-mcp`, published by the release workflow for every version, and also `docker.io/jmrplens/arcane-mcp` with the same digest. It is the static binary on `gcr.io/distroless/static-debian13:nonroot`: no shell, no package manager, running as the non-root user `65532`. [Installation](/arcane-mcp/install/overview/) compares the channels.
 
 ## Requirements
 
@@ -24,7 +24,7 @@ docker pull ghcr.io/jmrplens/arcane-mcp:X.Y.Z
 docker run --rm ghcr.io/jmrplens/arcane-mcp:X.Y.Z --version
 ```
 
-Until the first release, build the image from a clone of the repository: `docker build -t arcane-mcp .`, and use `arcane-mcp` as the image name below.
+To run a commit that is not released, build the image from a clone of the repository, `docker build -t arcane-mcp .`, and use `arcane-mcp` as the image name below.
 
 ## Configure your client (stdio)
 

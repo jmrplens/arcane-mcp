@@ -529,10 +529,10 @@ documentation.
   gitlab-mcp-server uses for the same channels: `DOCKERHUB_USERNAME` and
   `DOCKERHUB_TOKEN` (the image on Docker Hub), `TAP_DEPLOY_KEY_B64` (the
   Homebrew tap), `WINGET_TOKEN` (winget pull requests) and `SONAR_TOKEN`
-  (SonarCloud). None is defined yet: without one, the job that reads it
-  skips that part (Docker Hub, the tap, winget, the SonarCloud scan). npm, PyPI, NuGet and the MCP Registry
-  take the release workflow's OIDC identity, and signing is keyless, so
-  neither needs a stored token. What each secret is, who can read it and how
+  (SonarCloud). While one is not defined, the job that reads it skips that
+  part (Docker Hub, the tap, winget, the SonarCloud scan). npm, PyPI, NuGet
+  and the MCP Registry take the release workflow's OIDC identity, and signing
+  is keyless, so neither needs a stored token. What each secret is, who can read it and how
   it is rotated is in
   [GOVERNANCE.md](GOVERNANCE.md#secrets-and-credentials).
   `cmd/audit_workflow_pins` declares which secrets are read-only, and a job

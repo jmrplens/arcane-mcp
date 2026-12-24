@@ -13,28 +13,22 @@ Ask whether the assistant may change things in Arcane. If not, also set `ARCANE_
 
 ## 2. Choose how to run it
 
-Look at <https://github.com/jmrplens/arcane-mcp/releases> first. **While it lists no version, build from source.** With git, `make` and Go 1.27.5 (an older Go fetches it with `GOTOOLCHAIN=go1.27.5`):
-
-```bash
-git clone https://github.com/jmrplens/arcane-mcp
-cd arcane-mcp
-make build
-```
-
-Use the absolute path of `dist/arcane-mcp` as the command, with no arguments. The commands below do not work until then.
-
-Once it lists a version, use the first one the user's machine already has:
+Use the first one the user's machine already has:
 
 | Available | Command | Arguments |
 | --- | --- | --- |
 | Docker | `docker` | `run -i --rm -e ARCANE_URL -e ARCANE_API_KEY ghcr.io/jmrplens/arcane-mcp:latest` |
 | Node.js 18+ | `npx` | `-y @jmrp.io/arcane-mcp` |
+| uv | `uvx` | `--from jmrplens-arcane-mcp arcane-mcp` |
+| .NET 10+ SDK | `dnx` | `jmrplens-arcane-mcp --yes` |
 | Homebrew | `brew install jmrplens/tap/arcane-mcp`, then the command `arcane-mcp` | none |
-| winget | `winget install --id jmrplens.arcane-mcp -e`, then the command `arcane-mcp` | none |
+| winget (not available yet) | `winget install --id jmrplens.arcane-mcp -e`, then the command `arcane-mcp` | none |
 
-On PyPI and NuGet (which needs the .NET 10+ SDK) the package is `jmrplens-arcane-mcp`, from the first release on. Do not install that name while the Releases page is empty: it is not this project's until then, and whoever registers it first would receive the user's Arcane API key. Never fetch the unprefixed name `arcane-mcp` from PyPI: it belongs to an unrelated project, which would receive the key too.
+winget finds the package only once Microsoft's reviewers have merged its first version. Until then, use another row or, on Windows, the binary below.
 
-Or, from the first release on, download the binary for the user's system from <https://github.com/jmrplens/arcane-mcp/releases/latest> (`arcane-mcp-<os>-<arch>`, `.exe` on Windows) and use its absolute path as the command.
+On PyPI and NuGet the package is `jmrplens-arcane-mcp`. Never fetch the unprefixed name `arcane-mcp` from PyPI: it belongs to an unrelated project, which would receive the user's Arcane API key.
+
+Or download the binary for the user's system from <https://github.com/jmrplens/arcane-mcp/releases/latest> (`arcane-mcp-<os>-<arch>`, `.exe` on Windows) and use its absolute path as the command.
 
 With Docker, the container only receives the variables named with `-e`, and `ARCANE_URL` must be reachable from inside the container: `localhost` there is the container itself, so use the host's LAN name, `host.docker.internal` (Docker Desktop) or add `--network host` (Linux).
 
@@ -46,8 +40,8 @@ Most clients take an entry of this shape in their MCP configuration (`mcpServers
 {
   "mcpServers": {
     "arcane": {
-      "command": "/absolute/path/to/arcane-mcp/dist/arcane-mcp",
-      "args": [],
+      "command": "docker",
+      "args": ["run", "-i", "--rm", "-e", "ARCANE_URL", "-e", "ARCANE_API_KEY", "ghcr.io/jmrplens/arcane-mcp:latest"],
       "env": {
         "ARCANE_URL": "https://arcane.example.com",
         "ARCANE_API_KEY": "<the user's Arcane API key>"
@@ -57,10 +51,10 @@ Most clients take an entry of this shape in their MCP configuration (`mcpServers
 }
 ```
 
-From the first release on, `command` and `args` can be those of the row chosen in step 2. Claude Code registers it with one command, which does not carry the key (the server reads it from the environment Claude Code runs in):
+Replace `command` and `args` with those of the row chosen in step 2; an option set in step 1 needs its value in `env` and, with Docker, its own `-e NAME` in `args`. Claude Code registers the server with one command, which does not carry the key (it is forwarded from the environment Claude Code runs in). This is the Docker row; for another one, put its command and arguments after `--`, such as `uvx --from jmrplens-arcane-mcp arcane-mcp`:
 
 ```bash
-claude mcp add arcane --transport stdio -- /absolute/path/to/arcane-mcp/dist/arcane-mcp
+claude mcp add arcane --transport stdio -- docker run -i --rm -e ARCANE_URL -e ARCANE_API_KEY ghcr.io/jmrplens/arcane-mcp:latest
 ```
 
 The configuration of every client is at <https://docs.jmrp.io/arcane-mcp/install/clients/>.

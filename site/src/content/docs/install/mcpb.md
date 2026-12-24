@@ -3,7 +3,7 @@ title: Claude Desktop extension
 description: Install arcane-mcp in Claude Desktop from its .mcpb desktop extension — which bundle to pick, the settings form, platform notes, verifying the bundle, and updating or removing it.
 ---
 
-The Claude Desktop extension packs the release binary with a manifest Claude Desktop reads, so the server is installed from one file and configured through a form, with no JSON to edit. Every release attaches four bundles to its GitHub release. Nothing is published until the first release; see [Installation](/arcane-mcp/install/overview/).
+The Claude Desktop extension packs the release binary with a manifest Claude Desktop reads, so the server is installed from one file and configured through a form, with no JSON to edit. Every release attaches four bundles to its GitHub release. [Installation](/arcane-mcp/install/overview/) compares the channels.
 
 ## Requirements
 
@@ -46,7 +46,7 @@ Each setting is passed to the server as its environment variable, and a cleared 
 ## Platform notes
 
 - **Linux:** the launcher (`server/linux/launch.sh`, run through `/bin/sh`) picks `arcane-mcp-linux-amd64` or `arcane-mcp-linux-arm64` by `uname -m`, restores the binary's execute bit if the host lost it, and says so in the MCP log when the machine type is unsupported or the extension directory is mounted `noexec`.
-- **Windows on Arm:** the bundle carries the x64 executable, which Windows runs under emulation. For a native arm64 binary, use [winget](/arcane-mcp/install/winget/) or the [release binary](/arcane-mcp/install/binary/) with a manual entry.
+- **Windows on Arm:** the bundle carries the x64 executable, which Windows runs under emulation. For a native arm64 binary, use the [release binary](/arcane-mcp/install/binary/) with a manual entry, or [winget](/arcane-mcp/install/winget/) once it is available.
 
 ## Pin a version
 

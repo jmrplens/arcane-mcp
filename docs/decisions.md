@@ -148,8 +148,8 @@ gates as a pull request, builds a draft, signs the checksums, adds the build
 provenance, builds every binary again from a clean checkout to prove that it
 comes out byte for byte the same, and only then publishes. Each channel (npm,
 PyPI, the image and the rest) is a reusable workflow with the same inputs, so
-a rehearsal runs the whole chain without publishing. Nothing has been released
-yet, so no tag has gone through the last steps.
+a rehearsal runs the whole chain without publishing. v3.0.0 was the first tag
+to go through it.
 
 ## D31: Container image
 

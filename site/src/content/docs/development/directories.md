@@ -3,7 +3,7 @@ title: Directories and install buttons
 description: The manifests MCP directories read, the one-click install buttons and how they are checked, and what the owner submits by hand to each listing.
 ---
 
-Beyond the package channels (see [Releasing](/arcane-mcp/development/release/)), MCP clients and directories discover servers through a few manifests in the repository and through the install buttons in the README. Nothing here is published or listed yet: every listing below needs the first release out, and most need one step by the owner.
+Beyond the package channels (see [Releasing](/arcane-mcp/development/release/)), MCP clients and directories discover servers through a few manifests in the repository and through the install buttons in the README. The release workflow publishes the MCP Registry entry; most of the other listings below need one step by the owner, and each exists only once that step is done.
 
 ## The manifests
 
@@ -42,12 +42,12 @@ Every name that contains `arcane` (for an image, `arcane-mcp`) must be one this 
 
 `npx --no-install` runs what is installed beside it and fetches nothing, so it is not judged. `server.json`'s own names must sit in a namespace the owner holds: the npm scope `@jmrp.io/`, the `jmrplens` namespace of the image registries and, on PyPI and NuGet, which have no namespaces, the prefix `jmrplens-`.
 
-The README's directory badges (Glama, LobeHub, MCP Toplist, Cursor Directory), the release and package badges and the SonarCloud badges are written in an HTML comment until what each one shows exists: a badge for a listing or a package that does not exist renders as an error. There is no SonarCloud project for this repository yet (`sonar.yml` skips the scan until `SONAR_TOKEN` exists).
+The README's directory badges (Glama, LobeHub, MCP Toplist, Cursor Directory) and the SonarCloud badge are written in an HTML comment until what each one shows exists: a badge for a listing that does not exist renders as an error. There is no SonarCloud project for this repository yet (`sonar.yml` skips the scan until `SONAR_TOKEN` exists).
 
 ## Listings the owner submits
 
 1. **MCP Registry:** nothing to do; `publish-registry.yml` publishes every newest release.
-2. **Glama:** after the first release, find the server on glama.ai (or add it with its repository URL) and claim it while signed in to GitHub as `jmrplens`; Glama checks the claim against `glama.json`. Glama then scores the server; add its badge to the README.
+2. **Glama:** find the server on glama.ai (or add it with its repository URL) and claim it while signed in to GitHub as `jmrplens`; Glama checks the claim against `glama.json`. Glama then scores the server; add its badge to the README.
 3. **LobeHub Marketplace:** from a machine with Node.js 22 or later, once: `npx -y @lobehub/market-cli@0.0.50 login` and `npx -y @lobehub/market-cli@0.0.50 github connect` (both interactive), then the first listing with `npx -y @lobehub/market-cli@0.0.50 plugin publish https://github.com/jmrplens/arcane-mcp`. After each later release, `make publish-lobehub` (it checks the manifest and runs `plugin update`). The listing is `jmrplens-arcane-mcp`.
 4. **Cursor Directory:** submit the repository on cursor.directory, signed in with GitHub; the listing links the Cursor install button.
 5. **MCP Toplist:** it lists servers from the MCP Registry, so the first registry publish should be enough; add its badge once the server appears.

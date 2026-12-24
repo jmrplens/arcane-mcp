@@ -131,7 +131,7 @@ Cada llamada a una herramienta (también las rechazadas), cada lectura de un rec
 
 ## Verificar una versión
 
-Todos los canales los construye y publica el flujo de publicación a partir de una etiqueta en `main`; lo que se puede firmar se firma sin claves con cosign mediante la identidad OIDC de GitHub (no existe ninguna clave de firma de larga duración), y todo se atestigua con la procedencia de compilación SLSA. Aún no se ha publicado ninguna versión; estas órdenes valen a partir de la primera. Sustituye `X.Y.Z` por la versión.
+Todos los canales los construye y publica el flujo de publicación a partir de una etiqueta en `main`; lo que se puede firmar se firma sin claves con cosign mediante la identidad OIDC de GitHub (no existe ninguna clave de firma de larga duración), y todo se atestigua con la procedencia de compilación SLSA. Sustituye `X.Y.Z` por la versión.
 
 **Binarios y archivos** (versión de GitHub). `checksums.txt` cubre todos los binarios, archivos y SBOM, y está firmado:
 
@@ -194,7 +194,7 @@ gh attestation verify check.nupkg -R jmrplens/arcane-mcp \
   --signer-workflow jmrplens/arcane-mcp/.github/workflows/release.yml
 ```
 
-**Homebrew y winget** descargan el binario de la versión y lo comprueban contra un SHA-256 que el flujo de publicación copió del `checksums.txt` verificado (en la fórmula y en el manifiesto de winget). La orden instalada es el binario de la versión, así que `gh attestation verify` sobre ella funciona como arriba.
+**Homebrew y winget** descargan el binario de la versión y lo comprueban contra un SHA-256 que el flujo de publicación copió del `checksums.txt` verificado (en la fórmula y en el manifiesto de winget). La orden instalada es el binario de la versión, así que `gh attestation verify` sobre ella funciona como arriba. winget [aún no está disponible](/arcane-mcp/es/install/winget/).
 
 Dónde instala su orden cada canal está en su [página de instalación](/arcane-mcp/es/install/overview/). Cómo se construye cada canal está en [Publicación de versiones](/arcane-mcp/es/development/release/).
 

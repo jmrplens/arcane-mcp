@@ -56,7 +56,6 @@ Put the token in the project's `.env` (`ARCANE_MCP_HTTP_TOKEN=` followed by the 
 - `ARCANE_MCP_HTTP_ALLOW_PLAINTEXT: "true"`: inside its container the server binds every interface (`:8080`), so without it startup warns that plain HTTP is served to the network. Here the port is published on the host's loopback only and the other hop is the project's own network, so the value says that. The examples behind a proxy below set it for the same reason: the proxy terminates TLS.
 - The port is published on loopback only. Expose the server to others through a reverse proxy (below) or with [TLS on the listener](#tls-on-the-listener), not by publishing plain HTTP on `0.0.0.0:8080`.
 - The image has a `HEALTHCHECK` (`arcane-mcp --probe`), so `docker compose ps` shows the service `healthy` once `/healthz` answers; no `healthcheck:` entry is needed. See [Health, readiness and shutdown](#health-readiness-and-shutdown).
-- Until the first release is published, build the image from the repository (`docker build -t arcane-mcp .`) and use that name.
 
 ## Behind a reverse proxy
 

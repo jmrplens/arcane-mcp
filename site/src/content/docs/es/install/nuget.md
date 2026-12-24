@@ -1,19 +1,15 @@
 ---
 title: NuGet
-description: Qué contendrá la herramienta .NET jmrplens-arcane-mcp de NuGet a partir de la primera versión, qué sistemas cubre y por qué no hay que instalar ese identificador antes.
+description: Ejecuta arcane-mcp con dnx o instálalo como herramienta .NET —el paquete de entrada y los paquetes por runtime de jmrplens-arcane-mcp, una entrada de cliente, fijar la versión, verificarla y actualizarla—.
 ---
 
-:::caution[Aún no está publicado: no instales este identificador]
-arcane-mcp estará en nuget.org como `jmrplens-arcane-mcp` a partir de la primera versión. Hasta entonces ese identificador no es de este proyecto y nada lo reserva: quien lo registre antes recibiría la clave de API de Arcane de todo el que lo ejecute. Las órdenes de esta página llegarán con la primera versión. Mientras tanto, compila el servidor desde el código fuente como explica [Puesta en marcha](/arcane-mcp/es/getting-started/#compilar-desde-el-código-fuente).
-:::
+El paquete de NuGet `jmrplens-arcane-mcp` es una herramienta .NET cuya orden es el binario de la versión, no código .NET: un paquete de entrada más un paquete por identificador de runtime, la estructura que usa el SDK de .NET 10 para las herramientas específicas de plataforma. `dnx` y `dotnet tool install` eligen el paquete de tu sistema y ejecutan el binario directamente; no se ejecuta ningún runtime de .NET mientras funciona el servidor.
 
-El paquete de NuGet será una herramienta .NET cuya orden es el binario de la versión, no código .NET: un paquete de entrada más un paquete por identificador de runtime, la estructura que usa el SDK de .NET 10 para las herramientas específicas de plataforma. El SDK elige el paquete de tu sistema y ejecuta el binario directamente; no se ejecuta ningún runtime de .NET mientras funciona el servidor.
-
-Los identificadores de los paquetes llevan el prefijo del propietario, `jmrplens-`, como la distribución de PyPI; la orden que instala la herramienta conserva el nombre `arcane-mcp`. Ningún paquete de NuGet llamado `arcane-mcp` ni `arcane-mcp.<rid>` pertenece a este servidor.
+Los identificadores de los paquetes llevan el prefijo del propietario, `jmrplens-`, como la distribución de PyPI; la orden que instala la herramienta conserva el nombre `arcane-mcp`. Ningún paquete de NuGet llamado `arcane-mcp` ni `arcane-mcp.<rid>` pertenece a este servidor: ejecuta solo `jmrplens-arcane-mcp`.
 
 ## Requisitos
 
-El SDK de .NET 10 o posterior (la estructura de herramientas específicas de plataforma es nueva en .NET 10; la herramienta apunta a `net10.0`, así que el SDK de .NET 11 también la instala). En macOS, macOS 13 o posterior, que es lo que necesitan los binarios de darwin.
+El SDK de .NET 10 o posterior (`dnx` y la estructura de herramientas específicas de plataforma son nuevos en .NET 10; la herramienta apunta a `net10.0`, así que el SDK de .NET 11 también la instala). En macOS, macOS 13 o posterior, que es lo que necesitan los binarios de darwin.
 
 | Paquete | Binario |
 | --- | --- |
@@ -25,20 +21,60 @@ No hay paquetes `linux-musl`: el SDK pasa de `linux-musl-x64` a `linux-x64`, y e
 
 ## Ejecutar o instalar
 
-La herramienta se podrá usar de dos maneras: directamente desde nuget.org, sin instalar nada antes, o instalada una vez, lo que pone una orden `arcane-mcp` en `~/.dotnet/tools`.
+```bash
+ARCANE_URL=https://arcane.example.com ARCANE_API_KEY=… dnx jmrplens-arcane-mcp
+```
+
+O instálalo una vez, lo que pone una orden `arcane-mcp` en `~/.dotnet/tools`:
+
+```bash
+dotnet tool install -g jmrplens-arcane-mcp
+arcane-mcp --version
+```
+
+`dnx` lee sus propias opciones en cualquier punto de la línea de órdenes, así que los argumentos para el servidor van después de `--`: `dnx jmrplens-arcane-mcp -- --version`.
 
 ## Configurar tu cliente
 
-Hasta la primera versión, usa la entrada de un binario compilado desde el código fuente, que está en [Configuración de clientes](/arcane-mcp/es/install/clients/). Con la herramienta instalada solo cambia la orden: `arcane-mcp`, con su ruta absoluta (`~/.dotnet/tools/arcane-mcp`, `%USERPROFILE%\.dotnet\tools\arcane-mcp.exe` en Windows) si el cliente no ve el `PATH` de tu shell.
+```json
+{
+  "mcpServers": {
+    "arcane": {
+      "command": "dnx",
+      "args": ["jmrplens-arcane-mcp@X.Y.Z", "--yes"],
+      "env": {
+        "ARCANE_URL": "https://arcane.example.com",
+        "ARCANE_API_KEY": "<your Arcane API key>"
+      }
+    }
+  }
+}
+```
+
+Con `--yes`, `dnx` descarga el paquete sin pedir una confirmación que un cliente no puede dar; sin esa opción, algunos SDK de .NET 10 se niegan a arrancar un paquete que todavía no han descargado. Tras una instalación global, la orden puede ser `arcane-mcp`, con su ruta absoluta (`~/.dotnet/tools/arcane-mcp`, `%USERPROFILE%\.dotnet\tools\arcane-mcp.exe` en Windows) si el cliente no ve el `PATH` de tu shell. La entrada de cada cliente está en [Configuración de clientes](/arcane-mcp/es/install/clients/).
 
 ## Fijar una versión
 
-NuGet no tiene etiquetas de distribución: la versión más alta es la predeterminada, y una versión de mantenimiento anterior nunca desplaza a la más reciente. Indica la versión en todo aquello de lo que dependas.
+Indica la versión, `jmrplens-arcane-mcp@X.Y.Z`, como hace la entrada de arriba (`dotnet tool install -g jmrplens-arcane-mcp --version X.Y.Z` para una herramienta instalada). NuGet no tiene etiquetas de distribución: la versión más alta es la predeterminada, y una versión de mantenimiento anterior nunca desplaza a la más reciente.
 
 ## Verificarlo
 
-El binario de cada paquete de runtime es el artefacto de la versión que aparece en el `checksums.txt` firmado, así que la procedencia de compilación de GitHub lo verifica. Los propios paquetes los atestiguará el flujo de publicación tal como se empaquetan (nuget.org les añade encima su firma de repositorio). Cómo comprobarlos está en [Verificar una versión](/arcane-mcp/es/operations/security/#verificar-una-versión).
+El binario de cada paquete de runtime es el artefacto de la versión que aparece en el `checksums.txt` firmado, así que la procedencia de compilación de GitHub lo verifica. `dnx` lo ejecuta desde la caché de NuGet:
+
+```bash
+gh attestation verify ~/.nuget/packages/jmrplens-arcane-mcp.linux-x64/X.Y.Z/tools/any/linux-x64/arcane-mcp \
+  -R jmrplens/arcane-mcp --signer-workflow jmrplens/arcane-mcp/.github/workflows/release.yml
+```
+
+Un `dotnet tool install -g`, en cambio, guarda su copia en `~/.dotnet/tools/.store/` (`find ~/.dotnet/tools/.store -type f -name arcane-mcp` la encuentra); verifica ese fichero del mismo modo. Los propios paquetes los atestigua el flujo de publicación tal como se empaquetaron (nuget.org les añade encima su firma de repositorio). El resto está en [Verificar una versión](/arcane-mcp/es/operations/security/#verificar-una-versión).
 
 ## Actualizar y desinstalar
 
-El servidor nunca se actualiza solo: lo actualiza y lo elimina el SDK de .NET que lo instaló.
+El servidor nunca se actualiza solo.
+
+```bash
+dotnet tool update -g jmrplens-arcane-mcp
+dotnet tool uninstall -g jmrplens-arcane-mcp
+```
+
+Con `dnx`, cambia la versión en la entrada del cliente; los paquetes se quedan en la caché de NuGet (`~/.nuget/packages`) hasta que la limpies (`dotnet nuget locals global-packages --clear` la limpia entera).

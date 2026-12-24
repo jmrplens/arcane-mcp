@@ -3,7 +3,7 @@ title: Plugin para agentes
 description: Instala arcane-mcp como plugin en Claude Code, que pide la URL de tu Arcane y tu clave de API, o en un anfitrión del formato Agent Plugins, y descubre cómo llega la clave al servidor.
 ---
 
-El propio repositorio es un plugin: uno que arranca la imagen de contenedor `ghcr.io/jmrplens/arcane-mcp:latest` como servidor MCP por stdio. Claude Code lo lee de `.claude-plugin/`, y los anfitriones del formato neutral [Agent Plugins](https://agent-plugins.org/) leen `plugin.json` y `mcp.json` en la raíz. La imagen no se publica hasta la primera versión; consulta [Instalación](/arcane-mcp/es/install/overview/).
+El propio repositorio es un plugin: uno que arranca la imagen de contenedor `ghcr.io/jmrplens/arcane-mcp:latest` como servidor MCP por stdio. Claude Code lo lee de `.claude-plugin/`, y los anfitriones del formato neutral [Agent Plugins](https://agent-plugins.org/) leen `plugin.json` y `mcp.json` en la raíz. [Instalación](/arcane-mcp/es/install/overview/) lo compara con los demás canales.
 
 ## Requisitos
 

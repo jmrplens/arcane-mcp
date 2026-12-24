@@ -3,7 +3,7 @@ title: npm
 description: Ejecuta arcane-mcp con npx o instálalo globalmente desde npm —el lanzador y sus paquetes de plataforma, una entrada de cliente, fijar la versión, verificarla con la procedencia de npm y actualizarla.
 ---
 
-`@jmrp.io/arcane-mcp` es un lanzador mínimo. El servidor es el binario de la versión, que lleva uno de seis paquetes de plataforma que npm instala como dependencias opcionales, solo el que coincide con tu sistema y tu CPU. No se ejecuta nada al instalar, no se compila nada y no se descarga nada más que los paquetes. No se publica nada hasta la primera versión; consulta [Instalación](/arcane-mcp/es/install/overview/).
+`@jmrp.io/arcane-mcp` es un lanzador mínimo. El servidor es el binario de la versión, que lleva uno de seis paquetes de plataforma que npm instala como dependencias opcionales, solo el que coincide con tu sistema y tu CPU. No se ejecuta nada al instalar, no se compila nada y no se descarga nada más que los paquetes. [Instalación](/arcane-mcp/es/install/overview/) compara los canales.
 
 ## Requisitos
 

@@ -131,7 +131,7 @@ Every tool call (refused ones included), every data resource read and every comp
 
 ## Verifying a release
 
-Every channel is built and published by the release workflow from a tag on `main`; what can be signed is signed keyless with cosign through GitHub's OIDC identity (no long-lived signing key exists) and attested with SLSA build provenance. No release has been published yet; these commands apply from the first one. Replace `X.Y.Z` with the version.
+Every channel is built and published by the release workflow from a tag on `main`; what can be signed is signed keyless with cosign through GitHub's OIDC identity (no long-lived signing key exists) and attested with SLSA build provenance. Replace `X.Y.Z` with the version.
 
 **Binaries and archives** (GitHub release). `checksums.txt` covers every binary, archive and SBOM, and is itself signed:
 
@@ -194,7 +194,7 @@ gh attestation verify check.nupkg -R jmrplens/arcane-mcp \
   --signer-workflow jmrplens/arcane-mcp/.github/workflows/release.yml
 ```
 
-**Homebrew and winget** download the release binary and check it against a SHA-256 the release workflow copied from the verified `checksums.txt` (into the formula, and into the winget manifest). The installed command is the release binary, so `gh attestation verify` on it works as above.
+**Homebrew and winget** download the release binary and check it against a SHA-256 the release workflow copied from the verified `checksums.txt` (into the formula, and into the winget manifest). The installed command is the release binary, so `gh attestation verify` on it works as above. winget is [not available yet](/arcane-mcp/install/winget/).
 
 Where each channel installs its command is on its [install page](/arcane-mcp/install/overview/). More on how each channel is built is on [Releasing](/arcane-mcp/development/release/).
 

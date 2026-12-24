@@ -3,7 +3,7 @@ title: go install
 description: "Compila arcane-mcp desde su módulo de Go con go install: requisitos, la ruta del módulo, dónde queda el binario, una entrada de cliente, fijar la versión, lo que no lleva y cómo actualizarlo."
 ---
 
-`go install` descarga el módulo y compila el servidor en tu máquina. El resultado es el mismo programa que el binario de la versión, pero compilado por tu toolchain y no por el flujo de publicación, así que no lleva firma ni atestación, y la versión que comunica sale del módulo de Go y no de la compilación de la versión. A partir de la primera versión, `@latest` apunta a la etiqueta de versión más reciente. Hasta entonces, `@latest` compila el commit más reciente de `main` como pseudoversión, que no es una versión publicada (consulta [Instalación](/arcane-mcp/es/install/overview/)).
+`go install` descarga el módulo y compila el servidor en tu máquina. El resultado es el mismo programa que el binario de la versión, pero compilado por tu toolchain y no por el flujo de publicación, así que no lleva firma ni atestación, y la versión que comunica sale del módulo de Go y no de la compilación de la versión. `@latest` apunta a la etiqueta de versión más reciente. [Instalación](/arcane-mcp/es/install/overview/) compara los canales.
 
 ## Requisitos
 

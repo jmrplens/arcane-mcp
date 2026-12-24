@@ -3,7 +3,7 @@ title: Binario publicado
 description: Descarga el binario de arcane-mcp de una versión de GitHub para Linux, macOS o Windows, compruébalo, ponlo en tu PATH, apunta tu cliente MCP a él y sustitúyelo por una versión más nueva.
 ---
 
-Cada versión de GitHub lleva el binario estático para cada sistema compatible, suelto y en archivos. Es el binario que instalan todos los demás canales salvo Docker, así que esta página es también lo que Homebrew, winget, npm, PyPI y NuGet hacen por ti. No se publica nada hasta la primera versión; consulta [Instalación](/arcane-mcp/es/install/overview/).
+Cada versión de GitHub lleva el binario estático para cada sistema compatible, suelto y en archivos. Es el binario que instalan todos los demás canales salvo Docker, así que esta página es también lo que Homebrew, winget, npm, PyPI y NuGet hacen por ti. [Instalación](/arcane-mcp/es/install/overview/) compara los canales.
 
 ## Requisitos
 

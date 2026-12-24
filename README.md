@@ -5,6 +5,10 @@
 <!-- A <div>, not a <p>: GitHub closes a <p> before the Markdown badges, which then are not centred. -->
 <div align="center">
 
+[![GitHub Release](https://img.shields.io/github/v/release/jmrplens/arcane-mcp?style=flat&logo=github&label=Release)](https://github.com/jmrplens/arcane-mcp/releases/latest)
+[![npm](https://img.shields.io/npm/v/@jmrp.io/arcane-mcp?style=flat&logo=npm&label=npm)](https://www.npmjs.com/package/@jmrp.io/arcane-mcp)
+[![PyPI](https://img.shields.io/pypi/v/jmrplens-arcane-mcp?style=flat&logo=pypi&label=PyPI)](https://pypi.org/project/jmrplens-arcane-mcp/)
+[![NuGet](https://img.shields.io/nuget/v/jmrplens-arcane-mcp?style=flat&logo=nuget&label=NuGet)](https://www.nuget.org/packages/jmrplens-arcane-mcp)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 ![Platform](https://img.shields.io/badge/Windows%20%7C%20Linux%20%7C%20macOS-amd64%20%26%20arm64-lightgrey?style=flat&logo=windows-terminal&logoColor=white)
 [![CI](https://img.shields.io/github/actions/workflow/status/jmrplens/arcane-mcp/ci.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=CI)](https://github.com/jmrplens/arcane-mcp/actions/workflows/ci.yml)
@@ -12,12 +16,7 @@
 
 </div>
 
-<!-- Release and package badges, to put back in the row above (first) in the commit that prepares the first release:
-[![GitHub Release](https://img.shields.io/github/v/release/jmrplens/arcane-mcp?style=flat&logo=github&label=Release)](https://github.com/jmrplens/arcane-mcp/releases/latest)
-[![npm](https://img.shields.io/npm/v/@jmrp.io/arcane-mcp?style=flat&logo=npm&label=npm)](https://www.npmjs.com/package/@jmrp.io/arcane-mcp)
-[![PyPI](https://img.shields.io/pypi/v/jmrplens-arcane-mcp?style=flat&logo=pypi&label=PyPI)](https://pypi.org/project/jmrplens-arcane-mcp/)
-[![NuGet](https://img.shields.io/nuget/v/jmrplens-arcane-mcp?style=flat&logo=nuget&label=NuGet)](https://www.nuget.org/packages/jmrplens-arcane-mcp)
-Directory badges, to add once each listing exists (site: development/directories):
+<!-- Directory badges, to add once each listing exists (site: development/directories):
 [![Glama MCP Score](https://glama.ai/mcp/servers/jmrplens/arcane-mcp/badges/score.svg)](https://glama.ai/mcp/servers/jmrplens/arcane-mcp)
 [![MCP Badge](https://lobehub.com/badge/mcp/jmrplens-arcane-mcp)](https://lobehub.com/mcp/jmrplens-arcane-mcp)
 [![MCP Toplist](https://mcptoplist.com/badge/io.github.jmrplens%2Farcane-mcp.svg)](https://mcptoplist.com/server/io.github.jmrplens%2Farcane-mcp)
@@ -72,48 +71,11 @@ Arcane project.
 
 ## Install
 
-**While the [Releases page](https://github.com/jmrplens/arcane-mcp/releases)
-is empty, build from source.** Once it lists a version, you can also use
-[one of the channels below](#from-the-first-release). To build, you need Go
-1.27.5 (an older Go fetches it with `GOTOOLCHAIN=go1.27.5`):
-
-```bash
-git clone https://github.com/jmrplens/arcane-mcp
-cd arcane-mcp
-make build    # writes dist/arcane-mcp
-```
-
 In Arcane, create an API key (a personal one on your **Account** page, or a
-scoped one under **System → API Keys**). Then use the absolute path of
-`dist/arcane-mcp` as the server's command:
-
-```json
-{
-  "mcpServers": {
-    "arcane": {
-      "command": "/path/to/arcane-mcp",
-      "env": {
-        "ARCANE_URL": "https://arcane.example.com",
-        "ARCANE_API_KEY": "arc_..."
-      }
-    }
-  }
-}
-```
-
-Then ask things like *"which containers are unhealthy on my NAS
-environment?"*, *"pull nginx:1.27 and redeploy the web project"* or *"show
-the last 50 log lines of the database container"*.
-
-### From the first release
-
-The buttons and commands in this section work once the
-[Releases page](https://github.com/jmrplens/arcane-mcp/releases) lists a
-version: its release publishes the image and the packages. The buttons register
-the container image, so they need [Docker](https://www.docker.com/), and
-`ARCANE_URL` must be reachable from inside the container (`localhost` there
-is the container itself). The Claude Desktop row downloads a native
-extension instead.
+scoped one under **System → API Keys**). The buttons register the container
+image, so they need [Docker](https://www.docker.com/), and `ARCANE_URL` must be
+reachable from inside the container (`localhost` there is the container
+itself). The Claude Desktop row downloads a native extension instead.
 
 <table>
   <tr>
@@ -163,25 +125,58 @@ claude mcp add arcane --transport stdio \
 ```bash
 docker run -i --rm -e ARCANE_URL -e ARCANE_API_KEY ghcr.io/jmrplens/arcane-mcp:latest
 npx -y @jmrp.io/arcane-mcp                    # npm, nothing installed first
+uvx --from jmrplens-arcane-mcp arcane-mcp     # PyPI, nothing installed first
+dnx jmrplens-arcane-mcp --yes                 # NuGet (.NET 10+ SDK), nothing installed first
 brew install jmrplens/tap/arcane-mcp          # Homebrew (macOS, Linux), then: arcane-mcp
-winget install --id jmrplens.arcane-mcp -e    # winget (Windows), then: arcane-mcp
+winget install --id jmrplens.arcane-mcp -e    # winget (Windows, not available yet), then: arcane-mcp
 ```
 
-On PyPI and NuGet (.NET 10+ SDK) the package is `jmrplens-arcane-mcp`.
-**Do not install that name while the Releases page is empty: until the first
-release it is not this project's**, and whoever registers it first would
-receive your Arcane API key. The
-PyPI project named `arcane-mcp` belongs to an unrelated project, so never
-install that one. The command every channel installs is `arcane-mcp`.
+**winget is not available yet:** it finds the package only once Microsoft's
+reviewers have merged its first version. Until then, use another channel on
+Windows.
 
-Every release will also ship the raw binaries for Linux, macOS and Windows on
+On PyPI and NuGet the package is `jmrplens-arcane-mcp`: the PyPI project
+named `arcane-mcp` belongs to an unrelated project, so never install that
+one. The command every channel installs is `arcane-mcp`.
+
+Every release also ships the raw binaries for Linux, macOS and Windows on
 amd64 and arm64, with a signed `checksums.txt`, SBOMs and build provenance;
-each release will be published to the [MCP Registry](https://registry.modelcontextprotocol.io/)
+the newest release is listed in the [MCP Registry](https://registry.modelcontextprotocol.io/)
 as `io.github.jmrplens/arcane-mcp`. Every channel and how to verify what you
 download: [Releases](https://docs.jmrp.io/arcane-mcp/development/release/);
 the configuration of every client: [Client setup](https://docs.jmrp.io/arcane-mcp/install/clients/).
 An assistant installing it for you will find the steps in
 [`llms-install.md`](llms-install.md) and an index in [`llms.txt`](llms.txt).
+
+**From source** you need Go 1.27.5 (an older Go fetches it with
+`GOTOOLCHAIN=go1.27.5`):
+
+```bash
+git clone https://github.com/jmrplens/arcane-mcp
+cd arcane-mcp
+make build    # writes dist/arcane-mcp
+```
+
+Use the absolute path of the binary, built or downloaded, as the server's
+command:
+
+```json
+{
+  "mcpServers": {
+    "arcane": {
+      "command": "/path/to/arcane-mcp",
+      "env": {
+        "ARCANE_URL": "https://arcane.example.com",
+        "ARCANE_API_KEY": "arc_..."
+      }
+    }
+  }
+}
+```
+
+Then ask things like *"which containers are unhealthy on my NAS
+environment?"*, *"pull nginx:1.27 and redeploy the web project"* or *"show
+the last 50 log lines of the database container"*.
 
 ## Configuration
 

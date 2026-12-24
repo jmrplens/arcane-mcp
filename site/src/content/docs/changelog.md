@@ -9,8 +9,6 @@ This page is for the people who install and run arcane-mcp. It describes each re
 
 ## v3.0.0 (2026-12-24)
 
-While [Installation](/arcane-mcp/install/overview/) says that nothing is published, this version is still being prepared and is not ready to install.
-
 The first release: an MCP server that gives an assistant every capability of [Arcane](https://github.com/getarcaneapp/arcane), the Docker management platform. The major version follows Arcane's, so there is no arcane-mcp 1.x or 2.x, nothing to upgrade from and nothing to migrate.
 
 ### Arcane version
@@ -48,7 +46,8 @@ The first release: an MCP server that gives an assistant every capability of [Ar
 ### Packages
 
 - The release is built as static binaries for Linux, macOS and Windows on amd64 and arm64, a container image for `linux/amd64` and `linux/arm64`, a Claude Desktop extension, an agent plugin that runs the image, and packages for npm, PyPI, NuGet, Homebrew and winget.
-- The GitHub release comes first and the other channels follow, some of them later. [Installation](/arcane-mcp/install/overview/) says which can be used and how. While it says that nothing is published, do not install `jmrplens-arcane-mcp` from PyPI or NuGet: the name is not this project's until its first package is there. The PyPI project named `arcane-mcp` is an unrelated one.
+- [Installation](/arcane-mcp/install/overview/) compares the channels and says how to use each one. [winget](/arcane-mcp/install/winget/) follows later: its first version has to be merged by Microsoft's reviewers.
+- On PyPI and NuGet the package is `jmrplens-arcane-mcp`. The PyPI project named `arcane-mcp` is an unrelated one.
 - The release files come with a signed `checksums.txt`, an SBOM per binary and build provenance. See [Verifying a release](/arcane-mcp/operations/security/#verifying-a-release).
 
 ### Known limits

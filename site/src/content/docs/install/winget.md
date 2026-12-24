@@ -3,7 +3,11 @@ title: winget
 description: Install arcane-mcp on Windows with winget as a portable package, point your MCP client at it, pin a version, and upgrade with winget upgrade.
 ---
 
-The package `jmrplens.arcane-mcp` in the Windows Package Manager's community repository (`microsoft/winget-pkgs`) is a portable package: winget downloads the raw release executable for your CPU, checks its SHA-256, and makes it available as the `arcane-mcp` command. The release workflow submits every stable release as a pull request; it becomes installable once Microsoft's reviewers merge it, which can take a few days. Nothing is published until the first release, and the first version is submitted by hand; see [Installation](/arcane-mcp/install/overview/).
+The package `jmrplens.arcane-mcp` in the Windows Package Manager's community repository (`microsoft/winget-pkgs`) is a portable package: winget downloads the raw release executable for your CPU, checks its SHA-256, and makes it available as the `arcane-mcp` command. The first version is submitted by hand; after that, the release workflow submits every stable release as a pull request, and each one can be installed once Microsoft's reviewers merge it, which can take a few days.
+
+:::caution[Not available yet]
+Microsoft's reviewers have to merge the package's first version before winget finds it, so the commands on this page do not work yet. Until then, use the [release binary](/arcane-mcp/install/binary/) or another channel on [Installation](/arcane-mcp/install/overview/).
+:::
 
 ## Requirements
 

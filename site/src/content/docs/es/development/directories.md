@@ -3,7 +3,7 @@ title: Directorios y botones de instalación
 description: Los manifiestos que leen los directorios de MCP, los botones de instalación con un clic y cómo se comprueban, y lo que el propietario envía a mano a cada listado.
 ---
 
-Además de los canales de paquetes (ver [Publicación de versiones](/arcane-mcp/es/development/release/)), los clientes y directorios de MCP descubren servidores mediante unos cuantos manifiestos del repositorio y mediante los botones de instalación del README. Nada de esto está publicado ni listado todavía: cada listado de abajo necesita que haya salido la primera versión, y casi todos necesitan un paso del propietario.
+Además de los canales de paquetes (ver [Publicación de versiones](/arcane-mcp/es/development/release/)), los clientes y directorios de MCP descubren servidores mediante unos cuantos manifiestos del repositorio y mediante los botones de instalación del README. El flujo de publicación publica la entrada del MCP Registry; casi todos los demás listados de abajo necesitan un paso del propietario, y cada uno existe solo cuando se ha dado ese paso.
 
 ## Los manifiestos
 
@@ -42,12 +42,12 @@ Cada nombre que contiene `arcane` (en una imagen, `arcane-mcp`) tiene que ser un
 
 `npx --no-install` ejecuta lo que está instalado a su lado y no descarga nada, así que no se juzga. Los nombres del propio `server.json` tienen que estar en un espacio de nombres del propietario: el ámbito de npm `@jmrp.io/`, el espacio `jmrplens` de los registros de imágenes y, en PyPI y NuGet, que no tienen espacios de nombres, el prefijo `jmrplens-`.
 
-Los distintivos de directorios del README (Glama, LobeHub, MCP Toplist, Cursor Directory), los de la versión y los paquetes y los de SonarCloud están escritos en un comentario HTML hasta que exista lo que muestra cada uno: el distintivo de un listado o de un paquete que no existe se muestra como un error. Este repositorio aún no tiene proyecto en SonarCloud (`sonar.yml` omite el análisis hasta que exista `SONAR_TOKEN`).
+Los distintivos de directorios del README (Glama, LobeHub, MCP Toplist, Cursor Directory) y el de SonarCloud están escritos en un comentario HTML hasta que exista lo que muestra cada uno: el distintivo de un listado que no existe se muestra como un error. Este repositorio aún no tiene proyecto en SonarCloud (`sonar.yml` omite el análisis hasta que exista `SONAR_TOKEN`).
 
 ## Listados que envía el propietario
 
 1. **MCP Registry:** nada que hacer; `publish-registry.yml` publica cada versión más reciente.
-2. **Glama:** después de la primera versión, busca el servidor en glama.ai (o añádelo con la URL de su repositorio) y reclámalo con la sesión de GitHub de `jmrplens`; Glama comprueba la reclamación contra `glama.json`. Después Glama puntúa el servidor; añade su distintivo al README.
+2. **Glama:** busca el servidor en glama.ai (o añádelo con la URL de su repositorio) y reclámalo con la sesión de GitHub de `jmrplens`; Glama comprueba la reclamación contra `glama.json`. Después Glama puntúa el servidor; añade su distintivo al README.
 3. **LobeHub Marketplace:** desde una máquina con Node.js 22 o posterior, una vez: `npx -y @lobehub/market-cli@0.0.50 login` y `npx -y @lobehub/market-cli@0.0.50 github connect` (ambas interactivas), y después el primer listado con `npx -y @lobehub/market-cli@0.0.50 plugin publish https://github.com/jmrplens/arcane-mcp`. Tras cada versión posterior, `make publish-lobehub` (comprueba el manifiesto y ejecuta `plugin update`). El listado es `jmrplens-arcane-mcp`.
 4. **Cursor Directory:** envía el repositorio en cursor.directory, con la sesión de GitHub; el listado enlaza el botón de instalación de Cursor.
 5. **MCP Toplist:** lista los servidores del MCP Registry, así que la primera publicación en el registro debería bastar; añade su distintivo cuando aparezca el servidor.

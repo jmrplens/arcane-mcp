@@ -29,22 +29,22 @@ The same keys can be created through the API: a personal one with `POST /api/aut
 
 ## 2. Install the server
 
-arcane-mcp is one static binary, published through several channels; [Installation](/arcane-mcp/install/overview/) compares them and has a page for each. The shortest paths, once a release exists:
+arcane-mcp is one static binary, published through several channels; [Installation](/arcane-mcp/install/overview/) compares them and has a page for each. The shortest paths:
 
 | You have | Run or install |
 | --- | --- |
 | Node.js | `npx -y @jmrp.io/arcane-mcp` ([npm](/arcane-mcp/install/npm/)) |
+| uv | `uvx --from jmrplens-arcane-mcp arcane-mcp` ([PyPI](/arcane-mcp/install/pypi/)) |
+| .NET 10 SDK or later | `dnx jmrplens-arcane-mcp --yes` ([NuGet](/arcane-mcp/install/nuget/)) |
 | Homebrew | `brew install jmrplens/tap/arcane-mcp` ([Homebrew](/arcane-mcp/install/homebrew/)) |
-| Windows | `winget install --id jmrplens.arcane-mcp -e` ([winget](/arcane-mcp/install/winget/)) |
+| Windows | the [release binary](/arcane-mcp/install/binary/); [winget](/arcane-mcp/install/winget/) is not available yet, Microsoft has to merge its first version |
 | Docker | `ghcr.io/jmrplens/arcane-mcp` ([Docker](/arcane-mcp/install/docker/)) |
 | Claude Desktop | the `.mcpb` extension ([Claude Desktop extension](/arcane-mcp/install/mcpb/)) |
 
-<Aside type="caution" title="No release yet">
-	Nothing is published until the first version is tagged, so those commands
-	do not work yet. Until then, build the server from source. Do not install
-	`jmrplens-arcane-mcp` from PyPI or NuGet before the first release: the name
-	is not this project's yet, and whoever registers it first would receive your
-	API key.
+<Aside type="caution" title="On PyPI, use the full name">
+	The PyPI project named `arcane-mcp` is an unrelated one: a command that
+	fetches it would run someone else's code with your API key. This server's
+	package is `jmrplens-arcane-mcp`, on PyPI and on NuGet.
 </Aside>
 
 ### Build from source
@@ -62,7 +62,7 @@ Without `make`: `CGO_ENABLED=0 go build -trimpath -o dist/arcane-mcp ./cmd/arcan
 
 ## 3. Add it to your MCP client
 
-Every stdio entry below starts the binary with `ARCANE_URL` and `ARCANE_API_KEY` in its environment. Replace `/path/to/arcane-mcp` with the absolute path of the binary and the URL with your Arcane server's. With `npx` or Docker, the command and its arguments are on that channel's [install page](/arcane-mcp/install/overview/); the environment stays the same.
+Every stdio entry below starts the binary with `ARCANE_URL` and `ARCANE_API_KEY` in its environment. Replace `/path/to/arcane-mcp` with the absolute path of the binary and the URL with your Arcane server's. With `npx`, `uvx`, `dnx` or Docker, the command and its arguments are on that channel's [install page](/arcane-mcp/install/overview/); the environment stays the same.
 
 <Tabs syncKey="client">
 <TabItem label="Claude Desktop">

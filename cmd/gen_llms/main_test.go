@@ -42,20 +42,20 @@ func TestRender_Catalog_SizeAndEveryDomain(t *testing.T) {
 		}
 	}
 	for _, want := range []string{
-		"lists no version, build it from source", "`git clone https://github.com/jmrplens/arcane-mcp`", "`make build`", "absolute path of `dist/arcane-mcp`",
-		"ghcr.io/jmrplens/arcane-mcp:latest", "npx -y @jmrp.io/arcane-mcp", "PyPI and NuGet (.NET 10+ SDK): `jmrplens-arcane-mcp`",
-		"Do not install that name while the Releases page is empty",
+		"`git clone https://github.com/jmrplens/arcane-mcp`", "`make build`", "absolute path of `dist/arcane-mcp`",
+		"ghcr.io/jmrplens/arcane-mcp:latest", "npx -y @jmrp.io/arcane-mcp",
+		"`uvx --from jmrplens-arcane-mcp arcane-mcp`", "`dnx jmrplens-arcane-mcp --yes`",
 		"brew install jmrplens/tap/arcane-mcp", "winget install --id jmrplens.arcane-mcp -e", "llms-install.md",
 	} {
 		if !strings.Contains(text, want) {
 			t.Errorf("llms.txt lacks %q", want)
 		}
 	}
-	// Until the first release the PyPI and NuGet name belongs to nobody, and a
-	// command that fetches it would hand whoever takes it the reader's key.
-	for _, refused := range []string{"uvx", "dnx", "pipx", "pip install", "dotnet tool"} {
-		if strings.Contains(text, refused) {
-			t.Errorf("llms.txt gives a %s command before the first release", refused)
+	// The packages are published, so the index must not send a reader away
+	// from them.
+	for _, stale := range []string{"No release exists", "first release", "lists no version", "Do not install that name"} {
+		if strings.Contains(text, stale) {
+			t.Errorf("llms.txt still says %q", stale)
 		}
 	}
 }

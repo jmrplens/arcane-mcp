@@ -30,22 +30,22 @@ Las mismas claves pueden crearse por la API: una personal con `POST /api/auth/me
 
 ## 2. Instala el servidor
 
-arcane-mcp es un único binario estático que se publica por varios canales; [Instalación](/arcane-mcp/es/install/overview/) los compara y tiene una página para cada uno. Los caminos más cortos, cuando haya una versión publicada:
+arcane-mcp es un único binario estático que se publica por varios canales; [Instalación](/arcane-mcp/es/install/overview/) los compara y tiene una página para cada uno. Los caminos más cortos:
 
 | Si tienes | Ejecuta o instala |
 | --- | --- |
 | Node.js | `npx -y @jmrp.io/arcane-mcp` ([npm](/arcane-mcp/es/install/npm/)) |
+| uv | `uvx --from jmrplens-arcane-mcp arcane-mcp` ([PyPI](/arcane-mcp/es/install/pypi/)) |
+| El SDK de .NET 10 o posterior | `dnx jmrplens-arcane-mcp --yes` ([NuGet](/arcane-mcp/es/install/nuget/)) |
 | Homebrew | `brew install jmrplens/tap/arcane-mcp` ([Homebrew](/arcane-mcp/es/install/homebrew/)) |
-| Windows | `winget install --id jmrplens.arcane-mcp -e` ([winget](/arcane-mcp/es/install/winget/)) |
+| Windows | el [binario publicado](/arcane-mcp/es/install/binary/); [winget](/arcane-mcp/es/install/winget/) aún no está disponible, Microsoft tiene que fusionar su primera versión |
 | Docker | `ghcr.io/jmrplens/arcane-mcp` ([Docker](/arcane-mcp/es/install/docker/)) |
 | Claude Desktop | la extensión `.mcpb` ([Extensión de Claude Desktop](/arcane-mcp/es/install/mcpb/)) |
 
-<Aside type="caution" title="Aún no hay ninguna versión">
-	No se publica nada hasta que se etiquete la primera versión, así que esas
-	órdenes todavía no funcionan. Mientras tanto, compila el servidor desde el
-	código fuente. No instales `jmrplens-arcane-mcp` desde PyPI ni NuGet antes de
-	la primera versión: el nombre aún no es de este proyecto, y quien lo registre
-	antes recibiría tu clave de API.
+<Aside type="caution" title="En PyPI, usa el nombre completo">
+	El proyecto de PyPI llamado `arcane-mcp` es otro, ajeno: una orden que lo
+	descargue ejecutaría código de otra persona con tu clave de API. El paquete de
+	este servidor es `jmrplens-arcane-mcp`, tanto en PyPI como en NuGet.
 </Aside>
 
 ### Compilar desde el código fuente
@@ -63,7 +63,7 @@ Sin `make`: `CGO_ENABLED=0 go build -trimpath -o dist/arcane-mcp ./cmd/arcane-mc
 
 ## 3. Añádelo a tu cliente MCP
 
-Todas las entradas stdio de abajo arrancan el binario con `ARCANE_URL` y `ARCANE_API_KEY` en su entorno. Sustituye `/path/to/arcane-mcp` por la ruta absoluta del binario y la URL por la de tu servidor Arcane. Con `npx` o Docker, la orden y sus argumentos están en la [página de instalación](/arcane-mcp/es/install/overview/) de ese canal; el entorno es el mismo.
+Todas las entradas stdio de abajo arrancan el binario con `ARCANE_URL` y `ARCANE_API_KEY` en su entorno. Sustituye `/path/to/arcane-mcp` por la ruta absoluta del binario y la URL por la de tu servidor Arcane. Con `npx`, `uvx`, `dnx` o Docker, la orden y sus argumentos están en la [página de instalación](/arcane-mcp/es/install/overview/) de ese canal; el entorno es el mismo.
 
 <Tabs syncKey="client">
 <TabItem label="Claude Desktop">

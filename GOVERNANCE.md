@@ -42,12 +42,9 @@ CI runs from before that date are not public.
 
 ## Roadmap
 
-There is no separate roadmap document. What comes next is the first release,
-v3.0.0, which follows the list
-[Before the first release](https://docs.jmrp.io/arcane-mcp/development/release/#before-the-first-release).
-Other plans are opened as [issues](https://github.com/jmrplens/arcane-mcp/issues),
-and what is done is on the
-[changelog](https://docs.jmrp.io/arcane-mcp/changelog/).
+There is no separate roadmap document. Plans are opened as
+[issues](https://github.com/jmrplens/arcane-mcp/issues), and what is done is
+on the [changelog](https://docs.jmrp.io/arcane-mcp/changelog/).
 
 ## How a change reaches `main`
 
@@ -85,8 +82,8 @@ The project's automation reads the credentials below, the same secrets
 gitlab-mcp-server uses for the same channels. The release's secrets are kept
 in the repository's `release` environment, which only the release jobs of a
 tag push enter, and `SONAR_TOKEN`, read by a workflow that runs in no
-environment, is a repository secret. None is defined yet. Without one, the job
-that reads it skips that part and the rest of the release goes on. Publishing
+environment, is a repository secret. While one is not defined, the job that
+reads it skips that part and the rest of the release goes on. Publishing
 to npm, PyPI, nuget.org and the MCP Registry needs none, since each trusts the
 release workflow's OIDC identity, signing is keyless, and the image reaches
 GHCR with the job's own token.

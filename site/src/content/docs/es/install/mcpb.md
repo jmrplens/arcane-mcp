@@ -3,7 +3,7 @@ title: Extensión de Claude Desktop
 description: Instala arcane-mcp en Claude Desktop con su extensión de escritorio .mcpb —qué paquete elegir, el formulario de ajustes, notas por plataforma, cómo verificar el paquete y cómo actualizarlo o quitarlo.
 ---
 
-La extensión de Claude Desktop empaqueta el binario de la versión con un manifiesto que lee Claude Desktop, así que el servidor se instala desde un único fichero y se configura con un formulario, sin editar JSON. Cada versión adjunta cuatro paquetes a su versión de GitHub. No se publica nada hasta la primera versión; consulta [Instalación](/arcane-mcp/es/install/overview/).
+La extensión de Claude Desktop empaqueta el binario de la versión con un manifiesto que lee Claude Desktop, así que el servidor se instala desde un único fichero y se configura con un formulario, sin editar JSON. Cada versión adjunta cuatro paquetes a su versión de GitHub. [Instalación](/arcane-mcp/es/install/overview/) compara los canales.
 
 ## Requisitos
 
@@ -46,7 +46,7 @@ Cada ajuste llega al servidor como su variable de entorno, y un campo vacío cue
 ## Notas por plataforma
 
 - **Linux:** el lanzador (`server/linux/launch.sh`, ejecutado con `/bin/sh`) elige `arcane-mcp-linux-amd64` o `arcane-mcp-linux-arm64` según `uname -m`, restaura el bit de ejecución del binario si el host lo ha perdido y lo dice en el log MCP cuando el tipo de máquina no está soportado o el directorio de la extensión está montado con `noexec`.
-- **Windows en Arm:** el paquete lleva el ejecutable x64, que Windows ejecuta con emulación. Para un binario arm64 nativo, usa [winget](/arcane-mcp/es/install/winget/) o el [binario publicado](/arcane-mcp/es/install/binary/) con una entrada manual.
+- **Windows en Arm:** el paquete lleva el ejecutable x64, que Windows ejecuta con emulación. Para un binario arm64 nativo, usa el [binario publicado](/arcane-mcp/es/install/binary/) con una entrada manual, o [winget](/arcane-mcp/es/install/winget/) cuando esté disponible.
 
 ## Fijar una versión
 
