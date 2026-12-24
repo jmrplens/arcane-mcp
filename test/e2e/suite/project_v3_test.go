@@ -7,7 +7,6 @@ package suite
 
 import (
 	"fmt"
-	"math/rand/v2"
 	"os"
 	"strconv"
 	"strings"
@@ -498,7 +497,7 @@ func pv3JobsAgent(t *testing.T) string {
 	if !pv3Pull(t, h, "", "docker", pv3JobsDaemon, true) {
 		return ""
 	}
-	port := 38000 + rand.IntN(1500)
+	port := hostPorts.Take(1)
 	created := h.Call("container.create", map[string]any{
 		"name":       fmt.Sprintf("mcpe2e-project-%s-jobsd", runID),
 		"image":      "docker:" + pv3JobsDaemon,

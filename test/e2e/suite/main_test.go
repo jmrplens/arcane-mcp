@@ -54,6 +54,9 @@ var (
 	catalog *actioncatalog.Catalog
 	runID   string
 	ledger  = &actionLedger{l: e2eledger.New()}
+	// hostPorts hands out every host port a scenario names itself on the
+	// estate's Docker daemons (harness/hostports.go).
+	hostPorts = harness.NewHostPorts()
 	// launcher starts the real binary when E2E_TRANSPORT is stdio or http;
 	// nil in process.
 	launcher *harness.Launcher

@@ -7,7 +7,6 @@ package suite
 
 import (
 	"fmt"
-	"hash/fnv"
 	"maps"
 	"strconv"
 	"strings"
@@ -27,14 +26,6 @@ func portPrefix(t *T) string { return fmt.Sprintf("mcpe2e-port-%s-%s-", runID, t
 
 // portName is a resource name of this domain's scenarios.
 func portName(t *T, label string) string { return portPrefix(t) + label }
-
-// portHostPort is a host port for the Swarm scenario, unique to the run,
-// surface and label, in 42000-49999.
-func portHostPort(t *T, label string) int {
-	h := fnv.New32a()
-	_, _ = h.Write([]byte(runID + t.Surface + label))
-	return 42000 + int(h.Sum32()%8000)
-}
 
 // portRows lists every row matching search, with extra arguments.
 func portRows(t *T, search string, extra map[string]any) (rows []map[string]any, data map[string]any) {
@@ -411,10 +402,7 @@ func TestPort_V3Swarm(t *testing.T) {
 	EachSurfaceWith(t, Options{Env: Swarm}, func(t *T) {
 		swarmPull(t, "busybox", "1.37")
 		name := portName(t, "svc")
-		ingress, host := portHostPort(t, "ingress"), portHostPort(t, "host")
-		if ingress == host {
-			host++
-		}
+		ingress, host := hostPorts.Take(1), hostPorts.Take(1)
 		created := t.Must("swarm_service.create", map[string]any{"spec": map[string]any{
 			"Name":   name,
 			"Labels": map[string]any{"arcane-mcp-e2e": runID},

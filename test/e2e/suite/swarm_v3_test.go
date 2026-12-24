@@ -9,7 +9,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
-	"math/rand/v2"
 	"strconv"
 	"strings"
 	"testing"
@@ -82,8 +81,8 @@ func swv3Start(t *testing.T) *swv3Fixture {
 	if !pv3Pull(t, h, "", "ghcr.io/getarcaneapp/agent", estate.ArcaneVersion, true) {
 		return nil
 	}
-	port := 40600 + 2*rand.IntN(400)
-	agentPort := 51000 + 4*rand.IntN(1000)
+	port := hostPorts.Take(2)
+	agentPort := hostPorts.Take(4)
 	fx := &swv3Fixture{
 		p: swv3Daemon(t, h, image, "p", port, 241),
 		w: swv3Daemon(t, h, image, "w", port+1, 243),

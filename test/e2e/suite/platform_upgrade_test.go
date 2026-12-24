@@ -8,7 +8,6 @@ package suite
 import (
 	"context"
 	"fmt"
-	"hash/crc32"
 	"net"
 	"net/url"
 	"strconv"
@@ -99,7 +98,7 @@ func platformStartUpgradeManager(t *testing.T) platformUpgradeManager {
 	st.platformMust("volume.create", map[string]any{"name": data, "labels": map[string]any{platformLabel: runID}})
 	platformCleanup(st, "volume.delete", map[string]any{"volumeName": data, "force": true})
 	name := st.Name("upg-arcane")
-	port := platformUpgradePort()
+	port := hostPorts.Take(1)
 	id := platformContainer(st, map[string]any{
 		"name": name, "image": image,
 		"env": []any{
@@ -118,14 +117,6 @@ func platformStartUpgradeManager(t *testing.T) platformUpgradeManager {
 	base := "http://" + net.JoinHostPort(ip, strconv.Itoa(port))
 	platformAwaitHealth(st, base, 90*time.Second)
 	return platformUpgradeManager{BaseURL: base, Name: name, ID: id, Image: image}
-}
-
-// platformUpgradePort is the upgrade manager's host port on the estate
-// daemon: away from the private manager's range (20000-29999) and below
-// Linux's ephemeral range (32768-60999), where Docker picks the host ports
-// of the other helpers.
-func platformUpgradePort() int {
-	return 30000 + int(crc32.ChecksumIEEE([]byte(runID+"/upgrade"))%2700)
 }
 
 // platformEnsureImage pulls repo:tag onto the estate daemon unless it is

@@ -67,9 +67,10 @@ jobs:
       - name: Bring the estate up
         # With the restart policies of test/e2e/docker-compose.restart.yml,
         # which a local estate leaves out (see the step Estate restarts).
+        # E2E_PULL_RETRIES: see the step Pull retries.
         env:
           E2E_RESTART_ON_FAILURE: "true"
-        run: ./test/e2e/scripts/up.sh
+        run: E2E_PULL_RETRIES="$RUNNER_TEMP/e2e-pull-retries.txt" ./test/e2e/scripts/up.sh
       - name: Build the binary under test
         # With -cover: every server the suite starts writes its counters
         # into GOCOVERDIR as it exits, and the step after the suite reports
@@ -105,19 +106,19 @@ jobs:
           echo "::warning title=estate restarts::an estate container restarted or stopped during the run, listed in the job summary"
           { echo "### Estate restarts ($E2E_TRANSPORT)"; echo; echo '```text'; echo "$restarted"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Pull retries
-        # A registry's rate limit or dropped connection the suite retried
-        # past, or an estate image a daemon lacked and the suite pulled
+        # A registry's rate limit or dropped connection that up.sh or the
+        # suite retried, or an estate image a daemon lacked and the suite pulled
         # (up.sh loads them): one warning, and the lines in the job summary.
         if: always()
         run: |
           f="$RUNNER_TEMP/e2e-pull-retries.txt"
           if [ ! -s "$f" ]; then
-            echo "No image.pull was retried."
+            echo "No image pull was retried."
             exit 0
           fi
           n=$(wc -l < "$f")
-          echo "::warning title=image.pull retries::${n} image.pull retry or estate image pull line(s), listed in the job summary"
-          { echo "### image.pull retries ($E2E_TRANSPORT)"; echo; echo '```text'; cat "$f"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          echo "::warning title=image pull retries::${n} image pull retry or estate image pull line(s), listed in the job summary"
+          { echo "### Image pull retries ($E2E_TRANSPORT)"; echo; echo '```text'; cat "$f"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Statement coverage of the binary
         if: always()
         run: scripts/e2e-cover-report.sh "$RUNNER_TEMP/e2e-cover" "$RUNNER_TEMP/e2e-cover.out"

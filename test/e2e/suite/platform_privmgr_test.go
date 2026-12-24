@@ -9,7 +9,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"hash/crc32"
 	"maps"
 	"net"
 	"net/http"
@@ -101,7 +100,7 @@ func platformStartPrivate(t *testing.T) (priv platformPrivate, ok bool) {
 	})
 
 	name := platformPrivateName("arcane")
-	port := platformPrivatePort()
+	port := hostPorts.Take(1)
 	base := "http://" + net.JoinHostPort(ip, strconv.Itoa(port))
 	start := func(version string) string {
 		id := platformContainer(st, map[string]any{
@@ -240,12 +239,6 @@ func platformPrivateEdgeMTLS(t *T) {
 		t.Fatalf("environment.mtls_file_download of a file that is not generated = %q", msg)
 	}
 	t.MustConfirm("environment.delete", map[string]any{"environmentId": envID})
-}
-
-// platformPrivatePort is the private manager's host port on the estate
-// daemon, derived from the run ID so concurrent runs rarely collide.
-func platformPrivatePort() int {
-	return 20000 + int(crc32.ChecksumIEEE([]byte(runID))%10000)
 }
 
 // platformAwaitHealth waits until base answers /api/health from the test

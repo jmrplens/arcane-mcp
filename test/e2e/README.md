@@ -72,6 +72,14 @@ elsewhere).
 
 ## How `up.sh` provisions
 
+First it pulls the images the host lacks (those of the compose file and the
+Podman leg's bases), so that a registry that refuses for a moment does not
+stop compose halfway. It retries only what clears by itself, by the rules
+of the suite's pulls (see "Pull through pullImage or mustPull" below), three
+times; any other failure, an unknown tag say, ends it at once with Docker's
+message. Retries are listed on stderr and in the `E2E_PULL_RETRIES` file.
+`scripts/up_test.go` runs the script against a fake `docker`. Then:
+
 1. `docker compose up --wait`: daemons, `init-projects`, both managers.
 2. `docker swarm init` inside `docker-swarm` (skipped if already active).
 3. `provision register` (`estate.Register`): for each manager, wait for
@@ -417,6 +425,12 @@ v3.2.1. A later version is named where the behaviour changed.
   namespace. A second one fails at start with "bind actor loopback UDP listener: listen udp 127.0.0.1:3551: bind: address
   already in use" and its environment stays offline. This happens with pv3Agent from two scenarios at once. Give
   every extra agent its own ARCANE_PORT and ARCANE_ACTOR_PORT, as corePatchAgent (core_patch_test.go) does.
+- **A host port a scenario names itself comes from `hostPorts.Take(n)`** (`harness/hostports.go`), never from a random
+  number of its own; leave the host port empty where Docker may pick it. The ports are bound in the estate daemon's
+  network namespace, where the suite cannot probe them, and an outgoing connection there holds any port of Linux's
+  ephemeral range (32768-60999): container.create then fails with "failed to bind host port for 0.0.0.0:39434: address
+  already in use" (CI, TestSystemV3_PrivateDaemon). `Take` hands out 20000-29999, below that range and Swarm's own
+  (30000-32767), and never the same port twice in a run.
 - **Pull test daemons and Docker official images from mirror.gcr.io.** Docker Hub's anonymous limit
   (toomanyrequests) hits the shared estate often. mirror.gcr.io/library/<name> serves Docker's official images
   (docker:28-dind, alpine:3.10) without that limit. TestCore_ImagePatch uses it for the image it patches. A daemon of
@@ -477,8 +491,8 @@ v3.2.1. A later version is named where the behaviour changed.
   with another password, and a restore there (`volume_backup.upload` takes a
   safety backup first) fails with "rustic_core experienced an error related
   to credentials handling". `volAgent` sets `ARCANE_BACKUP_VOLUME_NAME` to a
-  volume of its own, and `ARCANE_PORT` / `ARCANE_ACTOR_PORT` to random
-  ports: two agents on the host network otherwise collide on 3551 ("bind
+  volume of its own, and `ARCANE_PORT` / `ARCANE_ACTOR_PORT` to ports of
+  `hostPorts`: two agents on the host network otherwise collide on 3551 ("bind
   actor loopback UDP listener ... address already in use") and the second
   never comes online.
 - **A starting agent older than Arcane v3.3.0 removed every orphaned volume
@@ -1262,6 +1276,8 @@ measured on the estate:
   and `Workdir`, `SelfSigned` and `TLSClient`, `StartHTTPS` (a TLS listener,
   waited for over TLS) and `ConnectHTTPSession` (headers, base transport and
   retry policy of the test's choice).
+- `harness/hostports.go`: `HostPorts`, the host ports scenarios publish or
+  listen on inside the estate's daemons.
 - `harness/pdeathsig_linux.go`: `DieWithParent`, called wherever the harness
   and the transport modules start the binary: on Linux the kernel kills the
   server when the test process dies, so a killed run leaves none behind

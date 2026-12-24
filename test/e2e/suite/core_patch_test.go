@@ -8,7 +8,6 @@ package suite
 import (
 	"context"
 	"fmt"
-	"math/rand/v2"
 	"os"
 	"regexp"
 	"strconv"
@@ -83,12 +82,12 @@ func corePatchNode(t *testing.T) string {
 	// with exit code 2 (measured). Naming them keeps BuildKit to IPv4.
 	// E2E_PATCH_DNS overrides them where public DNS is blocked.
 	daemonJSON := `{"dns":` + corePatchDNS() + `,"features":{"containerd-snapshotter":true}}`
-	// Three ports of the estate's daemon, off Linux's ephemeral range and
-	// pv3JobsAgent's: the daemon's API and the agent's two listeners. The
-	// daemon listens on the port it is published under, so that the agent's
-	// DOCKER_HOST, which Arcane hands to the Trivy containers it runs on this
-	// daemon, also works in that daemon's own network (trivyNetwork=host).
-	port := 36000 + 3*rand.IntN(500)
+	// Three ports of the estate's daemon: the daemon's API and the agent's
+	// two listeners. The daemon listens on the port it is published under,
+	// so that the agent's DOCKER_HOST, which Arcane hands to the Trivy
+	// containers it runs on this daemon, also works in that daemon's own
+	// network (trivyNetwork=host).
+	port := hostPorts.Take(3)
 	created := h.Call("container.create", map[string]any{
 		"name": fmt.Sprintf("mcpe2e-image-%s-patchd", runID), "image": image, "privileged": true,
 		"env":        []any{"DOCKER_TLS_CERTDIR="},

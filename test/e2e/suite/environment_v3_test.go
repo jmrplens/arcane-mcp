@@ -8,7 +8,6 @@ package suite
 import (
 	"context"
 	"fmt"
-	"math/rand/v2"
 	"net"
 	"strconv"
 	"strings"
@@ -112,7 +111,7 @@ func ev3Agent(t *testing.T) string {
 		return ""
 	}
 	name := fmt.Sprintf("mcpe2e-environment-%s-agent", runID)
-	port := 41000 + 2*rand.IntN(3000)
+	port := hostPorts.Take(2)
 	env := h.Call("environment.create", map[string]any{"name": name}, false)
 	envID := Str(env.Data, "id")
 	if env.IsError || envID == "" {

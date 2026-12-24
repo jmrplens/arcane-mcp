@@ -8,7 +8,6 @@ package suite
 import (
 	"encoding/json"
 	"fmt"
-	"math/rand/v2"
 	"regexp"
 	"strconv"
 	"strings"
@@ -178,10 +177,8 @@ func startSwarmNode(t *T, label string) *swarmNode {
 		}
 	}
 	name := fmt.Sprintf("mcpe2e-swarm_node-%s-%s", runID, label)
-	// Ports of the Swarm daemon, below Linux's ephemeral range and clear of
-	// the other scenarios' daemons and agents.
-	dockerPort := 33000 + rand.IntN(1000)
-	agentPort := 34000 + 2*rand.IntN(900)
+	dockerPort := hostPorts.Take(1)
+	agentPort := hostPorts.Take(2)
 
 	created := t.Call("container.create", map[string]any{
 		"name":       name + "-daemon",

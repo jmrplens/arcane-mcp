@@ -428,7 +428,7 @@ func netPruneAgent(t *testing.T) string {
 	if !ok {
 		return ""
 	}
-	port := 39500 + rand.IntN(400)
+	port := hostPorts.Take(1)
 	created := h.Call("container.create", map[string]any{
 		"name":       fmt.Sprintf("mcpe2e-network-%s-pruned", runID),
 		"image":      image,

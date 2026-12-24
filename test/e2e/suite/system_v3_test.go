@@ -8,7 +8,6 @@ package suite
 import (
 	"fmt"
 	"maps"
-	"math/rand/v2"
 	"strconv"
 	"strings"
 	"testing"
@@ -218,7 +217,7 @@ func sysDaemon(t *testing.T) string {
 	if !ok {
 		return ""
 	}
-	port := 39100 + rand.IntN(400)
+	port := hostPorts.Take(1)
 	created := h.Call("container.create", map[string]any{
 		"name":       fmt.Sprintf("mcpe2e-system-%s-daemon", runID),
 		"image":      image,
@@ -251,7 +250,7 @@ func sysAgent(t *testing.T, h *T, dockerHost string) string {
 		return ""
 	}
 	name := fmt.Sprintf("mcpe2e-system-%s-agent", runID)
-	port := 47100 + 2*rand.IntN(1000)
+	port := hostPorts.Take(2)
 	env := h.Call("environment.create", map[string]any{"name": name}, false)
 	envID := Str(env.Data, "id")
 	if env.IsError || envID == "" {

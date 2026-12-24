@@ -4,6 +4,7 @@
 
 # Bring the e2e estate up from scratch and provision it.
 #
+#   0. Pull the images the host lacks, retrying a registry's transient refusal.
 #   1. docker compose up: both dind daemons and both managers, waiting for
 #      their healthchecks.
 #   2. Put the docker-swarm daemon into single-node Swarm mode.
@@ -31,7 +32,8 @@
 # E2E_CA_BUNDLE (extra CA bundle, see docker-compose.ca.yml),
 # E2E_TRIVY_INSECURE (true/false, see estate.Settings),
 # E2E_RESTART_ON_FAILURE (true: restart policies, see
-# docker-compose.restart.yml; e2e.yml sets it).
+# docker-compose.restart.yml; e2e.yml sets it), E2E_PULL_RETRIES (a file that
+# gets one line per retried pull; e2e.yml sets it).
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 e2e_dir=$PWD
@@ -89,6 +91,70 @@ rm -f "$estate_file" "$agent_env"
 provision_bin=$(mktemp -d)/provision
 trap 'rm -rf "$(dirname "$provision_bin")"' EXIT
 (cd "$repo_root" && go build -o "$provision_bin" ./test/e2e/harness/cmd/provision)
+
+# Pull every image the estate's compose steps and the Podman leg's build need
+# before starting anything. Compose gives up at the first refusal, and ghcr.io
+# refuses a pull now and then when a CI address has asked too much ("error from
+# registry: retry-after: 992.417µs, allowed: 44000/minute"). Only failures that
+# clear by themselves are retried, three times, by the rules of the suite's own
+# pulls (suite/pull_helpers_test.go): a registry's rate limit, its 5xx, a
+# connection dropped or timed out, a name lookup that failed for now. Anything
+# else (an unknown tag, a denied pull, Docker Hub's hourly quota, a retry-after
+# over three minutes) ends the script at once with Docker's message.
+pull_backoff=(5 20 60)
+pull_transient='toomanyrequests|too many requests|retry-after:|500 Internal Server Error|502 Bad Gateway|503 Service Unavailable|504 Gateway Time-?out|EOF|connection reset by peer|i/o timeout|TLS handshake timeout|Client\.Timeout exceeded|context deadline exceeded|server misbehaving|temporary failure in name resolution'
+
+# pull_wait TEXT N prints the seconds to wait before retry N (from 0) of a pull
+# that failed with TEXT: the backoff plus up to half of it again, so that the
+# CI legs do not retry in step, and at least the registry's retry-after. It
+# fails when the pull is not to be retried.
+pull_wait() {
+    local text=$1 n=$2 wait after seconds
+    (( n < ${#pull_backoff[@]} )) || return 1
+    grep -Eiq "$pull_transient" <<<"$text" || return 1
+    if grep -iq 'pull rate limit' <<<"$text"; then return 1; fi
+    wait=$(( pull_backoff[n] + RANDOM % (pull_backoff[n] / 2 + 1) ))
+    if [[ "${text,,}" =~ retry-after:\ *([^[:space:],\;\"]+) ]]; then
+        after=${BASH_REMATCH[1]%.}
+        if [[ "$after" =~ ^(([0-9]{1,3})m)?(([0-9]{1,3})(\.[0-9]+)?s?)?$ ]]; then
+            seconds=$(( 10#${BASH_REMATCH[2]:-0} * 60 + 10#${BASH_REMATCH[4]:-0} ))
+            (( seconds <= 180 )) || return 1
+            if (( wait <= seconds )); then wait=$(( seconds + 1 )); fi
+        elif [[ ! "$after" =~ ^[0-9.]+(ms|us|µs|μs|ns)$ ]]; then
+            return 1
+        fi
+    fi
+    echo "$wait"
+}
+
+# pull_image pulls IMAGE unless the host has it, as compose would. A retry is
+# noted on stderr and, when E2E_PULL_RETRIES names a file, there too: e2e.yml
+# lists it in the job summary (step "Pull retries").
+pull_image() {
+    local image=$1 n=0 out wait line
+    if docker image inspect "$image" >/dev/null 2>&1; then return 0; fi
+    until out=$(docker pull -q "$image" 2>&1); do
+        if ! wait=$(pull_wait "$out" "$n"); then
+            printf 'up.sh: docker pull %s failed (try %d): %s\n' "$image" "$(( n + 1 ))" "$out" >&2
+            return 1
+        fi
+        n=$(( n + 1 ))
+        line="up.sh: docker pull $image failed in a way that clears by itself (try $n), retrying in ${wait}s: ${out//$'\n'/ }"
+        echo "$line" >&2
+        if [[ -n "${E2E_PULL_RETRIES:-}" ]]; then echo "$line" >>"$E2E_PULL_RETRIES"; fi
+        sleep "$wait"
+    done
+}
+
+# The image compose builds (the Podman leg) is not pulled; the ones its
+# Dockerfile starts from are.
+compose_images=$("${compose[@]}" --profile agents config --images)
+build_images=$(sed -nE 's/^FROM ([^ ]+).*/\1/p; s/^COPY --from=([^ ]+).*/\1/p' "$e2e_dir/podman/Dockerfile")
+mapfile -t pull_images < <(printf '%s\n' "$compose_images" "$build_images" | grep -v '^arcane-mcp-e2e-podman:' | sort -u)
+for image in "${pull_images[@]}"; do
+    pull_image "$image"
+done
+echo "up.sh: ${#pull_images[@]} images on the host after $(elapsed)" >&2
 
 echo "up.sh: starting daemons and managers" >&2
 "${compose[@]}" up -d --wait --wait-timeout 300

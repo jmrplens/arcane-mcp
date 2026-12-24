@@ -8,7 +8,6 @@ package suite
 import (
 	"fmt"
 	"maps"
-	"math/rand/v2"
 	"slices"
 	"strings"
 	"testing"
@@ -527,7 +526,7 @@ func actAgent(t *testing.T) string {
 
 // actAgentContainer is the container.create request of actAgent's agent.
 func actAgentContainer(name, image, token string) map[string]any {
-	port := 45000 + 2*rand.IntN(4000)
+	port := hostPorts.Take(2)
 	env := []any{
 		"ARCANE_AGENT=true", "ARCANE_AGENT_TOKEN=" + token, "ARCANE_MANAGER_API_URL=http://arcane-a:3552",
 		"ARCANE_ANALYTICS_ENABLED=false", "ARCANE_UPDATE_CHECK_ENABLED=false",
