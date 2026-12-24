@@ -324,6 +324,11 @@ func fromEnvironment() (*Config, envErrors) {
 		errs = append(errs, err)
 		return v
 	}
+	count := func(key string, def int) int {
+		v, err := envCount(key, def)
+		errs = append(errs, err)
+		return v
+	}
 	dur := func(key string, def time.Duration) time.Duration {
 		v, err := envDuration(key, def)
 		errs = append(errs, err)
@@ -332,11 +337,11 @@ func fromEnvironment() (*Config, envErrors) {
 	// stdioMaxLine reads ARCANE_MCP_STDIO_MAX_LINE_BYTES, which has no
 	// "off": a stdio line is always bounded.
 	stdioMaxLine := func() int {
-		v := num("ARCANE_MCP_STDIO_MAX_LINE_BYTES", DefaultStdioMaxLineBytes)
+		v := count("ARCANE_MCP_STDIO_MAX_LINE_BYTES", DefaultStdioMaxLineBytes)
 		if v <= 0 {
 			errs = append(errs, errors.New("ARCANE_MCP_STDIO_MAX_LINE_BYTES must be positive"))
 		}
-		return int(v)
+		return v
 	}
 	c := &Config{
 		ArcaneURL:        env("ARCANE_URL", ""),
@@ -362,11 +367,11 @@ func fromEnvironment() (*Config, envErrors) {
 
 		HTTPAddr:                  env("ARCANE_MCP_HTTP_ADDR", ""),
 		HTTPToken:                 env("ARCANE_MCP_HTTP_TOKEN", ""),
-		HTTPMaxAPIKeys:            int(num("ARCANE_MCP_HTTP_MAX_API_KEYS", DefaultHTTPMaxAPIKeys)),
+		HTTPMaxAPIKeys:            count("ARCANE_MCP_HTTP_MAX_API_KEYS", DefaultHTTPMaxAPIKeys),
 		HTTPAPIKeyIdleTimeout:     dur("ARCANE_MCP_HTTP_API_KEY_IDLE_TIMEOUT", DefaultHTTPAPIKeyIdleTimeout),
 		HTTPSessionIdleTimeout:    dur("ARCANE_MCP_HTTP_SESSION_IDLE_TIMEOUT", DefaultHTTPSessionIdleTimeout),
-		HTTPMaxSessions:           int(num("ARCANE_MCP_HTTP_MAX_SESSIONS", DefaultHTTPMaxSessions)),
-		HTTPMaxConcurrentRequests: int(num("ARCANE_MCP_HTTP_MAX_CONCURRENT_REQUESTS", DefaultHTTPMaxConcurrentRequests)),
+		HTTPMaxSessions:           count("ARCANE_MCP_HTTP_MAX_SESSIONS", DefaultHTTPMaxSessions),
+		HTTPMaxConcurrentRequests: count("ARCANE_MCP_HTTP_MAX_CONCURRENT_REQUESTS", DefaultHTTPMaxConcurrentRequests),
 		HTTPMaxBodyBytes:          num("ARCANE_MCP_HTTP_MAX_BODY_BYTES", DefaultHTTPMaxBodyBytes),
 		HTTPTrustedOrigins:        splitList(env("ARCANE_MCP_HTTP_TRUSTED_ORIGINS", "")),
 		HTTPAllowedHosts:          splitList(env("ARCANE_MCP_HTTP_ALLOWED_HOSTS", "")),
@@ -694,7 +699,7 @@ func parseSwitch(raw string) (value, ok bool) {
 	return b, err == nil
 }
 
-// envInt reads a whole number; unset or empty is def.
+// envInt reads a whole number of bytes; unset or empty is def.
 func envInt(key string, def int64) (int64, error) {
 	raw := strings.TrimSpace(os.Getenv(key))
 	if raw == "" {
@@ -702,9 +707,32 @@ func envInt(key string, def int64) (int64, error) {
 	}
 	n, err := strconv.ParseInt(raw, 10, 64)
 	if err != nil {
-		return def, badSetting(key, fmt.Errorf("%s=%s is not a whole number", key, quoted(raw)))
+		return def, notWhole(key, raw, err)
 	}
 	return n, nil
+}
+
+// envCount is envInt for a setting held in an int: a number past the
+// platform's int (32 bits on some) is refused, as its flag refuses it, and
+// never wrapped into another one, which could turn a limit off.
+func envCount(key string, def int) (int, error) {
+	raw := strings.TrimSpace(os.Getenv(key))
+	if raw == "" {
+		return def, nil
+	}
+	n, err := strconv.Atoi(raw)
+	if err != nil {
+		return def, notWhole(key, raw, err)
+	}
+	return n, nil
+}
+
+// notWhole is the error of a value strconv could not read as a whole number.
+func notWhole(key, raw string, err error) error {
+	if errors.Is(err, strconv.ErrRange) {
+		return badSetting(key, fmt.Errorf("%s=%s is out of range", key, quoted(raw)))
+	}
+	return badSetting(key, fmt.Errorf("%s=%s is not a whole number", key, quoted(raw)))
 }
 
 // envDuration reads a Go duration; unset or empty is def.
@@ -838,24 +866,20 @@ func httpAuthFromEnvironment() (HTTPAuthConfig, error) {
 	var errs []error
 	c := defaultHTTPAuth()
 	c.HTTPAuth = env("ARCANE_MCP_HTTP_AUTH", HTTPAuthToken)
-	var n int64
 	var err error
 	c.HTTPAuthCacheTTL, err = envDuration("ARCANE_MCP_HTTP_AUTH_CACHE_TTL", DefaultHTTPAuthCacheTTL)
 	errs = append(errs, err)
-	n, err = envInt("ARCANE_MCP_HTTP_AUTH_MAX_FAILURES", DefaultHTTPAuthMaxFailures)
-	c.HTTPAuthMaxFailures = int(n)
+	c.HTTPAuthMaxFailures, err = envCount("ARCANE_MCP_HTTP_AUTH_MAX_FAILURES", DefaultHTTPAuthMaxFailures)
 	errs = append(errs, err)
 	c.HTTPAuthFailureWindow, err = envDuration("ARCANE_MCP_HTTP_AUTH_FAILURE_WINDOW", DefaultHTTPAuthFailureWindow)
 	errs = append(errs, err)
-	n, err = envInt("ARCANE_MCP_HTTP_AUTH_NETWORK_FACTOR", DefaultHTTPAuthNetworkFactor)
-	c.HTTPAuthNetworkFactor = int(n)
+	c.HTTPAuthNetworkFactor, err = envCount("ARCANE_MCP_HTTP_AUTH_NETWORK_FACTOR", DefaultHTTPAuthNetworkFactor)
 	errs = append(errs, err)
 	c.HTTPTrustedProxies = splitList(env("ARCANE_MCP_HTTP_TRUSTED_PROXIES", ""))
 	c.HTTPTrustedProxyHeader = env("ARCANE_MCP_HTTP_TRUSTED_PROXY_HEADER", "")
 	c.HTTPRateLimitRPS, err = envFloat("ARCANE_MCP_HTTP_RATE_LIMIT_RPS", 0)
 	errs = append(errs, err)
-	n, err = envInt("ARCANE_MCP_HTTP_RATE_LIMIT_BURST", DefaultHTTPRateLimitBurst)
-	c.HTTPRateLimitBurst = int(n)
+	c.HTTPRateLimitBurst, err = envCount("ARCANE_MCP_HTTP_RATE_LIMIT_BURST", DefaultHTTPRateLimitBurst)
 	errs = append(errs, err)
 	return c, errors.Join(errs...)
 }

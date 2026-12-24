@@ -399,7 +399,7 @@ The startup log says the server runs as an endpoint and which networks it reache
 Keep the default, stateful transport unless you have a reason to change it:
 
 - **Stateful (default)**: sessions with `Mcp-Session-Id`, bound to the key that opened them; destructive calls can ask the user through elicitation on every protocol revision. Clients that speak protocol 2026-07-28 are told to fall back to 2025-11-25 and keep working.
-- **Stateless** (`ARCANE_MCP_HTTP_STATELESS=on`): no sessions, every POST stands alone, so any replica behind a load balancer can answer any request. Clients on revisions before 2026-07-28 lose elicitation and get the `confirm: true` refusal instead.
+- **Stateless** (`ARCANE_MCP_HTTP_STATELESS=on`): no sessions, every POST stands alone, so any replica behind a load balancer can answer any request. Clients on revisions before 2026-07-28 lose elicitation and get the `confirm: true` refusal instead. With several replicas, use an API key that Arcane generated, the same on all of them: with a login (`ARCANE_USERNAME`, `ARCANE_PASSWORD`) or a static key an administrator chose, only the replica that asked for a confirmation accepts the answer, and not after a restart. Another one refuses it and runs nothing.
 
 With the stateful transport and more than one replica, the load balancer must send all requests of a session to the replica that opened it; a replica that does not know the session answers `404` and the client starts a new one. See [Stateless HTTP](/arcane-mcp/configuration/#stateless-http).
 

@@ -72,10 +72,10 @@ func init() {
 
 // endpointFromEnvironment reads EndpointConfig's variables.
 func endpointFromEnvironment() (EndpointConfig, error) {
-	perClient, err := envInt("ARCANE_MCP_HTTP_MAX_API_KEYS_PER_CLIENT", DefaultHTTPMaxAPIKeysPerClient)
+	perClient, err := envCount("ARCANE_MCP_HTTP_MAX_API_KEYS_PER_CLIENT", DefaultHTTPMaxAPIKeysPerClient)
 	return EndpointConfig{
 		HTTPArcaneNetworks:      splitList(env("ARCANE_MCP_HTTP_ARCANE_NETWORKS", "")),
-		HTTPMaxAPIKeysPerClient: int(perClient),
+		HTTPMaxAPIKeysPerClient: perClient,
 	}, err
 }
 

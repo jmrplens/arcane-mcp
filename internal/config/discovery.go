@@ -77,8 +77,7 @@ func discoveryFromEnvironment() (DiscoveryConfig, error) {
 	c.DisableServerCard = !on
 	c.HTTPDiscoveryRateLimitRPS, err = envFloat("ARCANE_MCP_HTTP_DISCOVERY_RATE_LIMIT_RPS", DefaultHTTPDiscoveryRateLimitRPS)
 	errs = append(errs, err)
-	n, err := envInt("ARCANE_MCP_HTTP_DISCOVERY_RATE_LIMIT_BURST", DefaultHTTPDiscoveryRateLimitBurst)
-	c.HTTPDiscoveryRateLimitBurst = int(n)
+	c.HTTPDiscoveryRateLimitBurst, err = envCount("ARCANE_MCP_HTTP_DISCOVERY_RATE_LIMIT_BURST", DefaultHTTPDiscoveryRateLimitBurst)
 	errs = append(errs, err)
 	return c, errors.Join(errs...)
 }

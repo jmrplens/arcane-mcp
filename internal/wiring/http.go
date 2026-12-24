@@ -308,20 +308,25 @@ func (h *HTTPHandler) instance(r *http.Request) (*HTTPInstance, instanceRefusal)
 }
 
 // loggedInstance is what a log says of an X-Arcane-URL this server does not
-// serve: a URL's scheme and host, or a word that could be a name, cut to 128
-// bytes. Anything else may be a URL with a password, or a key sent in the
-// wrong header.
+// serve: a plain URL's scheme and host (loggedOrigin). Anything else may be a
+// URL with a password, or a key, a token or a password sent in the wrong
+// header, which can look like an instance's name.
 func loggedInstance(want string) string {
-	shown := want
-	if canon, err := arcane.CanonicalURL(want); err == nil {
-		shown = arcane.URLOrigin(canon)
-	} else if !config.ValidInstanceName(want) {
-		shown = ""
+	canon, err := arcane.CanonicalURL(want)
+	if err != nil {
+		return "(not logged: neither a configured instance nor a plain URL)"
 	}
-	if shown == "" || config.HasAPIKey(shown) {
-		return "(not logged: neither an instance's name nor a plain URL)"
+	return loggedOrigin(canon)
+}
+
+// loggedOrigin is what a log says of the canonical URL a client sent: its
+// scheme and host, cut to 128 bytes, unless an API key is in them.
+func loggedOrigin(canon string) string {
+	origin := arcane.URLOrigin(canon)
+	if config.HasAPIKey(origin) {
+		return "(not logged: the host may hold an API key)"
 	}
-	return truncate(shown, 128)
+	return truncate(origin, 128)
 }
 
 // clientInstance is the instance of endpoint mode for the X-Arcane-URL
@@ -338,7 +343,7 @@ func (h *HTTPHandler) clientInstance(want string) (*HTTPInstance, instanceRefusa
 	}
 	if h.opts.CheckURLHost != nil {
 		if err = h.opts.CheckURLHost(urlHost(canon)); err != nil {
-			slog.Info("HTTP request refused: an X-Arcane-URL on an address this server does not connect to", "arcane", arcane.URLOrigin(canon), "reason", err.Error())
+			slog.Info("HTTP request refused: an X-Arcane-URL on an address this server does not connect to", "arcane", loggedOrigin(canon), "reason", err.Error())
 			return nil, instanceRefusedURL
 		}
 	}

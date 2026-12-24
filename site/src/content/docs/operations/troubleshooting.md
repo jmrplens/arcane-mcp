@@ -191,7 +191,7 @@ Without `confirm: true`, on a client without elicitation, with `ARCANE_MCP_ELICI
 volume.delete is destructive (Remove a volume). Nothing was done. Repeat the call with confirm: true once the user has approved it.
 ```
 
-The model is expected to ask you and repeat the call with `confirm: true`. On a client with elicitation, the same refusal comes with a note when asking failed: `The user was asked to confirm it but did not answer within 5m0s.` (`ARCANE_MCP_ELICITATION_TIMEOUT`) or `Asking the user to confirm it failed, so it was not run.`
+The model is expected to ask you and repeat the call with `confirm: true`. On a client with elicitation, the same refusal comes with a note when asking failed: `The user was asked to confirm it but did not answer within 5m0s.` (`ARCANE_MCP_ELICITATION_TIMEOUT`) or `Asking the user to confirm it failed, so it was not run.` The second one also appears on stateless HTTP when the answer reaches a server process other than the one that asked, and the server acts with a login or a static key that Arcane did not generate (`arcane generate apikey` makes one that works across replicas; see [Stateful or stateless](/arcane-mcp/operations/http-deployment/#stateful-or-stateless)).
 
 When you answered the question:
 

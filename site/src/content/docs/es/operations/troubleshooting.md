@@ -191,7 +191,7 @@ Sin `confirm: true`, en un cliente sin elicitación, con `ARCANE_MCP_ELICITATION
 volume.delete is destructive (Remove a volume). Nothing was done. Repeat the call with confirm: true once the user has approved it.
 ```
 
-Se espera que el modelo te pregunte y repita la llamada con `confirm: true`. En un cliente con elicitación, el mismo rechazo llega con una nota cuando la pregunta ha fallado: `The user was asked to confirm it but did not answer within 5m0s.` (`ARCANE_MCP_ELICITATION_TIMEOUT`) o `Asking the user to confirm it failed, so it was not run.`
+Se espera que el modelo te pregunte y repita la llamada con `confirm: true`. En un cliente con elicitación, el mismo rechazo llega con una nota cuando la pregunta ha fallado: `The user was asked to confirm it but did not answer within 5m0s.` (`ARCANE_MCP_ELICITATION_TIMEOUT`) o `Asking the user to confirm it failed, so it was not run.` La segunda aparece también en HTTP sin estado cuando la respuesta llega a un proceso del servidor distinto del que preguntó y el servidor actúa con un inicio de sesión o una clave estática que Arcane no generó (`arcane generate apikey` crea una que vale en todas las réplicas; consulta [Con estado o sin estado](/arcane-mcp/es/operations/http-deployment/#con-estado-o-sin-estado)).
 
 Cuando has respondido a la pregunta:
 

@@ -36,7 +36,16 @@ instructions of a commit, all of a webhook's URL but its host and the login of
 any other URL, and show contents as their size, because the text goes to a
 client and often to its logs. They judge by the argument's name, so a secret
 inside other text (a command, a label, a driver's option, a build's cache
-option) is shown.
+option) is shown. The request state that binds an answer to its question is an
+HMAC of the whole call, not a plain digest that would let a reader of the result
+test guesses of a hidden value. Its key comes from the Arcane API key and URL,
+because over stateless HTTP another replica may get the answer, but only when
+Arcane generated that key. A client could test guesses of a login's password or
+of a static API key against a state made from it, outside Arcane and unseen, so
+with those the key is made from the credential, the URL and a random key drawn
+per process: another replica, or the server after a restart, refuses the answer
+and runs nothing, and so does the same process for another credential or
+instance.
 
 When only some calls of an action destroy something, a condition on the
 arguments (`DestructiveWhen`) decides, or a read of Arcane (`ConfirmCheck`)

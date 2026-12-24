@@ -158,7 +158,7 @@ func judge(ctx context.Context, deps *Deps, policy Policy, call Call, args map[s
 		return j, true
 	case call.Confirm && !policy.SafeMode:
 		return j, false
-	case answersQuestion(policy, call, args):
+	case answersQuestion(deps, policy, call, args):
 		j.destructive = true
 		return j, true
 	}

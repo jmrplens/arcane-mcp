@@ -401,7 +401,7 @@ El log de arranque dice que el servidor funciona como endpoint y a qué redes ll
 Quédate con el transporte con estado, el predeterminado, salvo que tengas un motivo para cambiarlo:
 
 - **Con estado (predeterminado)**: sesiones con `Mcp-Session-Id`, ligadas a la clave que las abrió; las llamadas destructivas pueden preguntar al usuario mediante elicitación en todas las revisiones del protocolo. A los clientes que hablan la revisión 2026-07-28 se les indica que bajen a la 2025-11-25, y siguen funcionando.
-- **Sin estado** (`ARCANE_MCP_HTTP_STATELESS=on`): sin sesiones, cada POST va por su cuenta, así que cualquier réplica detrás de un balanceador puede responder cualquier petición. Los clientes con revisiones anteriores a la 2026-07-28 pierden la elicitación y reciben en su lugar el rechazo de `confirm: true`.
+- **Sin estado** (`ARCANE_MCP_HTTP_STATELESS=on`): sin sesiones, cada POST va por su cuenta, así que cualquier réplica detrás de un balanceador puede responder cualquier petición. Los clientes con revisiones anteriores a la 2026-07-28 pierden la elicitación y reciben en su lugar el rechazo de `confirm: true`. Con varias réplicas, usa una clave de API generada por Arcane, la misma en todas: con un inicio de sesión (`ARCANE_USERNAME`, `ARCANE_PASSWORD`) o una clave estática elegida por un administrador, solo la réplica que pidió una confirmación acepta la respuesta, y no tras un reinicio. Otra la rechaza y no ejecuta nada.
 
 Con el transporte con estado y más de una réplica, el balanceador tiene que enviar todas las peticiones de una sesión a la réplica que la abrió; una réplica que no conoce la sesión responde `404` y el cliente abre una nueva. Consulta [HTTP sin estado](/arcane-mcp/es/configuration/#http-sin-estado).
 

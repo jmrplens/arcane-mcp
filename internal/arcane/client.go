@@ -12,7 +12,12 @@ package arcane
 import (
 	"bytes"
 	"context"
+	"crypto/hmac"
+	"crypto/pbkdf2"
+	"crypto/sha256"
+	"crypto/sha512"
 	"crypto/tls"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -61,6 +66,9 @@ type Client struct {
 	password  string
 	userAgent string
 	timeout   time.Duration
+
+	confirmKeyOnce sync.Once
+	confirmKey     []byte
 
 	mu           sync.Mutex
 	accessToken  string
@@ -129,6 +137,52 @@ func (c *Client) BaseURL() string { return c.base.String() }
 
 // HasSession reports whether session credentials are configured.
 func (c *Client) HasSession() bool { return c.username != "" && c.password != "" }
+
+// confirmKeyIterations is OWASP's count for PBKDF2 with HMAC-SHA-512, a
+// fraction of a second.
+const confirmKeyIterations = 210_000
+
+// ConfirmKey is a key that binds a confirmation to the call it was asked for,
+// derived from the API key and the server's URL, so every replica with the
+// same ones has the same key. It is nil unless Arcane generated the API key
+// (generatedKey). Clients see what this key signs and know what was signed,
+// so they could test guesses of the credential offline: hopeless for a random
+// key, but not for a password or a static API key a person chose. The login
+// is left out for that reason also when there is an API key, which a client
+// may know. It is derived once, when a question first needs it.
+func (c *Client) ConfirmKey() []byte {
+	c.confirmKeyOnce.Do(func() {
+		if !generatedKey(c.apiKey) {
+			return
+		}
+		// Key fails only in FIPS-only mode, for a salt, a key length or a
+		// hash that these are not.
+		c.confirmKey, _ = pbkdf2.Key(sha512.New, c.apiKey, []byte("arcane-mcp confirm key\x00"+c.BaseURL()), confirmKeyIterations, 32)
+	})
+	return c.confirmKey
+}
+
+// ProcessConfirmKey is the key ConfirmKey's callers use when that is nil: an
+// HMAC, under the process's random key, of the server's URL and the
+// credential. Without the random key nobody can test guesses of the
+// credential, and another credential or another instance has another key.
+func (c *Client) ProcessConfirmKey(process []byte) []byte {
+	// Strings always marshal; as JSON, no two sets of them read the same.
+	data, _ := json.Marshal([]string{c.BaseURL(), c.apiKey, c.username, c.password}) //nolint:errchkjson // see above
+	mac := hmac.New(sha256.New, process)
+	_, _ = mac.Write(append([]byte("arcane-mcp confirm key\x00"), data...))
+	return mac.Sum(nil)
+}
+
+// generatedKey reports whether key has the form of the API keys Arcane
+// generates: arc_ and 32 random bytes in hexadecimal. The static key of
+// ADMIN_STATIC_API_KEY is whatever its administrator typed. The form is no
+// proof: a typed key can have it, and then PBKDF2 is what slows guessing.
+func generatedKey(key string) bool {
+	digits, ok := strings.CutPrefix(key, "arc_")
+	random, err := hex.DecodeString(digits)
+	return ok && err == nil && len(random) == 32
+}
 
 // Request is one call to the Arcane API.
 type Request struct {

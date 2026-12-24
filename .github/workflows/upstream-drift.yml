@@ -59,6 +59,11 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
+    # No Actions cache (D44's rule for code a job does not trust): both legs
+    # run Arcane's code, and code on the runner could otherwise save entries
+    # that other workflows of this branch restore. GitHub enforces it in the
+    # cache token the job gets.
+    cache-mode: none
     strategy:
       fail-fast: false
       matrix:
@@ -90,10 +95,8 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
 
-      # No Actions cache (D44's rule for code a job does not trust): the
-      # main leg runs Arcane main's code and downloads its module graph,
-      # and setup-go would save GOMODCACHE and GOCACHE under the key of this
-      # repository's go.sum, which ci.yml's jobs restore.
+      # cache: false only keeps setup-go from trying a cache the job has no
+      # access to (cache-mode above, which is the protection).
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
           go-version-file: go.mod

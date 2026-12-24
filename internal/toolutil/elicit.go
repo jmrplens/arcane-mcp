@@ -5,6 +5,7 @@ package toolutil
 
 import (
 	"context"
+	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -34,7 +35,7 @@ const confirmInputID = "arcane_confirm"
 const mrtrProtocolVersion = "2026-07-28"
 
 // confirmStatePrefix versions the request state echoed by the client.
-const confirmStatePrefix = "arcane-confirm/v1:"
+const confirmStatePrefix = "arcane-confirm/v2:"
 
 // maxTargetParams bounds the parameters named in a confirmation question.
 const maxTargetParams = 6
@@ -99,7 +100,7 @@ func askUser(ctx context.Context, deps *Deps, policy Policy, call Call, args map
 	}
 	params := confirmParams(deps, call.Spec, args, j)
 	if roundTrip(req) {
-		return roundTripAnswer(req, confirmState(call.Spec, args), params)
+		return roundTripAnswer(req, confirmState(deps, call.Spec, args), params)
 	}
 	if req.Session == nil {
 		return answer{kind: answerUnsupported}
@@ -182,21 +183,21 @@ func canElicit(req *mcp.CallToolRequest) bool {
 // call the user declined would run. An answer to another call, or one that
 // is none of the three, does not count, so the check reads as if there were
 // none, and a refusal says what it found.
-func answersQuestion(policy Policy, call Call, args map[string]any) bool {
+func answersQuestion(deps *Deps, policy Policy, call Call, args map[string]any) bool {
 	req := call.Request
 	if policy.SafeMode || policy.DisableElicitation || !canElicit(req) || !roundTrip(req) {
 		return false
 	}
 	res, _ := req.Params.InputResponses[confirmInputID].(*mcp.ElicitResult)
 	return res != nil && answerOf(res).kind != answerFailed &&
-		req.Params.RequestState == confirmState(call.Spec, args)
+		req.Params.RequestState == confirmState(deps, call.Spec, args)
 }
 
 // roundTripAnswer reads the answer a retried call carries, or returns the
 // input-required result that asks the question. The answer counts only for
 // the call it was asked for: the request state binds it to the action and
 // its arguments. Forging an accept gains nothing over sending confirm: true,
-// which a client can always do, so the state is not signed.
+// which a client can always do.
 func roundTripAnswer(req *mcp.CallToolRequest, state string, params *mcp.ElicitParams) answer {
 	raw, answered := req.Params.InputResponses[confirmInputID]
 	if !answered {
@@ -206,7 +207,7 @@ func roundTripAnswer(req *mcp.CallToolRequest, state string, params *mcp.ElicitP
 		}}
 	}
 	if req.Params.RequestState != state {
-		return answer{kind: answerFailed, err: errors.New("the confirmation answer belongs to another call (request state mismatch)")}
+		return answer{kind: answerFailed, err: errors.New("the confirmation answer belongs to another call, or another server process asked for it (request state mismatch)")}
 	}
 	res, ok := raw.(*mcp.ElicitResult)
 	if !ok || res == nil {
@@ -228,14 +229,35 @@ func answerOf(res *mcp.ElicitResult) answer {
 	}
 }
 
-// confirmState is the request state of a multi round-trip question: a digest
-// of the action and its arguments.
-func confirmState(spec *ActionSpec, args map[string]any) string {
+// confirmState is the request state of a multi round-trip question: a keyed
+// digest (HMAC) of the action and its arguments. The arguments can hold a
+// password that the question hides, and with a plain digest whoever sees the
+// result alone could test guesses of it.
+func confirmState(deps *Deps, spec *ActionSpec, args map[string]any) string {
 	// The arguments passed schema validation, which round-trips them
 	// through JSON, so they marshal; map keys marshal sorted.
 	data, _ := json.Marshal(args) //nolint:errchkjson // see above
-	sum := sha256.Sum256(append([]byte(spec.ID+"\x00"), data...))
-	return confirmStatePrefix + hex.EncodeToString(sum[:16])
+	mac := hmac.New(sha256.New, confirmKey(deps))
+	_, _ = mac.Write(append([]byte(spec.ID+"\x00"), data...))
+	return confirmStatePrefix + hex.EncodeToString(mac.Sum(nil)[:16])
+}
+
+// confirmKey is the key of confirmState. Over stateless HTTP the retry may
+// reach another replica, so it comes from the API key when Arcane generated
+// that. A login or a static API key can be weak, and a state made from one
+// would let clients test guesses of it: the key then also needs this
+// process's random one, and the answer to a question another process asked is
+// refused. It still differs by credential and instance, so an answer is good
+// only for those it was asked for, and it is the same again when an idle
+// client's server is reclaimed and rebuilt while its question is open.
+func confirmKey(deps *Deps) []byte {
+	if deps == nil || deps.Client == nil {
+		return fingerprintKey
+	}
+	if key := deps.Client.ConfirmKey(); key != nil {
+		return key
+	}
+	return deps.Client.ProcessConfirmKey(fingerprintKey)
 }
 
 // confirmParams is the confirmation question: the action, its target and

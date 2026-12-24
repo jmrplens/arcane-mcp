@@ -63,6 +63,13 @@ func TestLoad_ServerCardSettings(t *testing.T) {
 			config.DiscoveryConfig{HTTPDiscoveryRateLimitRPS: 2.5, HTTPDiscoveryRateLimitBurst: 7},
 			true, "",
 		},
+		{
+			"the maximum itself",
+			map[string]string{"ARCANE_MCP_HTTP_DISCOVERY_RATE_LIMIT_RPS": "1000", "ARCANE_MCP_HTTP_DISCOVERY_RATE_LIMIT_BURST": "10000"},
+			nil,
+			config.DiscoveryConfig{HTTPDiscoveryRateLimitRPS: 1000, HTTPDiscoveryRateLimitBurst: 10000},
+			true, "",
+		},
 		{"unreadable switch", map[string]string{"ARCANE_MCP_HTTP_SERVER_CARD": "maybe"}, nil, config.DiscoveryConfig{}, false, "ARCANE_MCP_HTTP_SERVER_CARD"},
 		{"unreadable rate", map[string]string{"ARCANE_MCP_HTTP_DISCOVERY_RATE_LIMIT_RPS": "fast"}, nil, config.DiscoveryConfig{}, false, "ARCANE_MCP_HTTP_DISCOVERY_RATE_LIMIT_RPS"},
 		{"unreadable burst", map[string]string{"ARCANE_MCP_HTTP_DISCOVERY_RATE_LIMIT_BURST": "lots"}, nil, config.DiscoveryConfig{}, false, "ARCANE_MCP_HTTP_DISCOVERY_RATE_LIMIT_BURST"},

@@ -265,7 +265,7 @@ func TestDispatch_Elicitation_RoundTripState(t *testing.T) {
 		wantError string
 	}{
 		{"answer for other arguments", mrtrRequest(accept, first.RequestState), map[string]any{"volumeName": "other"}, 0, "Asking the user to confirm it failed"},
-		{"forged state", mrtrRequest(accept, "arcane-confirm/v1:00"), map[string]any{"volumeName": "data"}, 0, "Asking the user to confirm it failed"},
+		{"forged state", mrtrRequest(accept, "arcane-confirm/v2:00"), map[string]any{"volumeName": "data"}, 0, "Asking the user to confirm it failed"},
 		{"answer of the wrong type", mrtrRequest(wrongType, first.RequestState), map[string]any{"volumeName": "data"}, 0, "Asking the user to confirm it failed"},
 		{"matching answer", mrtrRequest(accept, first.RequestState), map[string]any{"volumeName": "data"}, 1, ""},
 	}

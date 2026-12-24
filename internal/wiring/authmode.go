@@ -474,13 +474,13 @@ func (g *AuthGate) check(w http.ResponseWriter, r *http.Request, addr, instance,
 func (g *AuthGate) refuseEndpointCheck(w http.ResponseWriter, r *http.Request, addr, instance string, err error) {
 	// The check was charged when it started.
 	if errors.Is(err, arcane.ErrDestinationRefused) {
-		slog.Info("HTTP request refused: an Arcane URL on an address this server does not connect to", "addr", addr, "arcane", arcane.URLOrigin(instance))
+		slog.Info("HTTP request refused: an Arcane URL on an address this server does not connect to", "addr", addr, "arcane", loggedOrigin(instance))
 		Refuse(w, r, http.StatusForbidden, InstanceHeader+" names an address this server does not connect to")
 		return
 	}
 	// The error names the URL with its path: the log gets the scheme and
 	// host only (D56).
-	slog.Info("HTTP request refused: could not check the API key with the client's Arcane", "arcane", arcane.URLOrigin(instance))
+	slog.Info("HTTP request refused: could not check the API key with the client's Arcane", "arcane", loggedOrigin(instance))
 	w.Header().Set("Retry-After", retryAfterSeconds)
 	Refuse(w, r, http.StatusServiceUnavailable, "could not check the API key with the Arcane at "+InstanceHeader+", retry later")
 }
