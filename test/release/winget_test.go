@@ -95,6 +95,10 @@ func TestWingetManifests_Rendered_ValidateAgainstTheSchemas(t *testing.T) {
 	if locale["License"] != "MIT" || locale["PackageName"] != "arcane-mcp" || locale["Moniker"] != "arcane-mcp" {
 		t.Errorf("locale: license %v name %v moniker %v", locale["License"], locale["PackageName"], locale["Moniker"])
 	}
+	links, _ := locale["Documentations"].([]any)
+	if locale["PrivacyUrl"] != "https://docs.jmrp.io/arcane-mcp/privacy/" || len(links) != 1 {
+		t.Errorf("locale: privacy %v documentation %v, want the privacy page and one documentation link", locale["PrivacyUrl"], locale["Documentations"])
+	}
 }
 
 // renderWingetFromStandIns renders the manifests twice from stand-in

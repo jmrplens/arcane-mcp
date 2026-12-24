@@ -63,8 +63,8 @@ env:
   # Pinned and verified twice (SHA-256 and the registry's own keyless
   # signature): this binary runs in a job that holds the OIDC identity the
   # registry trusts for the namespace.
-  MCP_PUBLISHER_VERSION: "v1.8.26"
-  MCP_PUBLISHER_SHA256: "0236fbded8db89b856ac1497158895350e29343e57d6106647ee30cd570af2e6"
+  MCP_PUBLISHER_VERSION: "v1.8.41"
+  MCP_PUBLISHER_SHA256: "19c312e8ca959461cdcd66dd64439a0cbfba0ba0ad546faf9ab2b69d66955821"
 
 jobs:
   registry:
@@ -192,9 +192,12 @@ jobs:
           "$MCP_PUBLISHER" validate
           git --no-pager diff -- server.json
 
-      # The registry validates every package by fetching it; retry only the
-      # errors it labels transient ("wait for validation to complete" is its
-      # NuGet validator's wording for a version nuget.org has not listed yet).
+      # The registry validates every package by fetching it; retry the errors
+      # it labels transient ("wait for validation to complete" is its NuGet
+      # validator's wording for a version nuget.org has not listed yet) and
+      # "PyPI package '...' not found", which PyPI's JSON API can cause for a
+      # moment on a project's very first release: verify-published has read
+      # the package back before this job runs, so the name is there.
       # A version already published is success (a re-run of this job).
       - name: Publish
         if: ${{ !inputs.rehearsal }}
@@ -207,7 +210,7 @@ jobs:
             status=${PIPESTATUS[0]}
             [ "$status" -eq 0 ] && break
             grep -q "cannot publish duplicate version" publish.log && { echo "::notice::${VERSION} is already in the registry"; status=0; break; }
-            grep -qE "take a moment to appear|retry later|retry shortly|validation timed out|wait for validation to complete" publish.log || break
+            grep -qE "take a moment to appear|retry later|retry shortly|validation timed out|wait for validation to complete|PyPI package '[^']+' not found" publish.log || break
             echo "::notice::the registry asked to retry (attempt ${attempt}); waiting 60s"
             sleep 60
           done

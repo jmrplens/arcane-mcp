@@ -21,7 +21,9 @@ Checks:
   - each nuspec has the package's id and version, its package types
     (DotnetTool and McpServer for the pointer, DotnetToolRidPackage for the
     others), the MIT expression with the licenseUrl nuget.org requires
-    beside it, the readme and icon it names, and this repository's URL;
+    beside it, LICENSE's copyright line, the release's notes page, the
+    readme and icon it names, and this repository's URL with the commit
+    manifest.json records (no commit attribute when it records none);
   - the pointer's DotnetToolSettings.xml (version 2) declares the command
     and maps the six runtime identifiers to the six packages; its README is
     nuget/README.md (mcp-name line included); its .mcp/server.json is the
@@ -134,7 +136,7 @@ def check_entries(label, zf, expected, executable):
     return {n: zf.read(n) for n in names}
 
 
-def check_common(label, data, pkg_id, version, package_types, notices):
+def check_common(label, data, pkg_id, version, commit, package_types, notices):
     if b"/" + pkg_id.encode() + b".nuspec" not in data.get("_rels/.rels", b""):
         problem("{}: _rels/.rels does not name /{}.nuspec".format(label, pkg_id))
     try:
@@ -150,7 +152,8 @@ def check_common(label, data, pkg_id, version, package_types, notices):
 
     want = {"id": pkg_id, "version": version, "licenseUrl": "https://licenses.nuget.org/MIT",
             "projectUrl": build_nuget.DOCS, "readme": "README.md", "icon": "icon.png",
-            "authors": build_nuget.AUTHORS}
+            "authors": build_nuget.AUTHORS, "copyright": build_nuget.copyright_line(),
+            "releaseNotes": build_nuget.release_notes(version)}
     for tag, value in want.items():
         if text(tag) != value:
             problem("{}: nuspec <{}> is {!r}, expected {!r}".format(label, tag, text(tag), value))
@@ -160,6 +163,8 @@ def check_common(label, data, pkg_id, version, package_types, notices):
     repo = meta.find(NS + "repository")
     if repo is None or repo.get("url") != build_nuget.REPO:
         problem("{}: nuspec repository is not {}".format(label, build_nuget.REPO))
+    elif repo.get("commit") != commit:
+        problem("{}: nuspec repository commit is {!r}, manifest.json records {!r}".format(label, repo.get("commit"), commit))
     types = sorted(t.get("name") for t in meta.iter(NS + "packageType"))
     if types != sorted(package_types):
         problem("{}: package types {}, expected {}".format(label, types, sorted(package_types)))
@@ -183,7 +188,7 @@ def settings(label, raw):
     return root
 
 
-def check_rid(path, version, entry, binaries, notices):
+def check_rid(path, version, commit, entry, binaries, notices):
     label = os.path.basename(path)
     rid, pkg_id = entry["rid"], entry["id"]
     exe = COMMAND + (".exe" if rid.startswith("win") else "")
@@ -195,7 +200,7 @@ def check_rid(path, version, entry, binaries, notices):
     check_signable(label, raw)
     with zipfile.ZipFile(path) as zf:
         data = check_entries(label, zf, expected, binary_arc)
-    check_common(label, data, pkg_id, version, ["DotnetToolRidPackage"], notices)
+    check_common(label, data, pkg_id, version, commit, ["DotnetToolRidPackage"], notices)
     root = settings(label, data.get("tools/any/{}/DotnetToolSettings.xml".format(rid), b""))
     if root is not None:
         cmds = [(c.get("Name"), c.get("EntryPoint"), c.get("Runner")) for c in root.iter("Command")]
@@ -213,7 +218,7 @@ def check_rid(path, version, entry, binaries, notices):
     problems.extend(validate_pypi.problems[before:])
 
 
-def check_pointer(path, version, notices):
+def check_pointer(path, version, commit, notices):
     label = os.path.basename(path)
     settings_arc = "tools/{}/any/DotnetToolSettings.xml".format(build_nuget.TOOL_FRAMEWORK)
     expected = ["[Content_Types].xml", "_rels/.rels", ID + ".nuspec", settings_arc, ".mcp/server.json",
@@ -222,7 +227,7 @@ def check_pointer(path, version, notices):
     check_signable(label, raw)
     with zipfile.ZipFile(path) as zf:
         data = check_entries(label, zf, expected, None)
-    check_common(label, data, ID, version, ["DotnetTool", "McpServer"], notices)
+    check_common(label, data, ID, version, commit, ["DotnetTool", "McpServer"], notices)
     root = settings(label, data.get(settings_arc, b""))
     if root is not None:
         cmds = [(c.get("Name"), c.get("EntryPoint"), c.get("Runner")) for c in root.iter("Command")]
@@ -251,12 +256,12 @@ def check_pointer(path, version, notices):
             label, build_nuget.MCP_NAME, ID, version))
 
 
-def check_reproducible(out, version, binaries, files):
+def check_reproducible(out, version, commit, binaries, files):
     second = tempfile.mkdtemp(prefix="arcane-mcp-nuget-")
     try:
         result = subprocess.run(
             [sys.executable, os.path.join(ROOT, "scripts", "build_nuget.py"), "--binaries", binaries,
-             "--version", version, "--out", second], capture_output=True, text=True, check=False)
+             "--version", version, "--out", second] + (["--commit", commit] if commit else []), capture_output=True, text=True, check=False)
         if result.returncode != 0:
             return problem("a second build failed: " + result.stderr.strip())
         for name in files:
@@ -342,7 +347,7 @@ def main():
     args = parser.parse_args()
 
     manifest = json.loads(read(os.path.join(args.out, "manifest.json"), "r"))
-    version = manifest.get("version")
+    version, commit = manifest.get("version"), manifest.get("commit")
     if args.version and args.version != version:
         problem("the packages are {}, expected {}".format(version, args.version))
     if manifest.get("verified") is not True:
@@ -365,12 +370,12 @@ def main():
         if not os.path.isfile(path):
             continue
         if entry["rid"]:
-            check_rid(path, version, entry, args.binaries, notices)
+            check_rid(path, version, commit, entry, args.binaries, notices)
         else:
-            check_pointer(path, version, notices)
+            check_pointer(path, version, commit, notices)
         print("  {}  {} bytes".format(entry["file"], os.path.getsize(path)))
     if args.binaries and not problems:
-        check_reproducible(args.out, version, args.binaries, expected)
+        check_reproducible(args.out, version, commit, args.binaries, expected)
         if not problems:
             print("  a second build from the same binaries is byte-identical")
     if args.smoke and not problems:

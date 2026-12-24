@@ -28,6 +28,18 @@
         "ARCANE_MCP_ICONS",
         "-e",
         "ARCANE_MCP_OUTPUT_SCHEMAS",
+        "-e",
+        "ARCANE_MCP_EXCLUDE_TOOLS",
+        "-e",
+        "ARCANE_MCP_ELICITATION",
+        "-e",
+        "ARCANE_MCP_TIMEOUT",
+        "-e",
+        "ARCANE_MCP_ACTION_TIMEOUT",
+        "-e",
+        "ARCANE_MCP_MAX_DOWNLOAD_BYTES",
+        "-e",
+        "ARCANE_MCP_AUDIT_LOG",
         "ghcr.io/jmrplens/arcane-mcp:latest"
       ]
     }

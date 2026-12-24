@@ -5,6 +5,7 @@
   "description": "Model Context Protocol server for Arcane, the Docker management UI: every Arcane API capability (536 actions in 53 domains: containers, images, Compose projects, volumes, networks, Swarm, environments, registries, GitOps, templates, backups, vulnerability scans) as tools. One static Go binary or container image. Runs over stdio or Streamable HTTP, offers dynamic, meta and individual tool surfaces, read-only and safe modes, and confirmation before anything destructive.",
   "author": "José M. Requena Plens",
   "authorUrl": "https://github.com/jmrplens",
+  "category": "developer",
   "homepage": "https://docs.jmrp.io/arcane-mcp/",
   "icon": "https://docs.jmrp.io/arcane-mcp/logo-512.png",
   "tags": [
@@ -16,6 +17,121 @@
     "devops",
     "mcp",
     "go"
+  ],
+  "artifacts": {
+    "docker": {
+      "imageName": "ghcr.io/jmrplens/arcane-mcp"
+    },
+    "npm": {
+      "packageName": "@jmrp.io/arcane-mcp"
+    },
+    "pypi": {
+      "packageName": "jmrplens-arcane-mcp"
+    }
+  },
+  "deploymentOptions": [
+    {
+      "installationMethod": "docker",
+      "description": "Container image (GHCR). Needs Docker",
+      "isRecommended": true,
+      "installationDetails": {
+        "imageName": "ghcr.io/jmrplens/arcane-mcp"
+      },
+      "connection": {
+        "type": "stdio",
+        "command": "docker",
+        "args": [
+          "run",
+          "-i",
+          "--rm",
+          "-e",
+          "ARCANE_URL",
+          "-e",
+          "ARCANE_API_KEY",
+          "ghcr.io/jmrplens/arcane-mcp:latest"
+        ],
+        "configSchema": {
+          "properties": {
+            "ARCANE_API_KEY": {
+              "description": "Arcane API key. Every action runs with its permissions",
+              "type": "string"
+            },
+            "ARCANE_URL": {
+              "description": "Arcane server URL, reachable from where the server runs",
+              "type": "string"
+            }
+          },
+          "required": [
+            "ARCANE_URL",
+            "ARCANE_API_KEY"
+          ],
+          "type": "object"
+        }
+      }
+    },
+    {
+      "installationMethod": "npm",
+      "description": "npm package that runs the native binary. Needs Node.js",
+      "installationDetails": {
+        "packageName": "@jmrp.io/arcane-mcp"
+      },
+      "connection": {
+        "type": "stdio",
+        "command": "npx",
+        "args": [
+          "-y",
+          "@jmrp.io/arcane-mcp"
+        ],
+        "configSchema": {
+          "properties": {
+            "ARCANE_API_KEY": {
+              "description": "Arcane API key. Every action runs with its permissions",
+              "type": "string"
+            },
+            "ARCANE_URL": {
+              "description": "Arcane server URL, reachable from where the server runs",
+              "type": "string"
+            }
+          },
+          "required": [
+            "ARCANE_URL",
+            "ARCANE_API_KEY"
+          ],
+          "type": "object"
+        }
+      }
+    },
+    {
+      "installationMethod": "python",
+      "description": "PyPI package that runs the native binary. Needs uv",
+      "installationDetails": {
+        "packageName": "jmrplens-arcane-mcp"
+      },
+      "connection": {
+        "type": "stdio",
+        "command": "uvx",
+        "args": [
+          "jmrplens-arcane-mcp"
+        ],
+        "configSchema": {
+          "properties": {
+            "ARCANE_API_KEY": {
+              "description": "Arcane API key. Every action runs with its permissions",
+              "type": "string"
+            },
+            "ARCANE_URL": {
+              "description": "Arcane server URL, reachable from where the server runs",
+              "type": "string"
+            }
+          },
+          "required": [
+            "ARCANE_URL",
+            "ARCANE_API_KEY"
+          ],
+          "type": "object"
+        }
+      }
+    }
   ],
   "tools": [
     {

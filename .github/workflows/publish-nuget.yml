@@ -146,7 +146,7 @@ jobs:
       - name: Build the packages
         run: |
           python3 --version
-          python3 scripts/build_nuget.py --binaries dist/assets --version "$VERSION" --out dist/nuget
+          python3 scripts/build_nuget.py --binaries dist/assets --version "$VERSION" --commit "$(git rev-parse HEAD)" --out dist/nuget
 
       - name: Validate the packages
         run: python3 scripts/validate_nuget.py dist/nuget --version "$VERSION" --binaries dist/assets --smoke --dotnet "$DOTNET_ROOT/dotnet"

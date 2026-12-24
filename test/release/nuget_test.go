@@ -132,9 +132,11 @@ func TestNuGetScripts_StandInBinaries_BuildValidateAndRefuse(t *testing.T) {
 		b, runErr := cmd.CombinedOutput()
 		return string(b), runErr
 	}
-	build := func(assets, out string) (string, error) {
-		return run(filepath.Join(root, "scripts", "build_nuget.py"), "--binaries", assets, "--version", version, "--out", out)
+	commit := strings.Repeat("0123456789", 4)
+	buildAt := func(sha, assets, out string) (string, error) {
+		return run(filepath.Join(root, "scripts", "build_nuget.py"), "--binaries", assets, "--version", version, "--commit", sha, "--out", out)
 	}
+	build := func(assets, out string) (string, error) { return buildAt(commit, assets, out) }
 	validate := func(assets, out string) (string, error) {
 		return run(filepath.Join(root, "scripts", "validate_nuget.py"), out, "--version", version, "--binaries", assets)
 	}
@@ -153,6 +155,19 @@ func TestNuGetScripts_StandInBinaries_BuildValidateAndRefuse(t *testing.T) {
 	}
 	pointer := filepath.Join(out, "packages", nugetID+"."+version+".nupkg")
 	checkNuGetIDs(t, filepath.Join(out, "packages"), version)
+	for _, want := range []string{
+		`<repository type="git" url="https://github.com/jmrplens/arcane-mcp" commit="` + commit + `" />`,
+		"<releaseNotes>https://github.com/jmrplens/arcane-mcp/releases/tag/v" + version + "</releaseNotes>",
+		"<copyright>Copyright (c) 2026 José M. Requena Plens</copyright>",
+	} {
+		if nuspec := string(readZipEntry(t, pointer, nugetID+".nuspec")); !strings.Contains(nuspec, want) {
+			t.Errorf("the pointer's nuspec lacks %s:\n%s", want, nuspec)
+		}
+	}
+	if b, buildErr := buildAt("main", assets, t.TempDir()); buildErr == nil || !strings.Contains(b, "full commit SHA") {
+		t.Errorf("build_nuget accepted a commit that is not a SHA: %v\n%s", buildErr, b)
+	}
+	t.Run("another commit", func(t *testing.T) { checkOtherCommitRefused(t, assets, build, validate) })
 	var doc any
 	if decodeErr := json.Unmarshal(readZipEntry(t, pointer, ".mcp/server.json"), &doc); decodeErr != nil {
 		t.Fatal(decodeErr)
@@ -187,6 +202,28 @@ func TestNuGetScripts_StandInBinaries_BuildValidateAndRefuse(t *testing.T) {
 	}
 	if b, checkErr := validate(assets, out); checkErr == nil || !strings.Contains(b, "expected exactly") {
 		t.Errorf("validate_nuget accepted a stray file in packages/: %v\n%s", checkErr, b)
+	}
+}
+
+// checkOtherCommitRefused builds the packages, changes the commit the
+// manifest records and wants validate_nuget.py to refuse the nuspecs.
+func checkOtherCommitRefused(t *testing.T, assets string, build, validate func(string, string) (string, error)) {
+	t.Helper()
+	dst := t.TempDir()
+	if b, buildErr := build(assets, dst); buildErr != nil {
+		t.Fatalf("build_nuget: %v\n%s", buildErr, b)
+	}
+	path := filepath.Join(dst, "manifest.json")
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	other := strings.Replace(string(data), `"commit": "0123`, `"commit": "ffff`, 1)
+	if writeErr := os.WriteFile(path, []byte(other), 0o600); writeErr != nil {
+		t.Fatal(writeErr)
+	}
+	if b, checkErr := validate(assets, dst); checkErr == nil || !strings.Contains(b, "repository commit is") {
+		t.Errorf("validate_nuget accepted nuspecs naming another commit: %v\n%s", checkErr, b)
 	}
 }
 
@@ -259,7 +296,7 @@ func TestPublishNuGet_Workflow_BuildsValidatesAndNeverPushes(t *testing.T) {
 	}
 	for _, want := range []string{"verified", "sdk", "minimum sdk", "built", "validated", "validated with the minimum sdk", "digests", "handed on"} {
 		if !found[want] {
-			t.Errorf("publish-nuget: step %q missing or wrong (signature checked outside a rehearsal, both SDKs held to their SHA-512s, built into dist/nuget, validated with --smoke against the assets with each SDK, the validated packages' digests recorded as an output, handed on as nuget-packages)", want)
+			t.Errorf("publish-nuget: step %q missing or wrong (signature checked outside a rehearsal, both SDKs held to their SHA-512s, built into dist/nuget at the checked-out commit, validated with --smoke against the assets with each SDK, the validated packages' digests recorded as an output, handed on as nuget-packages)", want)
 		}
 	}
 	var outputs struct {
@@ -382,7 +419,7 @@ func checkNuGetBuildStep(t *testing.T, s step, found map[string]bool) {
 	case strings.Contains(s.Run, "cosign verify-blob"):
 		found["verified"] = s.If == "${{ !inputs.rehearsal }}" && strings.Contains(s.Run, "release.yml@refs/tags/${RELEASE_TAG}")
 	case strings.Contains(s.Run, "scripts/build_nuget.py"):
-		found["built"] = strings.Contains(s.Run, "--out dist/nuget")
+		found["built"] = strings.Contains(s.Run, "--out dist/nuget") && strings.Contains(s.Run, `--commit "$(git rev-parse HEAD)"`)
 	case strings.Contains(s.Run, "sha256sum -- *.nupkg"):
 		found["digests"] = s.ID == "digests" && s.WorkingDirectory == "dist/nuget/packages" && strings.Contains(s.Run, `"$GITHUB_OUTPUT"`) &&
 			found["validated"] && found["validated with the minimum sdk"]

@@ -1,6 +1,6 @@
 ---
 title: Installation
-description: Every way to install arcane-mcp — the release binary, Homebrew, winget, Docker, npm, PyPI, NuGet, the Claude Desktop extension or go install — what each needs, how it upgrades, and how a release reaches every channel.
+description: Every way to install arcane-mcp — the release binary, Homebrew, winget, Docker, npm, PyPI, NuGet, the Claude Desktop extension, an agent plugin or go install — what each needs, how it upgrades, and how a release reaches every channel.
 ---
 
 :::caution[Nothing is published yet]
@@ -21,6 +21,7 @@ arcane-mcp is one static Go binary with no runtime dependencies. Every channel b
 | [PyPI](/arcane-mcp/install/pypi/) | A wheel that puts the binary on the environment's scripts path | Python 3.9 or later (uv or pipx optional) | With the tool that installed it: uv, pipx or pip | Linux (glibc and musl), macOS 13 or later, Windows; x86-64 and arm64 |
 | [NuGet](/arcane-mcp/install/nuget/) | A .NET tool whose command is the binary, one package per runtime identifier | The .NET 10 SDK or later | With the .NET SDK | Linux (glibc and musl), macOS 13 or later, Windows; x64 and arm64 |
 | [Claude Desktop extension](/arcane-mcp/install/mcpb/) | A `.mcpb` bundle per operating system, with a settings form | Claude Desktop 0.10.0 or later | Install the newer bundle | macOS 13 or later (Apple Silicon and Intel), Windows (x64), Linux (x86-64 and arm64) |
+| [Agent plugin](/arcane-mcp/install/agent-plugin/) | A plugin for Claude Code, and for Agent Plugins hosts, that runs the container image | Docker or a compatible runtime, and a client that takes plugins | Pull the image again | The image's: `linux/amd64` and `linux/arm64` |
 | [go install](/arcane-mcp/install/go-install/) | A binary built on your machine from the module | Go 1.27.5 or later (Go 1.21 or later downloads it) | `go install` again | Wherever Go builds |
 
 :::note[The server never updates itself]

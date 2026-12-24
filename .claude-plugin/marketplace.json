@@ -1,0 +1,15 @@
+{
+  "name": "jmrplens-arcane-mcp",
+  "owner": {
+    "name": "José M. Requena Plens"
+  },
+  "description": "The Claude Code plugin of arcane-mcp, an MCP server for Arcane (Docker management).",
+  "plugins": [
+    {
+      "name": "arcane-mcp",
+      "source": "./",
+      "description": "Manage Docker through Arcane: runs the arcane-mcp container image as an MCP server and asks for your Arcane URL and API key.",
+      "homepage": "https://docs.jmrp.io/arcane-mcp/"
+    }
+  ]
+}

@@ -97,6 +97,7 @@ def main():
         + "Publisher: {}\n".format(quote(PUBLISHER))
         + "PublisherUrl: https://github.com/jmrplens\n"
         + "PublisherSupportUrl: {}/issues\n".format(REPO)
+        + "PrivacyUrl: https://docs.jmrp.io/arcane-mcp/privacy/\n"
         + "Author: {}\n".format(quote(PUBLISHER))
         + "PackageName: arcane-mcp\n"
         + "PackageUrl: https://docs.jmrp.io/arcane-mcp/\n"
@@ -108,6 +109,7 @@ def main():
         + "Moniker: arcane-mcp\n"
         + "Tags:\n" + "".join("- {}\n".format(t) for t in TAGS)
         + "ReleaseNotesUrl: {}/releases/tag/v{}\n".format(REPO, v)
+        + "Documentations:\n- DocumentLabel: Documentation\n  DocumentUrl: https://docs.jmrp.io/arcane-mcp/\n"
         + "ManifestType: defaultLocale\nManifestVersion: {}\n".format(SCHEMA),
     }
     if os.path.isdir(args.out):

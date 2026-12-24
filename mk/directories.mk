@@ -12,7 +12,7 @@
 #   make audit-package-names    # fail when a file tells a reader to install a package name
 #                               # this project does not publish (part of make check)
 #
-# The manifests themselves (plugin.json, mcp.json, .plugin/plugin.json, glama.json) are
+# The manifests themselves (plugin.json, mcp.json, .plugin/plugin.json, .claude-plugin/, glama.json) are
 # checked by test/release (schemas, VERSION, the catalog's size), part of go test ./...
 .PHONY: gen-lhm-manifest gen-llms check-lhm-manifest check-llms audit-install-buttons audit-package-names
 
@@ -38,10 +38,15 @@ audit-package-names:
 
 # LobeHub Marketplace: a manual step on a maintainer's machine after a release (the CLI needs an
 # interactive `lhm login` and `lhm github connect` once; site: development/directories).
-# Never run in CI.
-LOBEHUB_MARKET_CLI_VERSION := 0.0.50
+# Never run in CI. The CLI needs Node.js 22 or later.
+LOBEHUB_MARKET_CLI_VERSION := 0.4.2
 
 .PHONY: publish-lobehub
 
 publish-lobehub: check-lhm-manifest
+	@command -v node >/dev/null || { echo "publish-lobehub: Node.js 22 or later is needed"; exit 1; }
+	@major=$$(node -p 'process.versions.node.split(".")[0]'); \
+	  [ "$$major" -ge 22 ] || { echo "publish-lobehub: Node.js 22 or later is needed, found $$(node -v)"; exit 1; }
+	@want=$$(cat VERSION); got=$$(node -p 'require("./lhm.plugin.json").version'); \
+	  [ "$$want" = "$$got" ] || { echo "publish-lobehub: VERSION is $$want, lhm.plugin.json says $$got"; exit 1; }
 	npx -y @lobehub/market-cli@$(LOBEHUB_MARKET_CLI_VERSION) plugin update --dir "$(CURDIR)"

@@ -1,0 +1,87 @@
+{
+  "name": "arcane-mcp",
+  "version": "3.0.0",
+  "description": "MCP server for Arcane, the Docker management platform: every Arcane API capability (536 actions in 53 domains: containers, images, Compose projects, volumes, networks, Swarm, environments, registries, templates, backups, vulnerability scans) behind a 2-tool dynamic surface, 53 meta-tools or 536 individual tools, with resources, workflow prompts and completions.",
+  "author": {
+    "name": "José M. Requena Plens",
+    "url": "https://github.com/jmrplens"
+  },
+  "homepage": "https://docs.jmrp.io/arcane-mcp/",
+  "repository": "https://github.com/jmrplens/arcane-mcp",
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "arcane",
+    "docker",
+    "docker-compose",
+    "containers",
+    "swarm",
+    "devops",
+    "ai",
+    "llm"
+  ],
+  "userConfig": {
+    "arcane_url": {
+      "type": "string",
+      "title": "Arcane URL",
+      "description": "Your Arcane server's URL, reachable from inside the container (https://arcane.example.com)",
+      "required": true
+    },
+    "arcane_api_key": {
+      "type": "string",
+      "title": "Arcane API key",
+      "description": "A personal key from your Account page in Arcane, or a scoped one from System > API Keys. Every action runs with its permissions",
+      "required": true,
+      "sensitive": true
+    }
+  },
+  "mcpServers": {
+    "arcane": {
+      "type": "stdio",
+      "command": "docker",
+      "args": [
+        "run",
+        "-i",
+        "--rm",
+        "-e",
+        "ARCANE_URL",
+        "-e",
+        "ARCANE_API_KEY",
+        "-e",
+        "ARCANE_ENVIRONMENT_ID",
+        "-e",
+        "ARCANE_MCP_TOOL_SURFACE",
+        "-e",
+        "ARCANE_MCP_READ_ONLY",
+        "-e",
+        "ARCANE_MCP_SAFE_MODE",
+        "-e",
+        "ARCANE_SKIP_TLS_VERIFY",
+        "-e",
+        "ARCANE_MCP_LOG_LEVEL",
+        "-e",
+        "ARCANE_MCP_ICONS",
+        "-e",
+        "ARCANE_MCP_OUTPUT_SCHEMAS",
+        "-e",
+        "ARCANE_MCP_EXCLUDE_TOOLS",
+        "-e",
+        "ARCANE_MCP_ELICITATION",
+        "-e",
+        "ARCANE_MCP_TIMEOUT",
+        "-e",
+        "ARCANE_MCP_ACTION_TIMEOUT",
+        "-e",
+        "ARCANE_MCP_MAX_DOWNLOAD_BYTES",
+        "-e",
+        "ARCANE_MCP_AUDIT_LOG",
+        "ghcr.io/jmrplens/arcane-mcp:latest"
+      ],
+      "env": {
+        "ARCANE_URL": "${user_config.arcane_url}",
+        "ARCANE_API_KEY": "${user_config.arcane_api_key}"
+      }
+    }
+  }
+}

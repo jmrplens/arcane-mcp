@@ -1,7 +1,5 @@
 # jmrplens-arcane-mcp
 
-**Not published yet.** This is the page the package will show on PyPI from the first release on. Until then the name `jmrplens-arcane-mcp` is not this project's: do not install it, because whoever registers it first would receive your Arcane API key.
-
 A [Model Context Protocol](https://modelcontextprotocol.io/) server that exposes every capability of [Arcane](https://github.com/getarcaneapp/arcane), the Docker management UI, as MCP tools: containers, images, Compose projects, volumes, networks, Swarm, environments, registries, templates and more.
 
 An independent community project, not affiliated with or endorsed by the Arcane project.

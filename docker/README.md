@@ -1,7 +1,5 @@
 # arcane-mcp
 
-**Not published yet.** The commands on this page work from the first release on.
-
 An [MCP](https://modelcontextprotocol.io/) server that exposes every capability of [Arcane](https://github.com/getarcaneapp/arcane), the Docker management UI, as Model Context Protocol tools: containers, images, Compose projects, volumes, networks, Swarm, environments, registries, templates and more, each Arcane API operation reachable as one catalog action.
 
 An independent community project, not affiliated with or endorsed by the Arcane project.

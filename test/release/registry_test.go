@@ -17,6 +17,8 @@ import (
 	"testing"
 
 	"github.com/google/jsonschema-go/jsonschema"
+
+	"github.com/jmrplens/arcane-mcp/v3/internal/config"
 )
 
 // The schemas server.json and the .mcpb manifests are validated against,
@@ -245,41 +247,79 @@ func versionFile(t *testing.T) string {
 	return strings.TrimSpace(string(b))
 }
 
-func TestServerJSON_Env_SameEverywhereAndKnownToTheServer(t *testing.T) {
+// Two lists: the .mcpb bundles declare the settings their extension form has
+// (mcpb/manifest.json, checked beside it), every other package those same
+// entries and then the settings the form leaves out.
+func TestServerJSON_Env_SamePerKindAndKnownToTheServer(t *testing.T) {
 	path, _ := serverJSONPath()
-	var sj serverJSON
-	readJSON(t, path, &sj)
-	cfg, err := os.ReadFile(filepath.Join(root, "internal", "config", "config.go"))
-	if err != nil {
-		t.Fatal(err)
+	var doc struct {
+		Packages []struct {
+			RegistryType string            `json:"registryType"`
+			Identifier   string            `json:"identifier"`
+			Env          []json.RawMessage `json:"environmentVariables"`
+		} `json:"packages"`
 	}
-	first, err := json.Marshal(sj.Packages[0].Env)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, p := range sj.Packages[1:] {
-		got, marshalErr := json.Marshal(p.Env)
-		if marshalErr != nil {
-			t.Fatal(marshalErr)
+	readJSON(t, path, &doc)
+	lists := map[bool][]string{} // by "is a bundle"
+	for _, p := range doc.Packages {
+		var env []string
+		for _, raw := range p.Env {
+			var b bytes.Buffer
+			if err := json.Compact(&b, raw); err != nil {
+				t.Fatal(err)
+			}
+			env = append(env, b.String())
 		}
-		if !bytes.Equal(got, first) {
-			t.Errorf("%s declares other environment variables than %s", p.Identifier, sj.Packages[0].Identifier)
-		}
-	}
-	for _, v := range sj.Packages[0].Env {
-		if !bytes.Contains(cfg, []byte(`"`+v.Name+`"`)) {
-			t.Errorf("%s is not a variable internal/config reads", v.Name)
-		}
-	}
-	required := map[string]bool{}
-	for _, v := range sj.Packages[0].Env {
-		required[v.Name] = v.IsRequired
-		if v.Name == "ARCANE_API_KEY" && !v.IsSecret {
-			t.Error("ARCANE_API_KEY must be isSecret")
+		bundle := p.RegistryType == "mcpb"
+		if lists[bundle] == nil {
+			lists[bundle] = env
+		} else if !slices.Equal(env, lists[bundle]) {
+			t.Errorf("%s declares other environment variables than the packages of its kind", p.Identifier)
 		}
 	}
-	if !required["ARCANE_URL"] || !required["ARCANE_API_KEY"] {
-		t.Error("ARCANE_URL and ARCANE_API_KEY must be required (stdio refuses to start without them)")
+	bundles, rest := lists[true], lists[false]
+	if len(bundles) == 0 || len(rest) <= len(bundles) || !slices.Equal(rest[:len(bundles)], bundles) {
+		t.Fatalf("the bundles declare %d variables, the other packages %d: want the bundles' entries first, unchanged, then more", len(bundles), len(rest))
+	}
+	seen := map[string]envVar{}
+	for _, raw := range rest {
+		var v envVar
+		if err := json.Unmarshal([]byte(raw), &v); err != nil {
+			t.Fatal(err)
+		}
+		if _, dup := seen[v.Name]; dup {
+			t.Errorf("%s is declared twice", v.Name)
+		}
+		seen[v.Name] = v
+		checkDeclaredVariable(t, v)
+	}
+	if !seen["ARCANE_URL"].IsRequired || !seen["ARCANE_API_KEY"].IsRequired || !seen["ARCANE_API_KEY"].IsSecret {
+		t.Error("ARCANE_URL and ARCANE_API_KEY must be required (stdio refuses to start without them), the key secret")
+	}
+}
+
+// checkDeclaredVariable holds one server.json variable to the table --help
+// prints: the server reads it, and the default a client offers is the
+// server's own. A variable without a default says none: ARCANE_MCP_ACTION_TIMEOUT
+// has none because the server's 30m yields to a longer ARCANE_MCP_TIMEOUT, and
+// a client that filled 30m in would stop the server instead.
+func checkDeclaredVariable(t *testing.T, v envVar) {
+	t.Helper()
+	i := slices.IndexFunc(config.Variables, func(known config.Variable) bool { return known.Name == v.Name })
+	if i < 0 {
+		t.Errorf("%s is not a variable internal/config reads", v.Name)
+		return
+	}
+	want := config.Variables[i].Default
+	if v.Name == "ARCANE_MCP_ACTION_TIMEOUT" {
+		want = ""
+	}
+	got := ""
+	if v.Default != nil {
+		got = *v.Default
+	}
+	if got != want {
+		t.Errorf("%s: server.json's default is %q, the server's %q", v.Name, got, want)
 	}
 }
 
@@ -407,6 +447,44 @@ func TestMCPBManifest_UserConfig_MatchesServerJSON(t *testing.T) {
 		if !used[key] {
 			t.Errorf("user_config.%s is set by nothing", key)
 		}
+	}
+}
+
+// The extension lists its tools before it runs (Claude Desktop shows them at
+// install). They are the default surface's: lhm.plugin.json carries that
+// surface's real tools/list, which make check regenerates and compares.
+// tools_generated stays, because the surface setting changes the list.
+func TestMCPBManifest_Tools_AreTheDefaultSurface(t *testing.T) {
+	type tool struct {
+		Name        string `json:"name"`
+		Description string `json:"description"`
+	}
+	var ext struct {
+		Tools            []tool `json:"tools"`
+		ToolsGenerated   bool   `json:"tools_generated"`
+		PromptsGenerated bool   `json:"prompts_generated"`
+	}
+	readJSON(t, "mcpb/manifest.json", &ext)
+	var listed struct {
+		Tools []tool `json:"tools"`
+	}
+	readJSON(t, "lhm.plugin.json", &listed)
+	names := func(tools []tool) []string {
+		var out []string
+		for _, x := range tools {
+			if x.Description == "" {
+				t.Errorf("%s has no description", x.Name)
+			}
+			out = append(out, x.Name)
+		}
+		slices.Sort(out)
+		return out
+	}
+	if got, want := names(ext.Tools), names(listed.Tools); len(want) == 0 || !slices.Equal(got, want) {
+		t.Errorf("mcpb/manifest.json lists the tools %v, the default surface serves %v", got, want)
+	}
+	if !ext.ToolsGenerated || !ext.PromptsGenerated {
+		t.Error("tools_generated and prompts_generated must stay true: the surface setting changes the tools, and the prompts are not listed")
 	}
 }
 
@@ -562,6 +640,7 @@ func checkRegistryStep(t *testing.T, s step, found map[string]bool) {
 		if s.If != "${{ !inputs.rehearsal }}" || !strings.Contains(s.Run, "login github-oidc") {
 			t.Error("publish must log in with GitHub OIDC and never run in a rehearsal")
 		}
+		checkRegistryRetries(t, s.Run)
 	case strings.Contains(s.Run, `"$MCP_PUBLISHER" validate`):
 		found["validate"] = true
 		if s.If != "${{ inputs.rehearsal }}" {
@@ -570,6 +649,31 @@ func checkRegistryStep(t *testing.T, s step, found map[string]bool) {
 	case strings.HasPrefix(s.Uses, "docker/login-action@"):
 		if s.If != "${{ !inputs.rehearsal }}" {
 			t.Error("no registry login in a rehearsal")
+		}
+	}
+}
+
+// checkRegistryRetries holds the publish step's retry pattern to the
+// registry's own wording: a package its index has not listed yet is retried,
+// a refusal that waiting cannot change is not.
+func checkRegistryRetries(t *testing.T, run string) {
+	t.Helper()
+	m := regexp.MustCompile(`grep -qE "([^"]+)" publish\.log \|\| break`).FindStringSubmatch(run)
+	if m == nil {
+		t.Error("the publish step has no retry pattern")
+		return
+	}
+	retry := regexp.MustCompile(m[1])
+	for message, want := range map[string]bool{
+		"PyPI package 'jmrplens-arcane-mcp' not found (status: 404)": true,
+		"please retry later":                                                    true,
+		"NuGet: wait for validation to complete":                                true,
+		"PyPI package 'jmrplens-arcane-mcp' ownership validation failed":        false,
+		"You do not have permission to publish this server":                     false,
+		"NPM package '@jmrp.io/arcane-mcp' is missing required 'mcpName' field": false,
+	} {
+		if retry.MatchString(message) != want {
+			t.Errorf("the publish step retries %q: %v, want %v", message, !want, want)
 		}
 	}
 }

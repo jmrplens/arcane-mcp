@@ -21,6 +21,16 @@
     "directory": "npm/arcane-mcp"
   },
   "license": "MIT",
+  "funding": [
+    {
+      "type": "github",
+      "url": "https://github.com/sponsors/jmrplens"
+    },
+    {
+      "type": "ko-fi",
+      "url": "https://ko-fi.com/jmrplens"
+    }
+  ],
   "author": "José M. Requena Plens",
   "type": "commonjs",
   "bin": {

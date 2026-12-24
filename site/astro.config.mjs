@@ -193,6 +193,11 @@ export default defineConfig({
 							translations: { es: "Extensión de Claude Desktop" },
 						},
 						{
+							slug: "install/agent-plugin",
+							label: "Agent plugin",
+							translations: { es: "Plugin para agentes" },
+						},
+						{
 							slug: "install/go-install",
 							label: "go install",
 							translations: { es: "go install" },

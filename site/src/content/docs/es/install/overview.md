@@ -1,6 +1,6 @@
 ---
 title: Instalación
-description: Todas las formas de instalar arcane-mcp —el binario de la versión, Homebrew, winget, Docker, npm, PyPI, NuGet, la extensión de Claude Desktop o go install—, qué necesita cada una, cómo se actualiza y cómo llega una versión a cada canal.
+description: Todas las formas de instalar arcane-mcp —el binario de la versión, Homebrew, winget, Docker, npm, PyPI, NuGet, la extensión de Claude Desktop, un plugin para agentes o go install—, qué necesita cada una, cómo se actualiza y cómo llega una versión a cada canal.
 ---
 
 :::caution[Aún no hay nada publicado]
@@ -21,6 +21,7 @@ arcane-mcp es un único binario estático de Go sin dependencias en tiempo de ej
 | [PyPI](/arcane-mcp/es/install/pypi/) | Un wheel que pone el binario en la ruta de scripts del entorno | Python 3.9 o posterior (uv o pipx, opcionales) | Con la herramienta que lo instaló: uv, pipx o pip | Linux (glibc y musl), macOS 13 o posterior, Windows; x86-64 y arm64 |
 | [NuGet](/arcane-mcp/es/install/nuget/) | Una herramienta .NET cuya orden es el binario, un paquete por identificador de runtime | El SDK de .NET 10 o posterior | Con el SDK de .NET | Linux (glibc y musl), macOS 13 o posterior, Windows; x64 y arm64 |
 | [Extensión de Claude Desktop](/arcane-mcp/es/install/mcpb/) | Un paquete `.mcpb` por sistema operativo, con un formulario de ajustes | Claude Desktop 0.10.0 o posterior | Instalar el paquete nuevo | macOS 13 o posterior (Apple Silicon e Intel), Windows (x64), Linux (x86-64 y arm64) |
+| [Plugin para agentes](/arcane-mcp/es/install/agent-plugin/) | Un plugin para Claude Code, y para los anfitriones de Agent Plugins, que ejecuta la imagen de contenedor | Docker o un entorno compatible, y un cliente que admita plugins | Descargar la imagen de nuevo | Las de la imagen: `linux/amd64` y `linux/arm64` |
 | [go install](/arcane-mcp/es/install/go-install/) | Un binario compilado en tu máquina a partir del módulo | Go 1.27.5 o posterior (Go 1.21 o posterior la descarga) | Volver a ejecutar `go install` | Donde compile Go |
 
 :::note[El servidor nunca se actualiza solo]

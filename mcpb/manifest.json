@@ -50,6 +50,16 @@
       }
     }
   },
+  "tools": [
+    {
+      "name": "arcane_find_action",
+      "description": "Search the Arcane action catalog and return the matching action IDs with their parameters. Read-only, answered without calling Arcane."
+    },
+    {
+      "name": "arcane_execute_action",
+      "description": "Run one Arcane action by its ID. Destructive actions need the user's confirmation."
+    }
+  ],
   "tools_generated": true,
   "prompts_generated": true,
   "keywords": [

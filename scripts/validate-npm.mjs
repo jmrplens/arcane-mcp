@@ -10,7 +10,8 @@
 // Checks:
 //   - the seven packages, in publish order (six platforms, then the
 //     launcher), carry one version (and --version's, when given), the MIT
-//     license, this repository's URL and exactly the files they declare;
+//     license, this repository's URL, its issues page, the funding links and
+//     exactly the files they declare;
 //   - each platform package confines itself to one os and one cpu and carries
 //     its binary, executable, with the SHA-256 build-npm recorded (and the
 //     release asset's in --binaries, when given);
@@ -33,7 +34,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { BOOTSTRAP_VERSION, PLATFORMS } from "./build-npm.mjs";
+import { BOOTSTRAP_VERSION, BUGS, FUNDING, PLATFORMS } from "./build-npm.mjs";
 
 const SCOPE = "@jmrp.io";
 const NAME = "arcane-mcp";
@@ -74,6 +75,8 @@ function checkCommon(pkg, dir, version) {
   if (pkg.version !== version) problem(`${pkg.name}: version ${pkg.version}, expected ${version}`);
   if (pkg.license !== "MIT") problem(`${pkg.name}: license ${pkg.license}`);
   if (pkg.repository?.url !== REPO_URL) problem(`${pkg.name}: repository.url ${pkg.repository?.url} (trusted publishing needs ${REPO_URL})`);
+  if (pkg.bugs !== BUGS) problem(`${pkg.name}: bugs ${JSON.stringify(pkg.bugs)}, expected ${BUGS}`);
+  if (JSON.stringify(pkg.funding) !== JSON.stringify(FUNDING)) problem(`${pkg.name}: funding ${JSON.stringify(pkg.funding)}, expected ${JSON.stringify(FUNDING)}`);
   for (const file of pkg.files ?? []) {
     if (!existsSync(join(dir, file))) problem(`${pkg.name}: declares ${file}, which is missing`);
   }

@@ -370,6 +370,43 @@
           "isRequired": false,
           "default": "true",
           "format": "boolean"
+        },
+        {
+          "name": "ARCANE_MCP_EXCLUDE_TOOLS",
+          "description": "Comma-separated action IDs (image.prune), domains (swarm_node) or tool names to hide",
+          "isRequired": false
+        },
+        {
+          "name": "ARCANE_MCP_ELICITATION",
+          "description": "Ask the user to confirm destructive actions through MCP elicitation when the client supports it. When false, they are refused without confirm: true",
+          "isRequired": false,
+          "default": "true",
+          "format": "boolean"
+        },
+        {
+          "name": "ARCANE_MCP_TIMEOUT",
+          "description": "Timeout of one non-streaming Arcane request, with a unit (90s, 2m)",
+          "isRequired": false,
+          "default": "1m0s"
+        },
+        {
+          "name": "ARCANE_MCP_ACTION_TIMEOUT",
+          "description": "Overall deadline of one action, streams and downloads included, with a unit. At least ARCANE_MCP_TIMEOUT; unset, 30m or ARCANE_MCP_TIMEOUT when that is longer",
+          "isRequired": false
+        },
+        {
+          "name": "ARCANE_MCP_MAX_DOWNLOAD_BYTES",
+          "description": "Cap for downloads and collected stream output, in bytes",
+          "isRequired": false,
+          "default": "4194304",
+          "format": "number"
+        },
+        {
+          "name": "ARCANE_MCP_AUDIT_LOG",
+          "description": "Write one info log record per tool call to standard error",
+          "isRequired": false,
+          "default": "true",
+          "format": "boolean"
         }
       ]
     },
@@ -452,6 +489,43 @@
         {
           "name": "ARCANE_MCP_OUTPUT_SCHEMAS",
           "description": "Declare an output schema on every tool and make each result fit it. Set false for a client that mishandles output schemas",
+          "isRequired": false,
+          "default": "true",
+          "format": "boolean"
+        },
+        {
+          "name": "ARCANE_MCP_EXCLUDE_TOOLS",
+          "description": "Comma-separated action IDs (image.prune), domains (swarm_node) or tool names to hide",
+          "isRequired": false
+        },
+        {
+          "name": "ARCANE_MCP_ELICITATION",
+          "description": "Ask the user to confirm destructive actions through MCP elicitation when the client supports it. When false, they are refused without confirm: true",
+          "isRequired": false,
+          "default": "true",
+          "format": "boolean"
+        },
+        {
+          "name": "ARCANE_MCP_TIMEOUT",
+          "description": "Timeout of one non-streaming Arcane request, with a unit (90s, 2m)",
+          "isRequired": false,
+          "default": "1m0s"
+        },
+        {
+          "name": "ARCANE_MCP_ACTION_TIMEOUT",
+          "description": "Overall deadline of one action, streams and downloads included, with a unit. At least ARCANE_MCP_TIMEOUT; unset, 30m or ARCANE_MCP_TIMEOUT when that is longer",
+          "isRequired": false
+        },
+        {
+          "name": "ARCANE_MCP_MAX_DOWNLOAD_BYTES",
+          "description": "Cap for downloads and collected stream output, in bytes",
+          "isRequired": false,
+          "default": "4194304",
+          "format": "number"
+        },
+        {
+          "name": "ARCANE_MCP_AUDIT_LOG",
+          "description": "Write one info log record per tool call to standard error",
           "isRequired": false,
           "default": "true",
           "format": "boolean"
@@ -542,6 +616,43 @@
           "isRequired": false,
           "default": "true",
           "format": "boolean"
+        },
+        {
+          "name": "ARCANE_MCP_EXCLUDE_TOOLS",
+          "description": "Comma-separated action IDs (image.prune), domains (swarm_node) or tool names to hide",
+          "isRequired": false
+        },
+        {
+          "name": "ARCANE_MCP_ELICITATION",
+          "description": "Ask the user to confirm destructive actions through MCP elicitation when the client supports it. When false, they are refused without confirm: true",
+          "isRequired": false,
+          "default": "true",
+          "format": "boolean"
+        },
+        {
+          "name": "ARCANE_MCP_TIMEOUT",
+          "description": "Timeout of one non-streaming Arcane request, with a unit (90s, 2m)",
+          "isRequired": false,
+          "default": "1m0s"
+        },
+        {
+          "name": "ARCANE_MCP_ACTION_TIMEOUT",
+          "description": "Overall deadline of one action, streams and downloads included, with a unit. At least ARCANE_MCP_TIMEOUT; unset, 30m or ARCANE_MCP_TIMEOUT when that is longer",
+          "isRequired": false
+        },
+        {
+          "name": "ARCANE_MCP_MAX_DOWNLOAD_BYTES",
+          "description": "Cap for downloads and collected stream output, in bytes",
+          "isRequired": false,
+          "default": "4194304",
+          "format": "number"
+        },
+        {
+          "name": "ARCANE_MCP_AUDIT_LOG",
+          "description": "Write one info log record per tool call to standard error",
+          "isRequired": false,
+          "default": "true",
+          "format": "boolean"
         }
       ]
     },
@@ -626,6 +737,43 @@
         {
           "name": "ARCANE_MCP_OUTPUT_SCHEMAS",
           "description": "Declare an output schema on every tool and make each result fit it. Set false for a client that mishandles output schemas",
+          "isRequired": false,
+          "default": "true",
+          "format": "boolean"
+        },
+        {
+          "name": "ARCANE_MCP_EXCLUDE_TOOLS",
+          "description": "Comma-separated action IDs (image.prune), domains (swarm_node) or tool names to hide",
+          "isRequired": false
+        },
+        {
+          "name": "ARCANE_MCP_ELICITATION",
+          "description": "Ask the user to confirm destructive actions through MCP elicitation when the client supports it. When false, they are refused without confirm: true",
+          "isRequired": false,
+          "default": "true",
+          "format": "boolean"
+        },
+        {
+          "name": "ARCANE_MCP_TIMEOUT",
+          "description": "Timeout of one non-streaming Arcane request, with a unit (90s, 2m)",
+          "isRequired": false,
+          "default": "1m0s"
+        },
+        {
+          "name": "ARCANE_MCP_ACTION_TIMEOUT",
+          "description": "Overall deadline of one action, streams and downloads included, with a unit. At least ARCANE_MCP_TIMEOUT; unset, 30m or ARCANE_MCP_TIMEOUT when that is longer",
+          "isRequired": false
+        },
+        {
+          "name": "ARCANE_MCP_MAX_DOWNLOAD_BYTES",
+          "description": "Cap for downloads and collected stream output, in bytes",
+          "isRequired": false,
+          "default": "4194304",
+          "format": "number"
+        },
+        {
+          "name": "ARCANE_MCP_AUDIT_LOG",
+          "description": "Write one info log record per tool call to standard error",
           "isRequired": false,
           "default": "true",
           "format": "boolean"
@@ -714,6 +862,43 @@
         {
           "name": "ARCANE_MCP_OUTPUT_SCHEMAS",
           "description": "Declare an output schema on every tool and make each result fit it. Set false for a client that mishandles output schemas",
+          "isRequired": false,
+          "default": "true",
+          "format": "boolean"
+        },
+        {
+          "name": "ARCANE_MCP_EXCLUDE_TOOLS",
+          "description": "Comma-separated action IDs (image.prune), domains (swarm_node) or tool names to hide",
+          "isRequired": false
+        },
+        {
+          "name": "ARCANE_MCP_ELICITATION",
+          "description": "Ask the user to confirm destructive actions through MCP elicitation when the client supports it. When false, they are refused without confirm: true",
+          "isRequired": false,
+          "default": "true",
+          "format": "boolean"
+        },
+        {
+          "name": "ARCANE_MCP_TIMEOUT",
+          "description": "Timeout of one non-streaming Arcane request, with a unit (90s, 2m)",
+          "isRequired": false,
+          "default": "1m0s"
+        },
+        {
+          "name": "ARCANE_MCP_ACTION_TIMEOUT",
+          "description": "Overall deadline of one action, streams and downloads included, with a unit. At least ARCANE_MCP_TIMEOUT; unset, 30m or ARCANE_MCP_TIMEOUT when that is longer",
+          "isRequired": false
+        },
+        {
+          "name": "ARCANE_MCP_MAX_DOWNLOAD_BYTES",
+          "description": "Cap for downloads and collected stream output, in bytes",
+          "isRequired": false,
+          "default": "4194304",
+          "format": "number"
+        },
+        {
+          "name": "ARCANE_MCP_AUDIT_LOG",
+          "description": "Write one info log record per tool call to standard error",
           "isRequired": false,
           "default": "true",
           "format": "boolean"

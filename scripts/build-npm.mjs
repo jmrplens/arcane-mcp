@@ -38,6 +38,13 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SCOPE = "@jmrp.io";
 const NAME = "arcane-mcp";
 const REPOSITORY = { type: "git", url: "git+https://github.com/jmrplens/arcane-mcp.git" };
+export const BUGS = "https://github.com/jmrplens/arcane-mcp/issues";
+// The links of .github/FUNDING.yml (`npm fund`); the committed launcher
+// carries the same two (validate-npm.mjs holds every package to them).
+export const FUNDING = [
+  { type: "github", url: "https://github.com/sponsors/jmrplens" },
+  { type: "ko-fi", url: "https://ko-fi.com/jmrplens" },
+];
 export const BOOTSTRAP_VERSION = "0.0.0-bootstrap.0";
 
 // The matrix: npm's vocabulary (key, os, cpu) against the release asset's
@@ -124,8 +131,10 @@ function platformPackage(p, version, dir, binary, notices) {
       ? `The arcane-mcp binary for ${p.os} ${p.cpu}, installed as an optional dependency of ${SCOPE}/${NAME}.`
       : `Placeholder that reserves the name; install ${SCOPE}/${NAME} instead.`,
     homepage: "https://docs.jmrp.io/arcane-mcp/",
+    bugs: BUGS,
     repository: REPOSITORY,
     license: "MIT",
+    funding: FUNDING,
     author: "José M. Requena Plens",
     os: [p.os],
     cpu: [p.cpu],
@@ -153,8 +162,10 @@ function launcherPackage(version, dir, notices, bootstrap) {
       version,
       description: `Placeholder that reserves the name; the first release replaces it. ${committed.description}`,
       homepage: committed.homepage,
+      bugs: BUGS,
       repository: { ...REPOSITORY, directory: `npm/${NAME}` },
       license: committed.license,
+      funding: FUNDING,
       author: committed.author,
       files: ["LICENSE"],
     });

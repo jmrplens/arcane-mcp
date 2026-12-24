@@ -18,18 +18,20 @@ tool's command keeps the name arcane-mcp. The pointer also carries
 .mcp/server.json (the McpServer package type nuget.org renders) and the
 README with the mcp-name line the MCP Registry looks for.
 
-    python3 scripts/build_nuget.py --binaries <dir> --version <x.y.z> [--out <dir>]
+    python3 scripts/build_nuget.py --binaries <dir> --version <x.y.z> [--commit <sha>] [--out <dir>]
 
 <dir> holds the release assets under their published names
 (arcane-mcp-linux-amd64, ..., THIRD_PARTY_NOTICES, checksums.txt): the
 release-dist artifact, or dist/assets after `make release-snapshot`. Every
 binary and the notices are checked against <dir>/checksums.txt (the list
 cosign signs) before they are packed; --allow-unverified skips that, for a
-tree without one (never in CI).
+tree without one (never in CI). --commit writes the commit the release was
+built from into each nuspec's <repository>, which nuget.org shows beside the
+source link; without it the element names the repository alone.
 
 Output (default dist/nuget, emptied first): <out>/packages/ holds the seven
 .nupkg files and nothing else (it is what the push takes); <out>/manifest.json
-records the version, whether the binaries were verified, and the packages in
+records the version, the commit (null without one), whether the binaries were verified, and the packages in
 push order (the six runtime packages, then the pointer), with each binary's
 asset and SHA-256, for validate_nuget.py and the push.
 
@@ -164,8 +166,21 @@ def verified(directory, name, checksums):
     return path
 
 
-def nuspec(pkg_id, version, description, package_types, icon):
-    types = "".join('      <packageType name="{}" />\n'.format(t) for t in package_types)
+def copyright_line():
+    """The copyright line of LICENSE, the one text both must agree on."""
+    with open(os.path.join(ROOT, "LICENSE"), encoding="utf-8") as fh:
+        m = re.search(r"(?m)^Copyright \(c\) .+$", fh.read())
+    if m is None:
+        fail("LICENSE has no 'Copyright (c)' line")
+    return m.group(0)
+
+
+def release_notes(version):
+    return "{}/releases/tag/v{}".format(REPO, version)
+
+
+def nuspec(pkg_id, version, commit, description, package_types, icon):
+    types ="".join('      <packageType name="{}" />\n'.format(t) for t in package_types)
     return (
         '<?xml version="1.0" encoding="utf-8"?>\n'
         '<package xmlns="{ns}">\n'
@@ -179,7 +194,9 @@ def nuspec(pkg_id, version, description, package_types, icon):
         # licenseUrl pointing at the expression's page (aka.ms/invalidNuGetLicenseUrl).
         "    <licenseUrl>https://licenses.nuget.org/MIT</licenseUrl>\n"
         "    <projectUrl>{docs}</projectUrl>\n"
-        '    <repository type="git" url="{repo}" />\n'
+        '    <repository type="git" url="{repo}"{commit} />\n'
+        "    <releaseNotes>{notes}</releaseNotes>\n"
+        "    <copyright>{copyright}</copyright>\n"
         "    <readme>README.md</readme>\n"
         "{icon}"
         "    <tags>mcp mcp-server model-context-protocol arcane docker compose dotnet-tool</tags>\n"
@@ -189,7 +206,8 @@ def nuspec(pkg_id, version, description, package_types, icon):
         "  </metadata>\n"
         "</package>\n"
     ).format(ns=NUSPEC_NS, id=pkg_id, version=version, authors=escape(AUTHORS), description=escape(description),
-             docs=DOCS, repo=REPO, icon="    <icon>icon.png</icon>\n" if icon else "", types=types)
+             docs=DOCS, repo=REPO, commit=' commit="{}"'.format(commit) if commit else "",
+             notes=release_notes(version), copyright=escape(copyright_line()), icon="    <icon>icon.png</icon>\n" if icon else "", types=types)
 
 
 def pointer_settings():
@@ -256,13 +274,13 @@ def opc(zf, pkg_id):
     add(zf, "_rels/.rels", RELS.format(id=pkg_id))
 
 
-def build_rid(out, version, asset, rid, binary, licenses, icon):
+def build_rid(out, version, commit, asset,rid, binary, licenses, icon):
     pkg_id = "{}.{}".format(ID, rid)
     exe = COMMAND + (".exe" if asset.endswith(".exe") else "")
     name = "{}.{}.nupkg".format(pkg_id, version)
     with zipfile.ZipFile(os.path.join(out, name), "w") as zf:
         opc(zf, pkg_id)
-        add(zf, pkg_id + ".nuspec", nuspec(pkg_id, version, RID_DESCRIPTION.format(rid=rid), ("DotnetToolRidPackage",), icon))
+        add(zf, pkg_id + ".nuspec", nuspec(pkg_id, version, commit, RID_DESCRIPTION.format(rid=rid), ("DotnetToolRidPackage",), icon))
         add(zf, "tools/any/{}/DotnetToolSettings.xml".format(rid), rid_settings(exe))
         add(zf, "tools/any/{}/{}".format(rid, exe), binary, executable=True)
         add(zf, "README.md", RID_README.format(id=ID, rid=rid, command=COMMAND, docs=DOCS))
@@ -272,11 +290,11 @@ def build_rid(out, version, asset, rid, binary, licenses, icon):
     return name
 
 
-def build_pointer(out, version, readme, server_doc, licenses, icon):
+def build_pointer(out, version, commit, readme, server_doc, licenses, icon):
     name = "{}.{}.nupkg".format(ID, version)
     with zipfile.ZipFile(os.path.join(out, name), "w") as zf:
         opc(zf, ID)
-        add(zf, ID + ".nuspec", nuspec(ID, version, POINTER_DESCRIPTION, ("DotnetTool", "McpServer"), icon))
+        add(zf, ID + ".nuspec", nuspec(ID, version, commit, POINTER_DESCRIPTION, ("DotnetTool", "McpServer"), icon))
         add(zf, "tools/{}/any/DotnetToolSettings.xml".format(TOOL_FRAMEWORK), pointer_settings())
         add(zf, ".mcp/server.json", server_doc)
         add(zf, "README.md", readme)
@@ -290,12 +308,15 @@ def main():
     parser = argparse.ArgumentParser(description="Build the arcane-mcp NuGet packages from the release binaries.")
     parser.add_argument("--binaries", required=True, help="directory with the release assets and checksums.txt")
     parser.add_argument("--version", required=True, help="release version, X.Y.Z")
+    parser.add_argument("--commit", help="the release's commit (40 hex digits), recorded in every nuspec")
     parser.add_argument("--out", default=os.path.join(ROOT, "dist", "nuget"), help="output directory (emptied first)")
     parser.add_argument("--allow-unverified", action="store_true", help="build without checksums.txt (never in CI)")
     args = parser.parse_args()
 
     if not re.fullmatch(r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)", args.version):
         fail("--version must be X.Y.Z, got {!r}".format(args.version))
+    if args.commit is not None and not re.fullmatch(r"[0-9a-f]{40}", args.commit):
+        fail("--commit must be a full commit SHA, got {!r}".format(args.commit))
     with open(os.path.join(ROOT, "nuget", "README.md"), encoding="utf-8") as fh:
         readme = fh.read()
     if not re.search(r"(?m)^mcp-name: " + re.escape(MCP_NAME) + r"$", readme):
@@ -324,13 +345,14 @@ def main():
     os.makedirs(packages_dir)
     packages = []
     for asset, rid, binary in binaries:
-        name = build_rid(packages_dir, args.version, asset, rid, binary, licenses, icon)
+        name = build_rid(packages_dir, args.version, args.commit, asset, rid, binary, licenses, icon)
         packages.append({"file": name, "id": "{}.{}".format(ID, rid), "rid": rid, "asset": asset,
                          "sha256": hashlib.sha256(binary).hexdigest()})
-    name = build_pointer(packages_dir, args.version, readme, server_doc, licenses, icon)
+    name = build_pointer(packages_dir, args.version, args.commit, readme, server_doc, licenses, icon)
     packages.append({"file": name, "id": ID, "rid": None, "asset": None, "sha256": None})
     with open(os.path.join(args.out, "manifest.json"), "w", encoding="utf-8") as fh:
-        json.dump({"version": args.version, "verified": checksums is not None, "packages": packages}, fh, indent=2)
+        json.dump({"version": args.version, "commit": args.commit, "verified": checksums is not None,
+                   "packages": packages}, fh, indent=2)
         fh.write("\n")
     print("NuGet packages {} in {} (push order):".format(args.version, packages_dir))
     for p in packages:

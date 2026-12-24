@@ -57,9 +57,41 @@ type manifest struct {
 	Icon          string            `json:"icon,omitempty"`
 	Tags          []string          `json:"tags,omitempty"`
 	Localizations []json.RawMessage `json:"localizations,omitempty"`
-	Tools         []tool            `json:"tools,omitempty"`
-	Prompts       []prompt          `json:"prompts,omitempty"`
-	Resources     []resource        `json:"resources,omitempty"`
+
+	Artifacts         *artifacts         `json:"artifacts,omitempty"`
+	DeploymentOptions []deploymentOption `json:"deploymentOptions,omitempty"`
+
+	Tools     []tool     `json:"tools,omitempty"`
+	Prompts   []prompt   `json:"prompts,omitempty"`
+	Resources []resource `json:"resources,omitempty"`
+}
+
+// artifacts names the published packages. No version or tag: the names stay
+// true from one release to the next (test/release holds them to server.json).
+type artifacts struct {
+	Docker *installationDetails `json:"docker,omitempty"`
+	NPM    *installationDetails `json:"npm,omitempty"`
+	PyPI   *installationDetails `json:"pypi,omitempty"`
+}
+
+type installationDetails struct {
+	ImageName   string `json:"imageName,omitempty"`
+	PackageName string `json:"packageName,omitempty"`
+}
+
+// deploymentOption is one way to start the server, with the settings it asks
+// for as a JSON Schema.
+type deploymentOption struct {
+	InstallationMethod  string              `json:"installationMethod"`
+	Description         string              `json:"description,omitempty"`
+	IsRecommended       bool                `json:"isRecommended,omitempty"`
+	InstallationDetails installationDetails `json:"installationDetails"`
+	Connection          struct {
+		Type         string   `json:"type"`
+		Command      string   `json:"command"`
+		Args         []string `json:"args"`
+		ConfigSchema any      `json:"configSchema"` // any: written with sorted keys
+	} `json:"connection"`
 }
 
 // tool is one tools/list entry without its icons and output schema, which
