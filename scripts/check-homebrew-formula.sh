@@ -2,8 +2,8 @@
 # Copyright (c) 2026 José M. Requena Plens
 # SPDX-License-Identifier: MIT
 
-# check-homebrew-formula.sh runs inside the homebrew/brew image (make
-# homebrew-check): `brew style` and `brew audit --strict` on the formula as
+# check-homebrew-formula.sh runs inside the ghcr.io/homebrew/brew image (make
+# homebrew): `brew style` and `brew audit --strict` on the formula as
 # the tap will hold it, then a real `brew install` and `brew test` of the same
 # formula rendered with file:// URLs to the snapshot's assets (mounted at
 # /assets, the repository at /repo), so nothing is downloaded from a release
@@ -19,6 +19,11 @@ export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_ANALYTICS=1 HOMEBREW_NO_ENV_HINTS=1
 brew --version | sed -n 1p
 brew tap-new --no-git jmrplens/tap > /dev/null
 cp "$FORMULA" "$(brew --repo jmrplens/tap)/Formula/arcane-mcp.rb"
+# Homebrew loads a formula of a third-party tap only once it is trusted. The
+# install below needs no such step: without a terminal, as here, `brew install`
+# of a full name trusts it directly. In a terminal it asks once to confirm (y
+# or n, and n aborts the install), unless --yes is given.
+brew trust --formula jmrplens/tap/arcane-mcp
 brew style jmrplens/tap/arcane-mcp
 brew audit --strict --formula jmrplens/tap/arcane-mcp
 echo "brew style and brew audit --strict: no offenses"

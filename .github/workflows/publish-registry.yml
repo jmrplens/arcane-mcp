@@ -63,8 +63,8 @@ env:
   # Pinned and verified twice (SHA-256 and the registry's own keyless
   # signature): this binary runs in a job that holds the OIDC identity the
   # registry trusts for the namespace.
-  MCP_PUBLISHER_VERSION: "v1.8.41"
-  MCP_PUBLISHER_SHA256: "19c312e8ca959461cdcd66dd64439a0cbfba0ba0ad546faf9ab2b69d66955821"
+  MCP_PUBLISHER_VERSION: "v1.8.34"
+  MCP_PUBLISHER_SHA256: "30151c42b54148b753b35822aad96b3c408455adbd253a88a41acf94b00a8692"
 
 jobs:
   registry:

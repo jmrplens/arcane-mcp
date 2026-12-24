@@ -16,7 +16,7 @@ brew install jmrplens/tap/arcane-mcp
 arcane-mcp --version
 ```
 
-The fully qualified name taps `jmrplens/tap` on the way, so there is no separate `brew tap` step. The formula's own test runs `arcane-mcp --version`, and `brew info arcane-mcp` shows the installed version and the formula's caveats.
+The fully qualified name taps `jmrplens/tap` on the way, so there is no separate `brew tap` step. The first time, Homebrew asks in a terminal whether to trust the formula, because the tap is not one of its own: answer `y`, or pass `--yes` in a script. The formula's own test runs `arcane-mcp --version`, and `brew info arcane-mcp` shows the installed version and the formula's caveats.
 
 ## Configure your client
 

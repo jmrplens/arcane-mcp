@@ -111,11 +111,11 @@ func TestHomebrewFormula_Rendered_PinsEveryBinaryAndTheLicenceTexts(t *testing.T
 	}
 	digest := sha256.Sum256(license)
 	for _, want := range []string{
-		`class ArcaneMcp < Formula`, `version "1.2.3"`, `license "MIT"`, `strategy :github_latest`,
+		`class ArcaneMcp < Formula`, `license "MIT"`, `strategy :github_latest`,
 		`url "https://raw.githubusercontent.com/jmrplens/arcane-mcp/v1.2.3/LICENSE"` + "\n    sha256 \"" + hex.EncodeToString(digest[:]) + `"`,
 		`url "` + base + `THIRD_PARTY_NOTICES"` + "\n    sha256 \"" + sums["THIRD_PARTY_NOTICES"] + `"`,
 		`bin.install Dir["arcane-mcp-*"].first => "arcane-mcp"`,
-		"  depends_on macos: :" + macOSName(t) + "\n",
+		"\n  on_macos do\n    depends_on macos: :" + macOSName(t) + "\n",
 		`assert_match "arcane-mcp #{version} (", shell_output("#{bin}/arcane-mcp --version")`,
 	} {
 		if !strings.Contains(text, want) {
@@ -133,6 +133,39 @@ func TestHomebrewFormula_Rendered_PinsEveryBinaryAndTheLicenceTexts(t *testing.T
 	}
 	if out, renderErr := homebrewScript(t, partial, "1.2.3", "--render", filepath.Join(t.TempDir(), "f.rb")); renderErr == nil || !strings.Contains(out, "no SHA-256 for arcane-mcp-darwin-arm64") {
 		t.Errorf("rendered without every checksum: %v\n%s", renderErr, out)
+	}
+}
+
+// TestHomebrewFormula_Rendered_HoldsWhatHomebrewRefuses holds the formula to
+// two rules of Homebrew that only `make homebrew` would otherwise show. At
+// the top level the macOS minimum reads as macOS only, and Linux refuses the
+// install. And brew audit --strict rejects a version line that repeats the
+// tag in the release URLs; the file:// URLs of the local install test carry
+// no tag, so only that formula names its version.
+func TestHomebrewFormula_Rendered_HoldsWhatHomebrewRefuses(t *testing.T) {
+	checksums, _ := standInChecksums(t)
+	render := func() string {
+		t.Helper()
+		formula := filepath.Join(t.TempDir(), "arcane-mcp.rb")
+		if out, err := homebrewScript(t, checksums, "1.2.3", "--render", formula); err != nil {
+			t.Fatalf("%v\n%s", err, out)
+		}
+		b, err := os.ReadFile(formula)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(b)
+	}
+	published := render()
+	if strings.Contains(published, "\n  depends_on macos:") {
+		t.Error("the macOS minimum is outside on_macos, which keeps Linux from installing the formula")
+	}
+	if strings.Contains(published, "\n  version ") {
+		t.Error("the formula repeats the version its release URLs carry")
+	}
+	t.Setenv("RELEASE_BASE_URL", "file:///assets")
+	if local := render(); !strings.Contains(local, "\n  version \"1.2.3\"\n  license \"MIT\"\n") {
+		t.Errorf("the formula with file:// URLs does not name its version:\n%s", local)
 	}
 }
 
@@ -197,8 +230,16 @@ func TestHomebrewTap_DryRun_CommitsLocallyAndNeverMovesBack(t *testing.T) {
 	if out, err = homebrewScript(t, checksums, "1.2.0", tap, "--dry-run"); err != nil || !strings.Contains(out, "::notice::") || !strings.Contains(out, "never moves back") {
 		t.Errorf("an older version over a newer one: %v\n%s", err, out)
 	}
-	if b, readErr := os.ReadFile(filepath.Join(tap, "Formula", "arcane-mcp.rb")); readErr != nil || !strings.Contains(string(b), `version "1.2.3"`) {
+	formula := filepath.Join(tap, "Formula", "arcane-mcp.rb")
+	if b, readErr := os.ReadFile(formula); readErr != nil || !strings.Contains(string(b), "/releases/download/v1.2.3/") || strings.Contains(string(b), "/v1.2.0/") {
 		t.Errorf("the formula moved back: %v\n%s", readErr, b)
+	}
+	// A formula whose version cannot be read is not overwritten.
+	if writeErr := os.WriteFile(formula, []byte("class ArcaneMcp < Formula\nend\n"), 0o600); writeErr != nil {
+		t.Fatal(writeErr)
+	}
+	if out, err = homebrewScript(t, checksums, "1.2.4", tap, "--dry-run"); err == nil || !strings.Contains(out, "no release URL in the tap's formula") {
+		t.Errorf("a formula without a readable version: %v\n%s", err, out)
 	}
 }
 

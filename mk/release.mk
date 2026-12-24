@@ -19,7 +19,7 @@
 
 GORELEASER_VERSION := v2.20.6
 COSIGN_VERSION     := v3.1.6
-SYFT_VERSION       := v1.57.2
+SYFT_VERSION       := v1.58.0
 
 .PHONY: check-workflow-pins gen-third-party-notices check-third-party-notices \
         release-check release-snapshot release-preflight
@@ -192,9 +192,12 @@ nuget:
 #   make homebrew         # the formula for `make release-snapshot` (RELEASE_TAG=v$(cat VERSION))
 #                         # in dist/homebrew; with Docker, brew style, brew audit --strict, then
 #                         # brew install and brew test of it from file:// URLs, in the pinned
-#                         # homebrew/brew image (HOMEBREW_DOCKER_FLAGS: a proxy CA bundle, ...)
+#                         # ghcr.io/homebrew/brew image (HOMEBREW_DOCKER_FLAGS: a proxy CA bundle, ...)
 #   make winget           # the snapshot's manifests in dist/winget, checked against the schemas
-HOMEBREW_IMAGE        := homebrew/brew@sha256:b0072bfdebf5934ae24b93b44a1928a88057399b3283ffa0177bb86084fdedfd
+#
+# The image comes from ghcr.io: Docker Hub's homebrew/brew has had no release since 4.6.20
+# (2025-11-03), so its `latest` tag says nothing about newer ones.
+HOMEBREW_IMAGE        := ghcr.io/homebrew/brew:7.0.21@sha256:3f1d6ee0083487832c9949b57e282a6c42d6a6ffd6f95bc43b2e7a175197922c
 HOMEBREW_DOCKER_FLAGS ?=
 
 .PHONY: check-homebrew check-winget homebrew winget

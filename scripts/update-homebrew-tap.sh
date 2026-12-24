@@ -16,7 +16,8 @@
 # keg; its test block runs `arcane-mcp --version`. `depends_on macos:
 # :ventura` is the minimum Go writes into the darwin binaries (macOS 13,
 # LC_BUILD_VERSION; validate_pypi.py reads it back for the PyPI tag, and
-# test/release holds the two equal); on Linux the requirement is satisfied.
+# test/release holds the two equal). It stays inside on_macos: at the top
+# level Homebrew reads it as macOS only and refuses to install on Linux.
 #
 # --render writes the formula to a file and stops (no git): what the local
 # checks (make homebrew) and the tests use. Otherwise the tap is cloned into
@@ -87,6 +88,12 @@ SHA_LICENSE="$(sha256sum "$ROOT/LICENSE" | cut -d' ' -f1)"
 # the gate reads each line of this script alone.
 FILE_HEADER=$'# Copyright (c) 2026 José M. Requena Plens\n# SPDX-License-Identifier: MIT'
 
+# Homebrew (6.0.14 and later) reads the version from the tag in a GitHub
+# release URL, and `brew audit --strict` rejects a version line that repeats
+# it. Only a formula rendered with other URLs has to name its version.
+VERSION_LINE=""
+[[ -z "${RELEASE_BASE_URL:-}" ]] || VERSION_LINE="  version \"${VERSION}\""$'\n'
+
 render() {
   cat <<EOF
 ${FILE_HEADER}
@@ -99,17 +106,16 @@ ${FILE_HEADER}
 class ArcaneMcp < Formula
   desc "MCP server exposing every Arcane (Docker management) capability as tools"
   homepage "https://docs.jmrp.io/arcane-mcp/"
-  version "${VERSION}"
-  license "MIT"
+${VERSION_LINE}  license "MIT"
 
   livecheck do
     url :stable
     strategy :github_latest
   end
 
-  depends_on macos: :ventura
-
   on_macos do
+    depends_on macos: :ventura
+
     on_arm do
       url "${BASE_URL}/arcane-mcp-darwin-arm64"
       sha256 "${SHA_DARWIN_ARM}"
@@ -174,8 +180,9 @@ if [[ ! -d "$TAP_DIR/.git" ]]; then
 fi
 FORMULA="$TAP_DIR/Formula/arcane-mcp.rb"
 if [[ -f "$FORMULA" ]]; then
-  current="$(sed -n 's/^[[:space:]]*version "\(.*\)"[[:space:]]*$/\1/p' "$FORMULA" | head -n 1)"
-  if [[ -n "$current" && "$current" != "$VERSION" && "$(printf '%s\n%s\n' "$current" "$VERSION" | sort -V | tail -n 1)" == "$current" ]]; then
+  current="$(sed -n 's#^[[:space:]]*url "https://github\.com/jmrplens/arcane-mcp/releases/download/v\([0-9.]*\)/arcane-mcp-[^"]*"[[:space:]]*$#\1#p' "$FORMULA" | head -n 1)"
+  [[ -n "$current" ]] || err "no release URL in the tap's formula to read its version from"
+  if [[ "$current" != "$VERSION" && "$(printf '%s\n%s\n' "$current" "$VERSION" | sort -V | tail -n 1)" == "$current" ]]; then
     echo "::notice::the tap already holds arcane-mcp ${current}, newer than ${VERSION}; the formula is left as it is (it never moves back)"
     exit 0
   fi
