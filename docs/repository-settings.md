@@ -63,9 +63,9 @@ The required checks are:
   `docs-ci.yml`.
 
 Fuzzing, CodeQL, SonarCloud and the image build also run on pull requests, but
-they are not required: the list of fuzz targets changes, CodeQL and SonarCloud
-depend on a variable and a secret, and the image build runs only when its
-files change.
+they are not required: the list of fuzz targets changes, CodeQL depends on a
+variable, SonarCloud on a setting of its own organization and is skipped on a
+fork's pull request, and the image build runs only when its files change.
 
 `protect-main.json`:
 
@@ -176,6 +176,10 @@ with a "Bypassed rule violations" notice, which is expected.
   `.github/dependabot.yml`.
 - `codeql.yml` scans the code when the variable `CODEQL_ENABLED` is `true`.
   CodeQL's default setup stays off, because it conflicts with that workflow.
+- `sonar.yml` sends the analysis to SonarCloud without a stored token. That
+  needs two settings there, not here: the project is bound to this repository,
+  and the organization has "Enable secretless analysis for GitHub Actions" on.
+  Without either, the `SonarCloud` job fails and names the one that is missing.
 
 ```bash
 gh api -X PUT "repos/$R/private-vulnerability-reporting"

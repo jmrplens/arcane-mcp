@@ -525,18 +525,22 @@ documentation.
   (`test/e2e/.estate.json`, `test/e2e/.edge.env`) are git-ignored, and test
   fixtures carry invented values. The only fixed logins are the throwaway
   defaults of local test containers.
-- The workflows read five GitHub Actions secrets, the same ones
+- The workflows read four GitHub Actions secrets, the same ones
   gitlab-mcp-server uses for the same channels: `DOCKERHUB_USERNAME` and
   `DOCKERHUB_TOKEN` (the image on Docker Hub), `TAP_DEPLOY_KEY_B64` (the
-  Homebrew tap), `WINGET_TOKEN` (winget pull requests) and `SONAR_TOKEN`
-  (SonarCloud). While one is not defined, the job that reads it skips that
-  part (Docker Hub, the tap, winget, the SonarCloud scan). npm, PyPI, NuGet
+  Homebrew tap) and `WINGET_TOKEN` (winget pull requests). While one is not
+  defined, the job that reads it skips that part (Docker Hub, the tap,
+  winget). npm, PyPI, NuGet
   and the MCP Registry take the release workflow's OIDC identity, and signing
   is keyless, so neither needs a stored token. What each secret is, who can read it and how
   it is rotated is in
   [GOVERNANCE.md](GOVERNANCE.md#secrets-and-credentials).
   `cmd/audit_workflow_pins` declares which secrets are read-only, and a job
   that reads any other one is held to the rules for credentialed jobs (D44).
+- The SonarCloud analysis stores no token. `sonar.yml` exchanges GitHub's OIDC
+  token for a short-lived one that can only analyse this project, in a job
+  that runs no code of the repository. The tests run in another job, which
+  cannot ask for the token, and a pull request from a fork is not analysed.
 
 ### Licences
 

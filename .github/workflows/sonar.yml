@@ -2,8 +2,16 @@
 #
 # Self-contained rather than a job in ci.yml: it reruns the unit suite to
 # produce coverage.out the way `make cover` does, so ci.yml stays untouched.
-# Until the SONAR_TOKEN secret exists the scan step is skipped and the job
-# passes, so adding this file breaks nothing.
+#
+# No SonarCloud token is stored. The sonarcloud job exchanges its GitHub OIDC
+# token for a short-lived one that can only analyse this project, so the two
+# jobs are kept apart: `coverage` runs the repository's code, a pull request's
+# included, with nothing but a read token, and `sonarcloud`, which can ask for
+# the OIDC token, runs only pinned actions and no code of the repository.
+# test/release/sonar_test.go holds both to this.
+#
+# The exchange needs the SonarCloud project bound to this repository and
+# secretless analysis enabled in its organization; without them it fails.
 
 name: SonarCloud
 
@@ -20,41 +28,71 @@ permissions:
   contents: read
 
 jobs:
+  coverage:
+    name: Coverage for SonarCloud
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: go.mod
+          # What this job uploads reaches the job with the token: no Actions
+          # cache another run wrote.
+          cache: false
+      # The recipe of `make cover`, written out; test/release holds it equal.
+      - name: Coverage (as make cover)
+        run: |
+          go test ./... -count=1 -coverpkg=./internal/...,./cmd/... -coverprofile=coverage.out
+          go tool cover -func=coverage.out | tail -1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sonar-coverage
+          path: coverage.out
+          if-no-files-found: error
+          retention-days: 1
+
   sonarcloud:
     name: SonarCloud
+    needs: [coverage]
+    # GitHub gives a fork's pull request no OIDC token, and a copy of this
+    # repository is not the one SonarCloud knows: the job is skipped there and
+    # the run still passes. A Dependabot pull request comes from a branch of
+    # this repository, so it is analysed like any other.
+    if: github.repository == 'jmrplens/arcane-mcp' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     # A hung scanner must not hold a runner for the six-hour default.
     timeout-minutes: 20
     permissions:
       contents: read
-      pull-requests: read # PR decoration reads the pull request
-    env:
-      # Exposed at job level so the step condition can test it: `secrets`
-      # is not available in `if:`.
-      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      id-token: write # the OIDC token SonarCloud exchanges for its own
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           # Full history: Sonar's new-code period and blame need it.
           fetch-depth: 0
-          # The job holds SONAR_TOKEN; leave no git credential behind.
           persist-credentials: false
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
-        if: env.SONAR_TOKEN != ''
+      # Outside the checkout, so that nothing in the artifact can replace a
+      # file the scanner reads its configuration from.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          go-version-file: go.mod
-          # The job holds SONAR_TOKEN: no Actions cache another run wrote (D44).
-          cache: false
-      # The recipe of `make cover`, written out: in a job holding a secret,
-      # cmd/audit_workflow_pins judges commands, and it does not follow make.
-      - name: Coverage (as make cover)
-        if: env.SONAR_TOKEN != ''
-        run: |
-          go test ./... -count=1 -coverpkg=./internal/...,./cmd/... -coverprofile=coverage.out
-          go tool cover -func=coverage.out | tail -1
+          name: sonar-coverage
+          path: ${{ runner.temp }}/sonar-coverage
+      # Right before the scan: the token it returns is short-lived.
+      - name: SonarCloud token
+        id: auth
+        uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad # v1.2.0
+        with:
+          export-env: false # only the scan step gets the token
       - name: SonarCloud scan
-        if: env.SONAR_TOKEN != ''
         uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
+        with:
+          args: -Dsonar.go.coverage.reportPaths=${{ runner.temp }}/sonar-coverage/coverage.out
         env:
           SONAR_HOST_URL: https://sonarcloud.io
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SONAR_TOKEN: ${{ steps.auth.outputs.sonar-token }}

@@ -21,7 +21,7 @@
 [![MCP Badge](https://lobehub.com/badge/mcp/jmrplens-arcane-mcp)](https://lobehub.com/mcp/jmrplens-arcane-mcp)
 [![MCP Toplist](https://mcptoplist.com/badge/io.github.jmrplens%2Farcane-mcp.svg)](https://mcptoplist.com/server/io.github.jmrplens%2Farcane-mcp)
 [![Cursor Directory](https://img.shields.io/badge/Cursor-Directory-000000?logo=cursor&logoColor=white)](https://cursor.directory/plugins/arcane-mcp)
-SonarCloud badges once the project exists there and SONAR_TOKEN is set (sonar.yml skips the scan until then):
+SonarCloud badge once the first analysis of main is published (sonar.yml):
 [![Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=jmrplens_arcane-mcp&metric=alert_status)](https://sonarcloud.io/summary/overall?id=jmrplens_arcane-mcp)
 -->
 

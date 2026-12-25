@@ -210,7 +210,23 @@ func TestCIVerdict_NoResults_Fails(t *testing.T) {
 var (
 	secretRef   = regexp.MustCompile(`secrets\.(\w+)`)
 	variableSet = regexp.MustCompile(`^vars\.[A-Z_]+ == 'true'$`)
+	// The repository and only conjunctions after it: an "||" outside
+	// parentheses could make the condition true in a copy.
+	onlyHere = regexp.MustCompile(`^github\.repository == 'jmrplens/arcane-mcp'(?: && (?:[^()|]+|\([^()]*\)))*$`)
 )
+
+// onlyIdentity reports whether id-token is the only write a permissions block
+// grants: it changes nothing in the repository, and lets the job prove which
+// repository it runs in to a service that already knows this one.
+func onlyIdentity(permissions any) bool {
+	p, ok := permissions.(map[string]any)
+	if !ok || p["id-token"] != "write" {
+		return false
+	}
+	rest := maps.Clone(p)
+	delete(rest, "id-token")
+	return !writes(rest)
+}
 
 // writes reports whether a permissions block grants any write.
 func writes(permissions any) bool {
@@ -265,11 +281,16 @@ func pushesToMain(t *testing.T) map[string]ciWorkflow {
 
 // setupProblems says what a job needs that a new repository does not have: a
 // job that writes to the repository or enters an environment waits for a
-// repository variable, and a step beside a secret waits for the secret, which
-// only the job's env can hand to its condition.
+// repository variable, one that only proves its identity to a service runs in
+// this repository alone, and a step beside a secret waits for the secret,
+// which only the job's env can hand to its condition.
 func setupProblems(job ciJob) []string {
 	var problems []string
-	if (writes(job.Permissions) || job.Environment != nil) && !variableSet.MatchString(job.If) {
+	if onlyIdentity(job.Permissions) && job.Environment == nil {
+		if !onlyHere.MatchString(job.If) {
+			problems = append(problems, fmt.Sprintf("it proves its identity to a service in any repository (if: %q)", job.If))
+		}
+	} else if (writes(job.Permissions) || job.Environment != nil) && !variableSet.MatchString(job.If) {
 		problems = append(problems, fmt.Sprintf("it writes or enters an environment without waiting for a repository variable (if: %q)", job.If))
 	}
 	for name, value := range job.Env {
@@ -336,6 +357,11 @@ func TestSetupProblems_UnguardedJobs_Named(t *testing.T) {
 		{"a write", "without waiting for a repository variable", ciJob{Permissions: map[string]any{"pages": "write"}}},
 		{"write-all", "without waiting for a repository variable", ciJob{Permissions: "write-all"}},
 		{"an environment", "without waiting for a repository variable", ciJob{Environment: "release", If: "github.ref == 'refs/heads/main'"}},
+		{"an identity in any repository", "in any repository", ciJob{Permissions: map[string]any{"id-token": "write"}, If: "github.event_name == 'push'"}},
+		{"an identity with a way round the repository", "in any repository", ciJob{Permissions: map[string]any{"id-token": "write"}, If: "github.repository == 'jmrplens/arcane-mcp' && github.event_name == 'push' || github.event_name == 'pull_request'"}},
+		{"an identity with a way round after a group", "in any repository", ciJob{Permissions: map[string]any{"id-token": "write"}, If: "github.repository == 'jmrplens/arcane-mcp' && (github.event_name == 'push') || github.event_name == 'pull_request'"}},
+		{"an identity beside a write", "without waiting for a repository variable", ciJob{Permissions: map[string]any{"id-token": "write", "pages": "write"}, If: "github.repository == 'jmrplens/arcane-mcp'"}},
+		{"an identity in an environment", "without waiting for a repository variable", ciJob{Permissions: map[string]any{"id-token": "write"}, Environment: "release", If: "github.repository == 'jmrplens/arcane-mcp'"}},
 		{"another name", "under another name", ciJob{Env: map[string]string{"T": token}}},
 		{"a step without the condition", "step 0 runs without the secret TOKEN", ciJob{Env: map[string]string{"TOKEN": token}, Steps: []ciStep{{Run: "true"}}}},
 		{"a secret in a step", "which no condition can test", ciJob{Steps: []ciStep{{Env: map[string]string{"TOKEN": token}}}}},

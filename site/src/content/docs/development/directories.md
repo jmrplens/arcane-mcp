@@ -42,7 +42,7 @@ Every name that contains `arcane` (for an image, `arcane-mcp`) must be one this 
 
 `npx --no-install` runs what is installed beside it and fetches nothing, so it is not judged. `server.json`'s own names must sit in a namespace the owner holds: the npm scope `@jmrp.io/`, the `jmrplens` namespace of the image registries and, on PyPI and NuGet, which have no namespaces, the prefix `jmrplens-`.
 
-The README shows the badges of Glama, LobeHub and Grok Build Directory. Those of MCP Toplist, which does not list the server yet, and SonarCloud are written in an HTML comment until what each one shows exists: a badge for a listing that does not exist renders as an error. There is no SonarCloud project for this repository yet (`sonar.yml` skips the scan until `SONAR_TOKEN` exists).
+The README shows the badges of Glama, LobeHub and Grok Build Directory. Those of MCP Toplist, which does not list the server yet, and SonarCloud are written in an HTML comment until what each one shows exists: a badge for a listing that does not exist renders as an error. The SonarCloud project exists, and its badge waits for the first analysis of `main`, which `sonar.yml` publishes without a stored token.
 
 ## Listings the owner submits
 

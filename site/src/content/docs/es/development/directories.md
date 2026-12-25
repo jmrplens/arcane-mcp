@@ -42,7 +42,7 @@ Cada nombre que contiene `arcane` (en una imagen, `arcane-mcp`) tiene que ser un
 
 `npx --no-install` ejecuta lo que está instalado a su lado y no descarga nada, así que no se juzga. Los nombres del propio `server.json` tienen que estar en un espacio de nombres del propietario: el ámbito de npm `@jmrp.io/`, el espacio `jmrplens` de los registros de imágenes y, en PyPI y NuGet, que no tienen espacios de nombres, el prefijo `jmrplens-`.
 
-El README muestra los distintivos de Glama, LobeHub y Grok Build Directory. El de MCP Toplist, que aún no lista el servidor, y el de SonarCloud están escritos en un comentario HTML hasta que exista lo que muestra cada uno: el distintivo de un listado que no existe se muestra como un error. Este repositorio aún no tiene proyecto en SonarCloud (`sonar.yml` omite el análisis hasta que exista `SONAR_TOKEN`).
+El README muestra los distintivos de Glama, LobeHub y Grok Build Directory. El de MCP Toplist, que aún no lista el servidor, y el de SonarCloud están escritos en un comentario HTML hasta que exista lo que muestra cada uno: el distintivo de un listado que no existe se muestra como un error. El proyecto de SonarCloud ya existe, y su distintivo espera al primer análisis de `main`, que `sonar.yml` publica sin ningún token guardado.
 
 ## Listados que envía el propietario
 

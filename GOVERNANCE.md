@@ -78,12 +78,11 @@ check them.
 
 ## Secrets and credentials
 
-The project's automation reads the credentials below, the same secrets
-gitlab-mcp-server uses for the same channels. The release's secrets are kept
-in the repository's `release` environment, which only the release jobs of a
-tag push enter, and `SONAR_TOKEN`, read by a workflow that runs in no
-environment, is a repository secret. While one is not defined, the job that
-reads it skips that part and the rest of the release goes on. Publishing
+The project's automation uses the credentials below. The stored ones are the
+same secrets gitlab-mcp-server uses for the same channels, and are kept in the
+repository's `release` environment, which only the release jobs of a tag push
+enter. While one is not defined, the job that reads it skips that part and the
+rest of the release goes on. Publishing
 to npm, PyPI, nuget.org and the MCP Registry needs none, since each trusts the
 release workflow's OIDC identity, signing is keyless, and the image reaches
 GHCR with the job's own token.
@@ -93,7 +92,7 @@ GHCR with the job's own token.
 | `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN` | The Docker Hub account and an access token that pushes the image and its description | The `build` and `sign-attest` jobs of `publish-image.yml`, called by `release.yml` |
 | `TAP_DEPLOY_KEY_B64` | The private half of a deploy key with write access to `jmrplens/homebrew-tap` | The `homebrew` job of `publish-homebrew.yml`, called by `release.yml` |
 | `WINGET_TOKEN` | A GitHub token of the maintainer's that pushes branches to the `jmrplens/winget-pkgs` fork and opens pull requests against `microsoft/winget-pkgs` | The `submit` job of `publish-winget.yml`, called by `release.yml` |
-| `SONAR_TOKEN` | A SonarCloud token that publishes the analyses | The `sonarcloud` job of `sonar.yml` |
+| None: not stored | A short-lived SonarCloud token that can only analyse this project. SonarCloud issues it to each run in exchange for the job's GitHub OIDC token | The `sonarcloud` job of `sonar.yml`, which runs no code of the repository |
 
 gitlab-mcp-server's other secrets have no counterpart here: arcane-mcp's
 release pushes no version stamp to `main` (`RELEASE_DEPLOY_KEY_B64`), has no
@@ -105,22 +104,23 @@ sends no IndexNow ping (`INDEXNOW_KEY`).
   to a job that names it and masks it in that job's log.
 - **Access.** Only the repository admin role, which the maintainer alone
   holds, can set, replace or delete a secret. No workflow runs on
-  `pull_request_target`, so GitHub gives a fork's pull request no secret.
+  `pull_request_target`, so GitHub gives a fork's pull request no secret and
+  no OIDC token, and the SonarCloud scan is skipped there.
 - **Rotation.** There is no fixed schedule. A secret is replaced before the
   credential behind it expires at its issuer; at once when it may have been
   exposed, because it appeared anywhere outside the secret or an account or a
   machine that held it was compromised; when what it must be allowed to do
   changes; and when a maintainer joins or leaves. To replace one, issue the
   new credential where it comes from, set it with
-  `gh secret set <NAME> --env release` (`gh secret set SONAR_TOKEN` for the
-  repository secret), run the job
+  `gh secret set <NAME> --env release`, run the job
   that reads it or rehearse the release, and only then revoke the old one.
 - **Revocation.** A credential is revoked where it was issued (a deploy key in
-  the settings of the repository it opens, a token on Docker Hub, GitHub or
-  SonarCloud), not only deleted here, since deleting the secret leaves any copy
+  the settings of the repository it opens, a token on Docker Hub or GitHub),
+  not only deleted here, since deleting the secret leaves any copy
   taken of it valid. A secret found committed is treated as exposed and
   revoked and replaced at once: rewriting the history does not withdraw a copy
-  already fetched.
+  already fetched. SonarCloud's token expires by itself. Turning off
+  secretless analysis in the SonarCloud organization stops new ones.
 
 ## Continuity
 
@@ -144,7 +144,7 @@ What depends on the maintainer today:
 | The Docker Hub account and its token | The image on Docker Hub (the GHCR image is pushed with the workflow's own token) |
 | The Homebrew tap `jmrplens/homebrew-tap` and the winget fork, with their credentials | The formula and the winget manifests |
 | The `jmrp.io` domain, and its DNS at Cloudflare | The documentation site, `docs.jmrp.io`, and the security headers the Cloudflare rule adds to it, which the `headers` job of `pages.yml` checks after each deploy |
-| The SonarCloud project and its token | The SonarCloud analysis |
+| The SonarCloud organization, and its project bound to the repository | The SonarCloud analysis |
 
 Each item above is held in the maintainer's name, and the repository has no
 other collaborator, so the project's bus factor is 1.
