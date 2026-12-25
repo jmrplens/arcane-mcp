@@ -124,7 +124,7 @@ func TestEndpoint_TwoClientsTwoArcanes_NothingCrosses(t *testing.T) {
 	var logs syncBuffer
 	setLogger(t, &logs)
 	srv := endpointServer(t, endpointConfig("loopback"))
-	alice := http.Header{wiring.InstanceHeader: {a.srv.URL + "/api/"}, wiring.APIKeyHeader: {a.key}}
+	alice := http.Header{wiring.InstanceHeader: {a.srv.URL + "/api/"}, wiring.CallerHeader: {a.key}}
 	bob := http.Header{wiring.InstanceHeader: {b.srv.URL}, "Authorization": {"Bearer " + b.key}}
 
 	ca, err := connectHTTP(t, srv.URL, alice)
@@ -149,7 +149,7 @@ func TestEndpoint_TwoClientsTwoArcanes_NothingCrosses(t *testing.T) {
 		t.Errorf("bob's podman.info: %s", text)
 	}
 	// A key on the other's Arcane is refused, and never reaches the wrong one.
-	crossed := http.Header{wiring.InstanceHeader: {b.srv.URL}, wiring.APIKeyHeader: {a.key}}
+	crossed := http.Header{wiring.InstanceHeader: {b.srv.URL}, wiring.CallerHeader: {a.key}}
 	if _, err = connectHTTP(t, srv.URL, crossed); err == nil {
 		t.Fatal("alice's key connected on bob's Arcane")
 	}
@@ -193,13 +193,13 @@ func TestEndpoint_SessionBoundToURLAndKey(t *testing.T) {
 		_ = resp.Body.Close()
 		return resp.StatusCode, resp.Header
 	}
-	onA := http.Header{wiring.InstanceHeader: {a.srv.URL}, wiring.APIKeyHeader: {"arc_alice_0001"}}
+	onA := http.Header{wiring.InstanceHeader: {a.srv.URL}, wiring.CallerHeader: {"arc_alice_0001"}}
 	status, header := post(onA, `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"t","version":"t"}}}`)
 	sid := header.Get("Mcp-Session-Id")
 	if status != http.StatusOK || sid == "" {
 		t.Fatalf("initialize: %d", status)
 	}
-	onB := http.Header{wiring.InstanceHeader: {b.srv.URL}, wiring.APIKeyHeader: {"arc_alice_0001"}, "Mcp-Session-Id": {sid}}
+	onB := http.Header{wiring.InstanceHeader: {b.srv.URL}, wiring.CallerHeader: {"arc_alice_0001"}, "Mcp-Session-Id": {sid}}
 	if status, _ = post(onB, `{"jsonrpc":"2.0","id":2,"method":"tools/list"}`); status != http.StatusForbidden {
 		t.Fatalf("the session on another Arcane URL: %d", status)
 	}
@@ -213,7 +213,7 @@ func TestEndpoint_DefaultNetworks_RefuseALoopbackArcane(t *testing.T) {
 	srv := endpointServer(t, endpointConfig())
 	port := a.srv.URL[strings.LastIndex(a.srv.URL, ":")+1:]
 	for _, url := range []string{a.srv.URL, "http://localhost:" + port} {
-		if _, err := connectHTTP(t, srv.URL, http.Header{wiring.InstanceHeader: {url}, wiring.APIKeyHeader: {a.key}}); err == nil {
+		if _, err := connectHTTP(t, srv.URL, http.Header{wiring.InstanceHeader: {url}, wiring.CallerHeader: {a.key}}); err == nil {
 			t.Fatalf("%s: connected to a loopback Arcane under public", url)
 		}
 	}
@@ -227,7 +227,7 @@ func TestEndpoint_DefaultNetworks_RefuseALoopbackArcane(t *testing.T) {
 func TestEndpoint_ReadyzReachesNothing(t *testing.T) {
 	a := newClientArcane(t, "arc_alice_0001", "v2.17.3")
 	srv := endpointServer(t, endpointConfig("loopback"))
-	if _, err := connectHTTP(t, srv.URL, http.Header{wiring.InstanceHeader: {a.srv.URL}, wiring.APIKeyHeader: {a.key}}); err != nil {
+	if _, err := connectHTTP(t, srv.URL, http.Header{wiring.InstanceHeader: {a.srv.URL}, wiring.CallerHeader: {a.key}}); err != nil {
 		t.Fatal(err)
 	}
 	before := len(a.requests())
@@ -349,10 +349,10 @@ func TestEndpoint_TokenModeWithoutToken_ChecksClientKeys(t *testing.T) {
 	if _, err := connectHTTP(t, srv.URL, http.Header{}); err != nil {
 		t.Fatalf("the configured key: %v", err)
 	}
-	if _, err := connectHTTP(t, srv.URL, http.Header{wiring.APIKeyHeader: {"arc_alice"}}); err != nil {
+	if _, err := connectHTTP(t, srv.URL, http.Header{wiring.CallerHeader: {"arc_alice"}}); err != nil {
 		t.Fatalf("a valid client key: %v", err)
 	}
-	if _, err := connectHTTP(t, srv.URL, http.Header{wiring.APIKeyHeader: {"arc_invented"}}); err == nil {
+	if _, err := connectHTTP(t, srv.URL, http.Header{wiring.CallerHeader: {"arc_invented"}}); err == nil {
 		t.Fatal("an invented key built a server")
 	}
 	var me, invented int
@@ -440,7 +440,7 @@ func TestEndpoint_ANameThatRebindsAfterTheCheck(t *testing.T) {
 	t.Cleanup(func() { endpointResolver = nil })
 	srv := endpointServer(t, endpointConfig("loopback"))
 	port := a.srv.URL[strings.LastIndex(a.srv.URL, ":")+1:]
-	header := http.Header{wiring.InstanceHeader: {"http://arcane.test:" + port}, wiring.APIKeyHeader: {a.key}}
+	header := http.Header{wiring.InstanceHeader: {"http://arcane.test:" + port}, wiring.CallerHeader: {a.key}}
 	cs, err := connectHTTP(t, srv.URL, header)
 	if err != nil {
 		t.Fatal(err)

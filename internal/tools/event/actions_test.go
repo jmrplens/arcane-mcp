@@ -96,7 +96,7 @@ func TestDeleteAll_ConfirmNoteNamesEveryEnvironment(t *testing.T) {
 				t.Errorf("DestructiveFor(%v) = false, want true", tt.args)
 			}
 			note := s.ConfirmNoteFor(tt.args)
-			if got := strings.Contains(note, "every event of every environment"); got != tt.wantNote {
+			if strings.Contains(note, "every event of every environment") != tt.wantNote {
 				t.Errorf("ConfirmNoteFor(%v) = %q, want the every-environment note %v", tt.args, note, tt.wantNote)
 			}
 		})

@@ -35,6 +35,13 @@ const (
 // examples: one environment file beside web.container.
 var exampleExtraFiles = []any{map[string]any{"name": exampleExtraName, "content": exampleExtraBody}}
 
+// Paths of the two fields of an extraFiles item, which the notes of preview,
+// create and update describe.
+const (
+	extraFileName    = "extraFiles[].name"
+	extraFileContent = "extraFiles[].content"
+)
+
 // Notes shared by several actions.
 const (
 	// installedNameNote is for the actions that look the quadlet up with
@@ -166,12 +173,12 @@ var overlay = toolutil.Overlay{
 		Aliases:        []string{"validate quadlet", "quadlet dry run", "check quadlet syntax", "generated systemd unit"},
 		RelatedActions: []string{ActionCreate, ActionUpdate, ActionFileGet},
 		Params: map[string]toolutil.ParamNote{
-			"name":                 {Description: "File name of the draft with its type extension, as `podman_quadlet.create` takes it (web.container), which need not be installed. Arcane answers 400 (unsupported quadlet file) for another extension or a name holding / or a backslash.", Example: exampleQuadletName},
-			"content":              {Description: "The whole text of the draft, as `podman_quadlet.create` or `podman_quadlet.update` would install it. To try a change to an installed quadlet, start from the text `podman_quadlet.file_get` returns.", Example: exampleContent},
-			"intent":               {Description: "create for a new quadlet, update for a change to an installed one. It only chooses the permission the caller needs (podman-quadlets:create or podman-quadlets:update): the check and its answer are the same, and nothing is written either way.", Example: "create"},
-			"app":                  {Description: "Not used by the check: Arcane ignores it here, so a valid draft says nothing about the application `podman_quadlet.create` would group it into."},
-			"extraFiles[].name":    {Description: "File name of a file to put beside the draft for the check: one it refers to by a relative path, or the text of another quadlet it names (front.network for Network=front.network), which is then checked too. A single name, with neither / nor a backslash and not used twice, else 400. Unlike in `podman_quadlet.create`, its order against the draft's name does not matter here.", Example: exampleExtraName},
-			"extraFiles[].content": {Description: "Text of the file, used for the check only. A quadlet among the extra files that is wrong makes the whole draft not valid, while an environment file or a manifest is not read.", Example: exampleExtraBody},
+			"name":           {Description: "File name of the draft with its type extension, as `podman_quadlet.create` takes it (web.container), which need not be installed. Arcane answers 400 (unsupported quadlet file) for another extension or a name holding / or a backslash.", Example: exampleQuadletName},
+			"content":        {Description: "The whole text of the draft, as `podman_quadlet.create` or `podman_quadlet.update` would install it. To try a change to an installed quadlet, start from the text `podman_quadlet.file_get` returns.", Example: exampleContent},
+			"intent":         {Description: "create for a new quadlet, update for a change to an installed one. It only chooses the permission the caller needs (podman-quadlets:create or podman-quadlets:update): the check and its answer are the same, and nothing is written either way.", Example: "create"},
+			"app":            {Description: "Not used by the check: Arcane ignores it here, so a valid draft says nothing about the application `podman_quadlet.create` would group it into."},
+			extraFileName:    {Description: "File name of a file to put beside the draft for the check: one it refers to by a relative path, or the text of another quadlet it names (front.network for Network=front.network), which is then checked too. A single name, with neither / nor a backslash and not used twice, else 400. Unlike in `podman_quadlet.create`, its order against the draft's name does not matter here.", Example: exampleExtraName},
+			extraFileContent: {Description: "Text of the file, used for the check only. A quadlet among the extra files that is wrong makes the whole draft not valid, while an environment file or a manifest is not read.", Example: exampleExtraBody},
 		},
 		Example: map[string]any{"intent": "create", "name": exampleQuadletName, "content": exampleContent, "extraFiles": exampleExtraFiles},
 		NextSteps: []string{
@@ -206,11 +213,11 @@ var overlay = toolutil.Overlay{
 		Aliases:        []string{"podman quadlet install", "install quadlet"},
 		RelatedActions: []string{ActionPreview, ActionLifecycle, ActionGet, ActionList, ActionUpdate},
 		Params: map[string]toolutil.ParamNote{
-			"name":                 {Description: "File name of the new quadlet: a name followed by the type extension, which sets the type and the systemd unit (web.container and web.kube run web.service, web.pod runs web-pod.service, web.volume runs web-volume.service). Use only letters, digits, dots, dashes and underscores: get, update and lifecycle look the name up through a Podman filter that reads it as a regular expression, so a name holding + ( [ or a similar character is never found. A name ending in @ before the extension (sleep@.container) is a template, which on Podman 5.8 breaks list, get, update and lifecycle of every quadlet on the host and cannot be deleted through Arcane. Arcane trims it and answers 400 for an empty name, another extension, or a / or backslash in it.", Example: exampleQuadletName},
-			"content":              {Description: contentNote, Example: exampleContent},
-			"app":                  {Description: "Name of the Podman application to install the quadlet into, grouping it with the other quadlets and files of that name. Needs Podman 6.1 or later (Arcane answers 400 on older Podman, see quadletAppsSupported in `podman.status`). Left out, the quadlet belongs to no application. Podman refuses an application name ending in a quadlet extension (web.container), and `podman_quadlet.delete` cannot remove a quadlet installed into an application (Podman refuses without its recursive option, which Arcane does not send).", Example: exampleApp},
-			"extraFiles[].name":    {Description: extraNameNote, Example: exampleExtraName},
-			"extraFiles[].content": {Description: extraContentNote, Example: exampleExtraBody},
+			"name":           {Description: "File name of the new quadlet: a name followed by the type extension, which sets the type and the systemd unit (web.container and web.kube run web.service, web.pod runs web-pod.service, web.volume runs web-volume.service). Use only letters, digits, dots, dashes and underscores: get, update and lifecycle look the name up through a Podman filter that reads it as a regular expression, so a name holding + ( [ or a similar character is never found. A name ending in @ before the extension (sleep@.container) is a template, which on Podman 5.8 breaks list, get, update and lifecycle of every quadlet on the host and cannot be deleted through Arcane. Arcane trims it and answers 400 for an empty name, another extension, or a / or backslash in it.", Example: exampleQuadletName},
+			"content":        {Description: contentNote, Example: exampleContent},
+			"app":            {Description: "Name of the Podman application to install the quadlet into, grouping it with the other quadlets and files of that name. Needs Podman 6.1 or later (Arcane answers 400 on older Podman, see quadletAppsSupported in `podman.status`). Left out, the quadlet belongs to no application. Podman refuses an application name ending in a quadlet extension (web.container), and `podman_quadlet.delete` cannot remove a quadlet installed into an application (Podman refuses without its recursive option, which Arcane does not send).", Example: exampleApp},
+			extraFileName:    {Description: extraNameNote, Example: exampleExtraName},
+			extraFileContent: {Description: extraContentNote, Example: exampleExtraBody},
 		},
 		Example:   map[string]any{"name": exampleQuadletName, "content": exampleContent, "extraFiles": exampleExtraFiles},
 		NextSteps: []string{"A 400 naming an extra file (not a supported Quadlet file type) may still have installed the quadlet: look for it with `podman_quadlet.list`, remove it with `podman_quadlet.delete` and create it again with the extra file renamed to sort after the quadlet's file name.", "A file listed in quadletErrors was refused even though the call succeeded. When the quadlet's own file is in installedQuadlets, send the fixed files with `podman_quadlet.update`, which replaces, and call `podman_quadlet.create` again only when the quadlet file itself is in quadletErrors. The unit is installed but stopped, so run it with `podman_quadlet.lifecycle` (action start)."},
@@ -224,10 +231,10 @@ var overlay = toolutil.Overlay{
 			When: []toolutil.DestructiveCondition{{Param: "extraFiles", Present: true}},
 		},
 		Params: map[string]toolutil.ParamNote{
-			"name":                 {Description: installedNameNote, Example: exampleQuadletName},
-			"content":              {Description: "The new text of the quadlet file, replacing the old one whole: read the current text with `podman_quadlet.file_get` and edit it. Systemd unit syntax with the section of the quadlet's type, passed to Podman without parsing, after the trailing newlines this server adds when it is shorter than the current file.", Example: exampleContent},
-			"extraFiles[].name":    {Description: extraNameNote, Example: exampleExtraName},
-			"extraFiles[].content": {Description: updateExtraContentNote, Example: exampleExtraBody},
+			"name":           {Description: installedNameNote, Example: exampleQuadletName},
+			"content":        {Description: "The new text of the quadlet file, replacing the old one whole: read the current text with `podman_quadlet.file_get` and edit it. Systemd unit syntax with the section of the quadlet's type, passed to Podman without parsing, after the trailing newlines this server adds when it is shorter than the current file.", Example: exampleContent},
+			extraFileName:    {Description: extraNameNote, Example: exampleExtraName},
+			extraFileContent: {Description: updateExtraContentNote, Example: exampleExtraBody},
 		},
 		Example: map[string]any{"name": exampleQuadletName, "content": exampleContent, "extraFiles": exampleExtraFiles},
 		NextSteps: []string{

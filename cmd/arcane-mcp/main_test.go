@@ -332,9 +332,9 @@ func TestHTTPHandler_PerClientAPIKey_UsedForArcane(t *testing.T) {
 	cfg := &config.Config{ArcaneURL: arcane.srv.URL, APIKey: "operator", Username: "admin", Password: "pw", EnvironmentID: "0"}
 	srv := httpServer(t, cfg, wiring.Options{})
 	for _, h := range []http.Header{
-		{wiring.APIKeyHeader: {"client-a"}},
+		{wiring.CallerHeader: {"client-a"}},
 		// A second session reuses the client-a server.
-		{wiring.APIKeyHeader: {"client-a"}},
+		{wiring.CallerHeader: {"client-a"}},
 		// No key falls back to the operator's.
 		{},
 	} {
@@ -386,7 +386,7 @@ func TestHTTPHandler_AuditNamesTheKeyByFingerprint(t *testing.T) {
 	cfg := &config.Config{ArcaneURL: arcane.srv.URL, APIKey: "operator", EnvironmentID: "0"}
 	srv := httpServer(t, cfg, wiring.Options{Policy: toolutil.Policy{Audit: toolutil.AuditOptions{Logger: logger}}})
 	for _, key := range []string{"client-a", ""} {
-		cs, err := connectHTTP(t, srv.URL, http.Header{wiring.APIKeyHeader: {key}})
+		cs, err := connectHTTP(t, srv.URL, http.Header{wiring.CallerHeader: {key}})
 		if err != nil {
 			t.Fatalf("connect: %v", err)
 		}

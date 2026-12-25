@@ -7,9 +7,10 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"io"
 	"log/slog"
 	"net/http"
-	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -263,13 +264,11 @@ func TestProgress_Message_NormalizedFoldedTruncated(t *testing.T) {
 	}
 }
 
-// readStream reads an x-json-stream response whose request carries ctx, as
-// the HTTP client returns it.
+// readStream reads an x-json-stream response in a call with ctx.
 func readStream(ctx context.Context, body string) (*toolutil.Result, error) {
 	resp := response(http.StatusOK, "application/x-json-stream", body)
 	defer func() { _ = resp.Body.Close() }()
-	resp.Request = httptest.NewRequestWithContext(ctx, http.MethodPost, "/api/agents/0/images/pull", http.NoBody)
-	return toolutil.ReadResponse(nil, resp)
+	return toolutil.ReadResponse(ctx, nil, resp)
 }
 
 func TestReadResponse_ProgressStream_ReportsProgress(t *testing.T) {
@@ -330,6 +329,42 @@ plain text
 				t.Fatalf("results differ:\n%v\n%v", withRes.Data, plainRes.Data)
 			}
 		})
+	}
+}
+
+// cutBody is a response body whose request ran out of time after data.
+type cutBody struct{ data io.Reader }
+
+func (b *cutBody) Read(p []byte) (int, error) {
+	n, err := b.data.Read(p)
+	if errors.Is(err, io.EOF) {
+		err = context.DeadlineExceeded
+	}
+	return n, err
+}
+
+func (b *cutBody) Close() error { return nil }
+
+// A stream cut by the timeout of its own request, whose context has ended,
+// still tells the client: the last notification goes out with the context of
+// the call, which goes on.
+func TestReadResponse_ProgressStreamCutByRequestTimeout_ReportsTheEnd(t *testing.T) {
+	ctx, n := progressCtx(0)
+	reqCtx, cancel := context.WithCancel(ctx)
+	cancel()
+	req, err := http.NewRequestWithContext(reqCtx, http.MethodPost, "http://127.0.0.1/", http.NoBody)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp := response(http.StatusOK, "application/x-json-stream", "")
+	resp.Request, resp.Body = req, &cutBody{strings.NewReader(`{"status":"Pulling"}` + "\n")}
+	defer func() { _ = resp.Body.Close() }()
+	if _, err = toolutil.ReadResponse(ctx, nil, resp); err == nil || !strings.Contains(err.Error(), "stream interrupted: context deadline exceeded") {
+		t.Fatalf("err = %v, want the interruption", err)
+	}
+	want := []string{"Pulling", "failed after 1 event(s): stream interrupted: context deadline exceeded"}
+	if got := n.messages(); !slices.Equal(got, want) {
+		t.Errorf("messages = %q, want %q", got, want)
 	}
 }
 

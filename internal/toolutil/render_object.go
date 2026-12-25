@@ -58,19 +58,7 @@ func renderTextDownload(b *strings.Builder, data map[string]any, content string)
 // is left (arrays of objects, large objects) as one JSON block. Null fields
 // are left out; the structured content has them.
 func renderObject(b *strings.Builder, obj map[string]any, keyFields []string) {
-	written := map[string]bool{}
-	var lines []string
-	for _, k := range slices.Concat(keyFields, identityFields, describeFields) {
-		if written[k] {
-			continue
-		}
-		v, ok := lookupPath(obj, k)
-		if !ok || v == nil || !inlineField(v) {
-			continue
-		}
-		written[k] = true
-		lines = append(lines, fieldLine(0, k, v))
-	}
+	lines, written := leadingLines(obj, keyFields)
 	var texts, nested []string
 	for _, k := range SortedKeys(obj) {
 		v := obj[k]
@@ -108,6 +96,25 @@ func renderObject(b *strings.Builder, obj map[string]any, keyFields []string) {
 		}
 		writeFenced(b, "json", indentedJSON(rest))
 	}
+}
+
+// leadingLines are the lines an object opens with, each field once: the key
+// fields, then those that identify and describe it, as far as obj has them
+// and a line can show them. written holds the fields they show.
+func leadingLines(obj map[string]any, keyFields []string) (lines []string, written map[string]bool) {
+	written = map[string]bool{}
+	for _, k := range slices.Concat(keyFields, identityFields, describeFields) {
+		if written[k] {
+			continue
+		}
+		v, ok := lookupPath(obj, k)
+		if !ok || v == nil || !inlineField(v) {
+			continue
+		}
+		written[k] = true
+		lines = append(lines, fieldLine(0, k, v))
+	}
+	return lines, written
 }
 
 // Sub-list limits: a nested object is written as a sub-list when it has at

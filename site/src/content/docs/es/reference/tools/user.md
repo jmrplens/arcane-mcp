@@ -77,7 +77,7 @@ Create a new user account
 - **Credenciales:** clave de API de usuario, sesión iniciada
 - **Uso:** Creates a local account (needs users:create). username (no @, trimmed, 409 when another user has it, compared case-insensitively since Arcane v3.5.0 and exactly before) and password are required, and the password must meet the password policy of settings.authentication_get: at least authPasswordMinLength characters (12 by default, never fewer than 8), with an upper case letter, a lower case letter, a number and a symbol while authPasswordRequireUppercase, authPasswordRequireLowercase, authPasswordRequireNumber and authPasswordRequireSymbol are on (all are by default). A password that fails it is refused with 400 naming the rules. displayName, email (trimmed and checked, 409 when another user has it, compared case-insensitively), locale and timeFormat (auto when left out) are optional. Preferences and the font size are each user's own, set with auth.profile_update. The account starts without any role and can do almost nothing until it is granted one with role.user_assignments_set (role IDs from role.list). The result's id is the userId for that call.
 - **Acciones relacionadas:** `role.list`, `role.user_assignments_set`, `user.get`
-- **Ejemplo:** `{"displayName":"Jane Doe","email":"jane.doe@example.com","password":"Harbor-Lantern-42!","username":"jdoe"}`
+- **Ejemplo:** `{"displayName":"Jane Doe","email":"jane.doe@example.com","password":"Example-Password-42!","username":"jdoe"}`
 - **Siguientes pasos:**
   - The new account has no role yet: grant one with `role.user_assignments_set`, passing the answer's id as userId and role IDs from `role.list`.
 

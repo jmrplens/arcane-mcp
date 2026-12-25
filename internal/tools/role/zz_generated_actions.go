@@ -22,6 +22,11 @@ const (
 	ActionUserAssignmentsSet = "role.user_assignments_set"
 )
 
+// Values that several actions share.
+const (
+	pathRolesId = "/roles/{id}"
+)
+
 // generatedSpecs returns the declarations derived from the Arcane spec
 // and api/actions.yaml. Operation and InputSchema are attached when the
 // catalog is built.
@@ -36,14 +41,14 @@ func generatedSpecs() []toolutil.ActionSpec {
 		},
 		{
 			ID: ActionDelete, Domain: Domain, Action: "delete",
-			OperationID: "delete-role", Method: "DELETE", Path: "/roles/{id}",
+			OperationID: "delete-role", Method: "DELETE", Path: pathRolesId,
 			Title:       "Delete a custom role",
 			Description: "Built-in roles are protected. Deleting cascades all user assignments. Reserved for global admins.",
 			Mutating:    true, Destructive: true, Idempotent: true,
 		},
 		{
 			ID: ActionGet, Domain: Domain, Action: "get",
-			OperationID: "get-role", Method: "GET", Path: "/roles/{id}",
+			OperationID: "get-role", Method: "GET", Path: pathRolesId,
 			Title:       "Get a role",
 			Description: "Get a role",
 			Mutating:    false, Destructive: false, Idempotent: true,
@@ -64,7 +69,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		},
 		{
 			ID: ActionUpdate, Domain: Domain, Action: "update",
-			OperationID: "update-role", Method: "PATCH", Path: "/roles/{id}",
+			OperationID: "update-role", Method: "PATCH", Path: pathRolesId,
 			Title:       "Update a custom role",
 			Description: "Built-in roles are read-only and return 403 on update. Reserved for global admins.",
 			Mutating:    true, Destructive: false, Idempotent: false,

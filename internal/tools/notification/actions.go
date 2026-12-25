@@ -11,11 +11,10 @@ import "github.com/jmrplens/arcane-mcp/v3/internal/toolutil"
 // generateApiKey, issued by RotateApiKey when an agent enrolls,
 // internal/environment/service.go EnrollAgentEnvironment and
 // RegenerateEnvironmentApiKey), a Docker container ID and an image digest
-// are 64 hex digits. None is from a real instance.
-//
-//nolint:gosec // G101: example values, not credentials
+// are 64 hex digits. None is from a real instance, and the token repeats
+// deadbeef so that it reads as an example.
 const (
-	exampleAccessToken   = "arc_fe932aa7e9be019acdb93b97f9239f448fdb58e7c5ebf0446737d86c7eb921d0"
+	exampleAccessToken   = "arc_deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef"
 	exampleContainerID   = "d269a95ea9b7080ade38d16cba0608a80c8ede609be40ed41b8988f1108aa75d"
 	exampleContainerName = "web"
 	exampleImageRef      = "nginx:1.27"
@@ -43,6 +42,9 @@ const eventDefaults = "an event left out counts as subscribed, except deployment
 // notification.email_template_preview take
 // (notificationTestEventTypes in service.go).
 const sampleTypes = "simple (the default), image-update, batch-image-update, vulnerability-found, prune-report, auto-heal, metrics-alert, container-event, deployment-successful or deployment-failed"
+
+// exampleSampleType is the one of sampleTypes the examples ask for.
+const exampleSampleType = "image-update"
 
 // credentialFields names the config fields Arcane stores encrypted and
 // answers blanked (backend/internal/notification/service.go
@@ -334,9 +336,9 @@ var overlay = toolutil.Overlay{
 		Params: map[string]toolutil.ParamNote{
 			"subjectTemplate": {Description: "Go text/template of the subject, at most 1 KiB, rendered on one line. Left out or empty, Arcane's own subject.", Example: "[{{.Environment}}] {{.Title}}"},
 			"bodyTemplate":    {Description: "Go html/template of the HTML body, at most 64 KiB, its values escaped. Left out or empty, Arcane's own layout.", Example: "Arcane on {{.Environment}}: <b>{{.Title}}</b><br>{{.Intro}}"},
-			"type":            {Description: "Sample whose data fills the templates: " + sampleTypes + ". simple is a short test email whose Event is test.", Example: "image-update"},
+			"type":            {Description: "Sample whose data fills the templates: " + sampleTypes + ". simple is a short test email whose Event is test.", Example: exampleSampleType},
 		},
-		Example:   map[string]any{"type": "image-update", "subjectTemplate": "[{{.Environment}}] {{.Title}}"},
+		Example:   map[string]any{"type": exampleSampleType, "subjectTemplate": "[{{.Environment}}] {{.Title}}"},
 		NextSteps: []string{"Save the templates as subjectTemplate and bodyTemplate in the email provider's config with `notification.settings_upsert`, sending the rest of its config too, then try them with `notification.test`."},
 	},
 	ActionTest: {
@@ -357,7 +359,7 @@ var overlay = toolutil.Overlay{
 				Example: "vulnerability-found",
 			},
 		},
-		Example:   map[string]any{"provider": exampleProvider, "type": "image-update"},
+		Example:   map[string]any{"provider": exampleProvider, "type": exampleSampleType},
 		NextSteps: []string{"A warning in the answer means real notifications of that kind will not send: enable the provider, or the event in config.events, with `notification.settings_upsert`."},
 	},
 }

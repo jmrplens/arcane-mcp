@@ -128,9 +128,13 @@ func StreamEnd(err error) error {
 	return nil
 }
 
-// endedStream reads err, the end of a stream the server closed after got
-// messages: the reason when it is the end of the output, an error when not.
-func endedStream(opts CollectOptions, got int, err error) (StopReason, error) {
+// endedStream reads err, what ended a stream after got messages and before
+// its window did: the reason when it is the end of the output, an error when
+// it is not or the caller's ctx is done.
+func endedStream(ctx context.Context, opts CollectOptions, got int, err error) (StopReason, error) {
+	if ctx.Err() != nil {
+		return "", fmt.Errorf("stream collection cancelled: %w", ctx.Err())
+	}
 	if opts.EOFEndsStream && errors.Is(err, io.EOF) {
 		if got > 0 {
 			return StopClosed, nil
@@ -158,29 +162,33 @@ func collectWS(ctx context.Context, conn *websocket.Conn, opts CollectOptions, r
 	for {
 		typ, data, err := conn.Read(rctx)
 		if err != nil {
-			switch {
-			case errors.Is(rctx.Err(), context.DeadlineExceeded) && ctx.Err() == nil:
+			if errors.Is(rctx.Err(), context.DeadlineExceeded) && ctx.Err() == nil {
 				_ = conn.Close(websocket.StatusNormalClosure, "")
 				return out, StopWindow, nil
-			case ctx.Err() != nil:
-				return out, "", fmt.Errorf("stream collection cancelled: %w", ctx.Err())
-			default:
-				reason, endErr := endedStream(opts, len(out), err)
-				return out, reason, endErr
 			}
+			reason, endErr := endedStream(ctx, opts, len(out), err)
+			return out, reason, endErr
 		}
 		out = append(out, WSMessage{Binary: typ == websocket.MessageBinary, Data: data})
 		bytes += int64(len(data))
 		if rep.Active() {
 			rep.Update(ctx, float64(len(out)), float64(opts.ExpectedMessages), fmt.Sprintf("received %d %s(s)", len(out), opts.Unit))
 		}
-		if opts.MaxMessages > 0 && len(out) >= opts.MaxMessages {
+		if bound := opts.reached(len(out), bytes); bound != "" {
 			_ = conn.Close(websocket.StatusNormalClosure, "")
-			return out, StopMaxMessages, nil
-		}
-		if opts.MaxBytes > 0 && bytes >= opts.MaxBytes {
-			_ = conn.Close(websocket.StatusNormalClosure, "")
-			return out, StopMaxBytes, nil
+			return out, bound, nil
 		}
 	}
+}
+
+// reached is the bound that a collection of messages with size bytes has
+// hit, or "" while it may go on.
+func (o CollectOptions) reached(messages int, size int64) StopReason {
+	switch {
+	case o.MaxMessages > 0 && messages >= o.MaxMessages:
+		return StopMaxMessages
+	case o.MaxBytes > 0 && size >= o.MaxBytes:
+		return StopMaxBytes
+	}
+	return ""
 }

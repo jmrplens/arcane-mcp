@@ -26,6 +26,11 @@ const (
 	ActionUpdate        = "registry.update"
 )
 
+// Values that several actions share.
+const (
+	pathRegistriesId = "/registries/{id}"
+)
+
 // generatedSpecs returns the declarations derived from the Arcane spec
 // and api/actions.yaml. Operation and InputSchema are attached when the
 // catalog is built.
@@ -40,14 +45,14 @@ func generatedSpecs() []toolutil.ActionSpec {
 		},
 		{
 			ID: ActionDelete, Domain: Domain, Action: "delete",
-			OperationID: "deleteContainerRegistry", Method: "DELETE", Path: "/registries/{id}",
+			OperationID: "deleteContainerRegistry", Method: "DELETE", Path: pathRegistriesId,
 			Title:       "Delete a container registry",
 			Description: "Delete a container registry by ID",
 			Mutating:    true, Destructive: true, Idempotent: true,
 		},
 		{
 			ID: ActionGet, Domain: Domain, Action: "get",
-			OperationID: "getContainerRegistry", Method: "GET", Path: "/registries/{id}",
+			OperationID: "getContainerRegistry", Method: "GET", Path: pathRegistriesId,
 			Title:       "Get a container registry",
 			Description: "Get a container registry by ID",
 			Mutating:    false, Destructive: false, Idempotent: true,
@@ -96,7 +101,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		},
 		{
 			ID: ActionTest, Domain: Domain, Action: "test",
-			OperationID: "containerRegistryAction", Method: "POST", Path: "/registries/{id}",
+			OperationID: "containerRegistryAction", Method: "POST", Path: pathRegistriesId,
 			Title:       "Test a container registry",
 			Description: "Test connectivity and authentication to a container registry",
 			Mutating:    true, Destructive: false, Idempotent: false,
@@ -111,7 +116,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		},
 		{
 			ID: ActionUpdate, Domain: Domain, Action: "update",
-			OperationID: "updateContainerRegistry", Method: "PATCH", Path: "/registries/{id}",
+			OperationID: "updateContainerRegistry", Method: "PATCH", Path: pathRegistriesId,
 			Title:       "Update a container registry",
 			Description: "Update an existing container registry",
 			Mutating:    true, Destructive: false, Idempotent: false,

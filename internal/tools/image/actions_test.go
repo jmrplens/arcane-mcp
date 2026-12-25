@@ -136,7 +136,7 @@ func TestConfirmNotes(t *testing.T) {
 		{map[string]any{"imageId": "nginx:1"}, false},
 	} {
 		note := del.ConfirmNoteFor(c.args)
-		if got := strings.Contains(note, "every tag"); got != c.want {
+		if strings.Contains(note, "every tag") != c.want {
 			t.Errorf("image.delete ConfirmNoteFor(%v) = %q, want the note: %v", c.args, note, c.want)
 		}
 		if bad := d47(note); bad != "" {

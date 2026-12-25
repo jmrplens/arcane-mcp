@@ -198,7 +198,7 @@ func TestSecrets_RefusalsOnEverySurface(t *testing.T) {
 			if strings.Contains(text, leakRefused) {
 				t.Errorf("the refusal repeats the secret: %s", text)
 			}
-			if after := len(*calls); after != before {
+			if len(*calls) != before {
 				t.Errorf("the refused call reached Arcane: %v", (*calls)[before:])
 			}
 		})

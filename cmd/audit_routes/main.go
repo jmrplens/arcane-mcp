@@ -138,30 +138,12 @@ func (r *report) summary() string {
 
 func audit(inv *inventory.Inventory, scan *arcanescan.Result) report {
 	var r report
-	var out []string
 	specOps := inv.Spec.Operations()
 	r.specOps, r.extra = len(specOps), len(inv.Extra)
-	byID := map[string]arcanescan.Route{}
-	for _, rt := range scan.Routes {
-		if rt.Kind == arcanescan.KindEcho {
-			r.echo++
-			if !anyExtra(inv.Extra, rt) {
-				out = append(out, fmt.Sprintf("Echo route %s %s (%s) is in no entry of extra-routes.yaml", rt.Method, rt.Path, rt.Source))
-			}
-			continue
-		}
-		r.huma++
-		if prev, dup := byID[rt.OperationID]; dup {
-			out = append(out, fmt.Sprintf("operation %s is registered twice (%s, %s)", rt.OperationID, prev.Source, rt.Source))
-		}
-		byID[rt.OperationID] = rt
-		if f := humaFinding(inv, rt); f != "" {
-			out = append(out, f)
-		}
-	}
+	byID := r.addRoutes(inv, scan.Routes)
 	for _, op := range specOps {
 		if _, ok := byID[op.ID]; !ok {
-			out = append(out, fmt.Sprintf("operation %s (%s %s) of the vendored spec is not registered in the source", op.ID, op.Method, op.Path))
+			r.findings = append(r.findings, fmt.Sprintf("operation %s (%s %s) of the vendored spec is not registered in the source", op.ID, op.Method, op.Path))
 		}
 	}
 	for _, er := range inv.Extra {
@@ -170,12 +152,36 @@ func audit(inv *inventory.Inventory, scan *arcanescan.Result) report {
 			continue
 		}
 		if f := extraFinding(scan.Routes, er); f != "" {
-			out = append(out, f)
+			r.findings = append(r.findings, f)
 		}
 	}
-	sort.Strings(out)
-	r.findings = out
+	sort.Strings(r.findings)
 	return r
+}
+
+// addRoutes counts the routes the source registers, reports those the
+// inventory does not describe and the operations registered twice, and
+// returns the Huma ones by operation ID.
+func (r *report) addRoutes(inv *inventory.Inventory, routes []arcanescan.Route) map[string]arcanescan.Route {
+	byID := map[string]arcanescan.Route{}
+	for _, rt := range routes {
+		if rt.Kind == arcanescan.KindEcho {
+			r.echo++
+			if !anyExtra(inv.Extra, rt) {
+				r.findings = append(r.findings, fmt.Sprintf("Echo route %s %s (%s) is in no entry of extra-routes.yaml", rt.Method, rt.Path, rt.Source))
+			}
+			continue
+		}
+		r.huma++
+		if prev, dup := byID[rt.OperationID]; dup {
+			r.findings = append(r.findings, fmt.Sprintf("operation %s is registered twice (%s, %s)", rt.OperationID, prev.Source, rt.Source))
+		}
+		byID[rt.OperationID] = rt
+		if f := humaFinding(inv, rt); f != "" {
+			r.findings = append(r.findings, f)
+		}
+	}
+	return byID
 }
 
 // humaFinding is what is wrong with a Huma operation the source registers:

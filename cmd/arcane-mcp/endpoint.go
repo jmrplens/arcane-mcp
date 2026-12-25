@@ -10,7 +10,6 @@ package main
 import (
 	"crypto/sha256"
 	"encoding/hex"
-	"io"
 	"log/slog"
 	"net"
 	"net/http"
@@ -182,20 +181,16 @@ func (er endpointReadiness) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		ans := readyzSetAnswer{Status: "ready", CatalogVersion: catalogVersion.String(), Instances: []readyzInstance{}}
 		code := http.StatusOK
 		if stopping {
-			ans.Status, ans.Reason, code = "not ready", "shutting down", http.StatusServiceUnavailable
+			ans.Status, ans.Reason, code = statusNotReady, reasonStopping, http.StatusServiceUnavailable
 		}
 		writeJSON(w, code, ans)
 		return
 	}
-	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-	w.Header().Set("Cache-Control", "no-store")
 	if stopping {
-		w.WriteHeader(http.StatusServiceUnavailable)
-		_, _ = io.WriteString(w, "not ready: shutting down\n")
+		writePlain(w, http.StatusServiceUnavailable, plainNotReady(reasonStopping))
 		return
 	}
-	w.WriteHeader(http.StatusOK)
-	_, _ = io.WriteString(w, "ready\n")
+	writePlain(w, http.StatusOK, "ready\n")
 }
 
 // versionWatches implements readyzHandler: none is read at startup.

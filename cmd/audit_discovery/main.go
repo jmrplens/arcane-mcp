@@ -139,8 +139,7 @@ func realMain(args []string, stdout, stderr io.Writer) int {
 	}
 	specs, err := tools.AllSpecs()
 	if err != nil {
-		_, _ = fmt.Fprintln(stderr, "audit_discovery:", err)
-		return 1
+		return failed(stderr, err)
 	}
 	items := openItems(specs)
 	domains := catalogDomains(specs)
@@ -163,6 +162,12 @@ func realMain(args []string, stdout, stderr io.Writer) int {
 	return 0
 }
 
+// failed reports the error that stopped the audit and returns its exit code.
+func failed(stderr io.Writer, err error) int {
+	_, _ = fmt.Fprintln(stderr, "audit_discovery:", err)
+	return 1
+}
+
 // runUpdate rewrites the baseline files in dir, which must exist: every
 // domain's, removing the entries of no domain, or only one domain's.
 func runUpdate(stdout, stderr io.Writer, dir string, items map[string][]string, domains []string, only string) int {
@@ -176,22 +181,19 @@ func runUpdate(stdout, stderr io.Writer, dir string, items map[string][]string, 
 	} else {
 		var err error
 		if unknown, err = unknownFiles(dir, domains); err != nil {
-			_, _ = fmt.Fprintln(stderr, "audit_discovery:", err)
-			return 1
+			return failed(stderr, err)
 		}
 	}
 	byDomain := splitByDomain(items)
 	for _, d := range written {
 		path := filepath.Join(dir, d+".json")
 		if err := os.WriteFile(path, encodeBaseline(byDomain[d]), 0o644); err != nil { //nolint:gosec // a committed, world-readable file
-			_, _ = fmt.Fprintln(stderr, "audit_discovery:", err)
-			return 1
+			return failed(stderr, err)
 		}
 	}
 	for _, name := range unknown {
 		if err := os.Remove(filepath.Join(dir, name)); err != nil {
-			_, _ = fmt.Fprintln(stderr, "audit_discovery:", err)
-			return 1
+			return failed(stderr, err)
 		}
 	}
 	_, _ = fmt.Fprintf(stdout, "audit_discovery: wrote %d file(s) in %s (%s)\n", len(written), baselineDir, totals(items))
@@ -202,8 +204,7 @@ func runUpdate(stdout, stderr io.Writer, dir string, items map[string][]string, 
 func runCheck(stdout, stderr io.Writer, dir string, items map[string][]string, domains []string) int {
 	problems, err := checkDir(dir, items, domains)
 	if err != nil {
-		_, _ = fmt.Fprintln(stderr, "audit_discovery:", err)
-		return 1
+		return failed(stderr, err)
 	}
 	if len(problems) > 0 {
 		for _, p := range problems {

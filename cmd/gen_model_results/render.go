@@ -220,17 +220,9 @@ func renderCases(w *strings.Builder, l lang, rows []row) {
 				continue
 			}
 			c := r.Cases[i]
-			cell := fmt.Sprintf("%d/%d", c.Passes, c.Attempts)
-			if c.Passes == c.Attempts && c.Attempts > 0 {
-				cell = "✓ " + cell
-			}
-			cells = append(cells, cell)
+			cells = append(cells, c.cell())
 			if len(c.Notes) > 0 {
-				said := make([]string, 0, len(c.Notes))
-				for _, n := range c.Notes {
-					said = append(said, l.note(n))
-				}
-				failures = append(failures, fmt.Sprintf("- %s, `%s` %s: %s", id, r.Key.Spec, l.short[r.Key.Surface], escapePipes(strings.Join(said, "; "))))
+				failures = append(failures, fmt.Sprintf("- %s, `%s` %s: %s", id, r.Key.Spec, l.short[r.Key.Surface], l.said(c.Notes)))
 			}
 		}
 		w.WriteString("| " + strings.Join(cells, " | ") + " |\n")
@@ -238,6 +230,25 @@ func renderCases(w *strings.Builder, l lang, rows []row) {
 	if len(failures) > 0 {
 		fmt.Fprintf(w, "\n#### %s\n\n%s\n", l.failuresHead, strings.Join(failures, "\n"))
 	}
+}
+
+// cell is a case's cell in the per-case table: the passes of its attempts,
+// ticked when there was at least one and all passed.
+func (c *caseResult) cell() string {
+	cell := fmt.Sprintf("%d/%d", c.Passes, c.Attempts)
+	if c.Passes == c.Attempts && c.Attempts > 0 {
+		cell = "✓ " + cell
+	}
+	return cell
+}
+
+// said is a case's notes in the page's language, on one line.
+func (l lang) said(notes []modelscore.Note) string {
+	said := make([]string, 0, len(notes))
+	for _, n := range notes {
+		said = append(said, l.note(n))
+	}
+	return escapePipes(strings.Join(said, "; "))
 }
 
 func escapePipes(s string) string { return strings.ReplaceAll(s, "|", `\|`) }

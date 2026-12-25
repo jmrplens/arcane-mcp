@@ -253,31 +253,42 @@ func whLifecycleRest(t *T, ctrName, ctrID string) {
 		t.Fatalf("webhook.create event = %s", coreJSON(ev))
 	}
 
-	whListEntries(t, ctrName, ctrID, idA, idB, idU, idP, nameA, nameB, tokA)
+	whListEntries(t, whLifecycleHooks{
+		ctrName: ctrName, ctrID: ctrID, idA: idA, nameA: nameA, tokA: tokA, idB: idB, nameB: nameB, idU: idU, idP: idP,
+	})
 	whListQueries(t, t.Name("lc-q"), idA, idB, nameA, nameB, tokA)
 	whTriggerChecks(t, ctrName, ctrID, idA, nameA, tokA)
 	whUpdateChecks(t, idA, nameA, tokA)
 	whDeleteChecks(t, idA, nameA, tokA)
 }
 
+// whLifecycleHooks are the four webhooks of the lifecycle and the container
+// a and b target: a (restart, created disabled by name), b (no actionType),
+// u (updater) and p (project on an unknown id).
+type whLifecycleHooks struct {
+	ctrName, ctrID   string
+	idA, nameA, tokA string
+	idB, nameB       string
+	idU, idP         string
+}
+
 // whListEntries checks the list entries of the four webhooks of the
-// lifecycle: a (restart, created disabled by name), b (no actionType), u
-// (updater) and p (project on an unknown id).
-func whListEntries(t *T, ctrName, ctrID, idA, idB, idU, idP, nameA, nameB, tokA string) {
+// lifecycle.
+func whListEntries(t *T, h whLifecycleHooks) {
 	t.Helper()
-	a := whListed(t, "", idA)
-	if a == nil || Str(a, "name") != nameA || Str(a, "enabled") != "true" || Str(a, "actionType") != "restart" ||
-		Str(a, "targetType") != "container" || Str(a, "targetName") != ctrName || Str(a, "environmentId") != "0" ||
-		Str(a, "tokenPrefix") != tokA[:15] || Str(a, "token") != "" || Str(a, "lastTriggeredAt") != "" || Str(a, "createdAt") == "" {
-		t.Fatalf("webhook.list entry of %s = %s", nameA, coreJSON(a))
+	a := whListed(t, "", h.idA)
+	if a == nil || Str(a, "name") != h.nameA || Str(a, "enabled") != "true" || Str(a, "actionType") != "restart" ||
+		Str(a, "targetType") != "container" || Str(a, "targetName") != h.ctrName || Str(a, "environmentId") != "0" ||
+		Str(a, "tokenPrefix") != h.tokA[:15] || Str(a, "token") != "" || Str(a, "lastTriggeredAt") != "" || Str(a, "createdAt") == "" {
+		t.Fatalf("webhook.list entry of %s = %s", h.nameA, coreJSON(a))
 	}
-	if b := whListed(t, "", idB); Str(b, "actionType") != "update" || Str(b, "targetId") != ctrID {
-		t.Fatalf("webhook.list entry of %s (no actionType) = %s", nameB, coreJSON(b))
+	if b := whListed(t, "", h.idB); Str(b, "actionType") != "update" || Str(b, "targetId") != h.ctrID {
+		t.Fatalf("webhook.list entry of %s (no actionType) = %s", h.nameB, coreJSON(b))
 	}
-	if u := whListed(t, "", idU); Str(u, "targetId") != "" || Str(u, "targetName") != "Environment updater" || Str(u, "actionType") != "run" {
+	if u := whListed(t, "", h.idU); Str(u, "targetId") != "" || Str(u, "targetName") != "Environment updater" || Str(u, "actionType") != "run" {
 		t.Fatalf("webhook.list entry of the updater webhook = %s", coreJSON(u))
 	}
-	if p := whListed(t, "", idP); Str(p, "targetName") != "" || Str(p, "actionType") != "down" {
+	if p := whListed(t, "", h.idP); Str(p, "targetName") != "" || Str(p, "actionType") != "down" {
 		t.Fatalf("webhook.list entry of the project webhook on an unknown project = %s", coreJSON(p))
 	}
 }

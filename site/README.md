@@ -289,7 +289,7 @@ construction and the full asset list.
 | `src/styles/brand.css` | Accent and neutral palette for both themes | `astro.config.mjs` → `starlight.customCss` |
 
 ```bash
-make gen-brand     # write the SVGs, then render the PNGs (needs pnpm install here and ImageMagick)
+make gen-brand     # write the SVGs, then render the PNGs (needs pnpm install here)
 make check-brand   # exit 1 when an SVG is stale (CI runs this)
 ```
 

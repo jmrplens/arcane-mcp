@@ -83,7 +83,7 @@ A destructive action runs only once confirmed: with `confirm: true` in the call 
 - **Credentials:** logged-in session
 - **Usage:** Permanently removes one of the caller's passkeys (id from passkey.list). Always needs stepUpToken from passkey.step_up_password or passkey.step_up_finish (401 'fresh step-up authentication is required' without a valid one). The last passkey is refused with 409 while passkey MFA is on (run passkey.mfa_disable first) or when the account has neither a local password nor a linked OIDC login with OIDC enabled, and passkey.capabilities reports canDeleteLastPasskey. Arcane checks this before it looks the id up, so with one passkey left an unknown id gets the same 409, otherwise 404. Needs a logged-in session (ARCANE_USERNAME/ARCANE_PASSWORD), an API key alone is refused.
 - **Related actions:** `passkey.list`, `passkey.step_up_password`, `passkey.capabilities`, `passkey.mfa_disable`
-- **Example:** `{"id":"090ccc36-4f47-463f-83d5-cdc8229692d6","stepUpToken":"k4dZsiPjvWgn3GfcxfkNYRSShY7m1J1Y7LBqpjmGLbO"}`
+- **Example:** `{"id":"090ccc36-4f47-463f-83d5-cdc8229692d6","stepUpToken":"example-step-up-token-of-43-characters-only"}`
 
 **Parameters:**
 
@@ -203,7 +203,7 @@ Begin a WebAuthn assertion for a pending MFA transaction
 - **Credentials:** logged-in session
 - **Usage:** Turns off passkey MFA for the caller, deletes all their recovery codes and revokes every other session of the account (this server's session stays). The passkeys stay registered. Needs stepUpToken from passkey.step_up_password or passkey.step_up_finish. Refused with 409 'passkey MFA is not enabled' when MFA is off. Needs a logged-in session (ARCANE_USERNAME/ARCANE_PASSWORD), an API key alone is refused.
 - **Related actions:** `passkey.step_up_password`, `passkey.mfa_status`, `passkey.mfa_enable`
-- **Example:** `{"stepUpToken":"k4dZsiPjvWgn3GfcxfkNYRSShY7m1J1Y7LBqpjmGLbO"}`
+- **Example:** `{"stepUpToken":"example-step-up-token-of-43-characters-only"}`
 
 **Parameters:**
 
@@ -224,7 +224,7 @@ Begin a WebAuthn assertion for a pending MFA transaction
 - **Credentials:** logged-in session
 - **Usage:** Turns on passkey MFA for the caller: from then on a password or OIDC login answers status mfa_required and is completed with passkey.mfa_finish or passkey.recovery_code_use, while a passkey login already counts as both factors. Sessions already open stay open. Needs at least one registered passkey (409 'no passkeys are registered'), stepUpToken from passkey.step_up_password or passkey.step_up_finish, and MFA off (409 'passkey MFA is already enabled'). Returns codes, 10 recovery codes shown only this once, so store them. A user left without passkey and codes needs the manager's `arcane admin reset-mfa` command. Do not enable it on the account this server logs in with (ARCANE_USERNAME): its next fresh login would stop at mfa_required and fail. Needs a logged-in session (ARCANE_USERNAME/ARCANE_PASSWORD), an API key alone is refused.
 - **Related actions:** `passkey.step_up_password`, `passkey.registration_begin`, `passkey.mfa_status`, `passkey.recovery_codes_regenerate`
-- **Example:** `{"stepUpToken":"k4dZsiPjvWgn3GfcxfkNYRSShY7m1J1Y7LBqpjmGLbO"}`
+- **Example:** `{"stepUpToken":"example-step-up-token-of-43-characters-only"}`
 - **Next steps:**
   - Store the 10 recovery codes now, they are not shown again. `passkey.mfa_status` shows how many remain.
 
@@ -364,7 +364,7 @@ Consume one recovery code for a pending MFA transaction
 - **Credentials:** logged-in session
 - **Usage:** Replaces all of the caller's MFA recovery codes with 10 new ones (codes), returned only this once. Every earlier code, used or not, is deleted. Only while passkey MFA is on (409 'passkey MFA is not enabled' otherwise). Needs stepUpToken from passkey.step_up_password or passkey.step_up_finish. Needs a logged-in session (ARCANE_USERNAME/ARCANE_PASSWORD), an API key alone is refused.
 - **Related actions:** `passkey.mfa_status`, `passkey.step_up_password`, `passkey.recovery_code_use`
-- **Example:** `{"stepUpToken":"k4dZsiPjvWgn3GfcxfkNYRSShY7m1J1Y7LBqpjmGLbO"}`
+- **Example:** `{"stepUpToken":"example-step-up-token-of-43-characters-only"}`
 - **Next steps:**
   - Store the new codes now, the old ones no longer work. `passkey.mfa_status` shows how many remain.
 
@@ -387,7 +387,7 @@ Consume one recovery code for a pending MFA transaction
 - **Credentials:** logged-in session
 - **Usage:** Starts enrolling a new passkey for the caller. The first passkey of an account needs no stepUpToken. Once one exists, pass stepUpToken from passkey.step_up_password or passkey.step_up_finish (401 'fresh step-up authentication is required' without it). Returns ceremonyId, expiresAt and options, the WebAuthn creation options (valid 5 minutes) a WebAuthn authenticator must answer: Arcane asks for a discoverable credential with user verification, excludes the caller's existing passkeys and accepts only an answer made for the origin of its APP_URL. Send the credential to passkey.registration_finish. Needs a logged-in session (ARCANE_USERNAME/ARCANE_PASSWORD), an API key alone is refused.
 - **Related actions:** `passkey.registration_finish`, `passkey.capabilities`, `passkey.step_up_password`
-- **Example:** `{"stepUpToken":"k4dZsiPjvWgn3GfcxfkNYRSShY7m1J1Y7LBqpjmGLbO"}`
+- **Example:** `{"stepUpToken":"example-step-up-token-of-43-characters-only"}`
 - **Next steps:**
   - Have a WebAuthn authenticator answer the returned options within 5 minutes, then send its credential and the ceremonyId to `passkey.registration_finish`.
 
@@ -435,7 +435,7 @@ Consume one recovery code for a pending MFA transaction
 - **Credentials:** logged-in session
 - **Usage:** Renames one of the caller's passkeys: id from passkey.list, name 1-128 characters (spaces around it are trimmed). Always needs stepUpToken from passkey.step_up_password or passkey.step_up_finish, without which Arcane answers 401 'fresh step-up authentication is required'. An id that is not one of the caller's passkeys answers 404. Returns the updated passkey summary. Needs a logged-in session (ARCANE_USERNAME/ARCANE_PASSWORD), an API key alone is refused.
 - **Related actions:** `passkey.list`, `passkey.step_up_password`, `passkey.step_up_finish`
-- **Example:** `{"id":"090ccc36-4f47-463f-83d5-cdc8229692d6","name":"Work laptop","stepUpToken":"k4dZsiPjvWgn3GfcxfkNYRSShY7m1J1Y7LBqpjmGLbO"}`
+- **Example:** `{"id":"090ccc36-4f47-463f-83d5-cdc8229692d6","name":"Work laptop","stepUpToken":"example-step-up-token-of-43-characters-only"}`
 
 **Parameters:**
 
@@ -498,7 +498,7 @@ Consume one recovery code for a pending MFA transaction
 - **Credentials:** logged-in session
 - **Usage:** Re-authenticates with the caller's own password and returns a step-up token (token, expiresAt 5 minutes ahead), reusable until it expires but bound to this server's session: after a fresh login of this server the token is refused with 401 'fresh step-up authentication is required', so run this again. Pass it as stepUpToken to passkey.rename, passkey.delete, passkey.registration_begin, passkey.mfa_enable, passkey.mfa_disable and passkey.recovery_codes_regenerate. A wrong password answers 401 'password is incorrect', and an account without a local password 400 (use passkey.step_up_begin instead). Arcane allows 5 calls per minute per client IP (429 'rate limit exceeded'), and this server sends a call refused for a wrong password once, without renewing its session. Needs a logged-in session (ARCANE_USERNAME/ARCANE_PASSWORD), an API key alone is refused.
 - **Related actions:** `passkey.step_up_begin`, `passkey.mfa_enable`, `passkey.delete`, `passkey.rename`
-- **Example:** `{"password":"correct horse battery staple"}`
+- **Example:** `{"password":"Example-Password-42!"}`
 - **Next steps:**
   - Pass the returned token as stepUpToken within 5 minutes, for example to `passkey.registration_begin` or `passkey.mfa_enable`.
 

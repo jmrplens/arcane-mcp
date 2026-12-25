@@ -84,17 +84,7 @@ func (a codeAuditor) auditCredentialedSteps(wf *workflowFile, j *job, ctx string
 			findings = append(findings, stepImage(wf.path, s, in, where)...)
 		}
 		findings = append(findings, stepCaches(wf.path, s, act, where)...)
-		if act == "actions/cache" {
-			findings = append(findings, finding{file: wf.path, line: s.line, rule: ruleCache, msg: where +
-				": the Actions cache can be written by any run of the repository, so a job that holds a credential restores and saves nothing there"})
-		}
-		for _, input := range sortedKeys(s.with) {
-			if v := s.with[input]; ghaCache.MatchString(v.value) {
-				findings = append(findings, finding{file: wf.path, line: v.line, rule: ruleCache, msg: fmt.Sprintf(
-					"%s: %s uses the Actions cache (type=gha), which any run of the repository can write: remove it", where, input,
-				)})
-			}
-		}
+		findings = append(findings, namedCaches(wf.path, s, act, where)...)
 		if act == "goreleaser/goreleaser-action" {
 			findings = append(findings, a.goreleaserCommands(wf.path, s, ctx)...)
 		}
@@ -102,7 +92,27 @@ func (a codeAuditor) auditCredentialedSteps(wf *workflowFile, j *job, ctx string
 	return findings
 }
 
-// stepCaches applies the cache rule to one step of a credentialed job.
+// namedCaches applies the cache rule to a step of a credentialed job that
+// asks for the Actions cache by name: actions/cache itself, or any action
+// given an input of type=gha.
+func namedCaches(file string, s *step, act, where string) []finding {
+	var findings []finding
+	if act == "actions/cache" {
+		findings = append(findings, finding{file: file, line: s.line, rule: ruleCache, msg: where +
+			": the Actions cache can be written by any run of the repository, so a job that holds a credential restores and saves nothing there"})
+	}
+	for _, input := range sortedKeys(s.with) {
+		if v := s.with[input]; ghaCache.MatchString(v.value) {
+			findings = append(findings, finding{file: file, line: v.line, rule: ruleCache, msg: fmt.Sprintf(
+				"%s: %s uses the Actions cache (type=gha), which any run of the repository can write: remove it", where, input,
+			)})
+		}
+	}
+	return findings
+}
+
+// stepCaches applies the cache rule to one step of a credentialed job whose
+// action uses the cache unless, or when, an input says so (cacheInputs).
 func stepCaches(file string, s *step, act, where string) []finding {
 	c, ok := cacheInputs[act]
 	if !ok {

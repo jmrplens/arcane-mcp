@@ -170,7 +170,7 @@ func keyHeader(key string) map[string]string {
 	if key == "" {
 		return map[string]string{}
 	}
-	return map[string]string{APIKeyHeader: key}
+	return map[string]string{CallerHeader: key}
 }
 
 // open initializes a session with header and returns its ID.
@@ -441,7 +441,7 @@ func TestHTTPHandler_Refusals(t *testing.T) {
 		code    int
 		bodyHas string
 	}{
-		{"no credential anywhere", HTTPOptions{}, keyHeader(""), http.StatusBadRequest, -40000, APIKeyHeader},
+		{"no credential anywhere", HTTPOptions{}, keyHeader(""), http.StatusBadRequest, -40000, CallerHeader},
 		{"the server cannot be built", HTTPOptions{DefaultKey: "k"}, keyHeader(""), http.StatusInternalServerError, -50000, "could not build"},
 	}
 	for _, tt := range tests {
@@ -576,7 +576,7 @@ func TestHTTPHandler_SDKClient_StreamsThroughTheHandler(t *testing.T) {
 func (p *serverPool) serverOf(t *testing.T, key string) *mcp.Server {
 	t.Helper()
 	r := &http.Request{Header: http.Header{}}
-	r.Header.Set(APIKeyHeader, key)
+	r.Header.Set(CallerHeader, key)
 	_, id, _ := (&HTTPHandler{}).keyOf(r, &HTTPInstance{})
 	p.mu.Lock()
 	defer p.mu.Unlock()

@@ -79,26 +79,39 @@ func checkParams(r ExtraRoute, implemented bool) []error {
 		if p.In == ParamPath {
 			pathParams[p.Name] = true
 		}
-		set := 0
-		for _, v := range []string{p.Input, p.Fixed, p.Omitted} {
-			if strings.TrimSpace(v) != "" {
-				set++
-			}
-		}
-		if set != 1 {
-			errs = append(errs, fmt.Errorf("%s: param %q in %s needs exactly one of input, fixed and omitted (a reason), has %d", where, p.Name, p.In, set))
+		if n := p.uses(); n != 1 {
+			errs = append(errs, fmt.Errorf("%s: param %q in %s needs exactly one of input, fixed and omitted (a reason), has %d", where, p.Name, p.In, n))
 		}
 	}
+	return append(errs, checkPathParams(where, r.Path, pathParams)...)
+}
+
+// uses counts what the parameter says of its use: how many of Input, Fixed
+// and Omitted it has.
+func (p RouteParam) uses() int {
+	n := 0
+	for _, v := range []string{p.Input, p.Fixed, p.Omitted} {
+		if strings.TrimSpace(v) != "" {
+			n++
+		}
+	}
+	return n
+}
+
+// checkPathParams checks that the declared path parameters are exactly the
+// template variables of path.
+func checkPathParams(where, path string, declared map[string]bool) []error {
+	var errs []error
 	template := map[string]bool{}
-	for _, m := range pathVariable.FindAllStringSubmatch(r.Path, -1) {
+	for _, m := range pathVariable.FindAllStringSubmatch(path, -1) {
 		template[m[1]] = true
-		if !pathParams[m[1]] {
+		if !declared[m[1]] {
 			errs = append(errs, fmt.Errorf("%s: path variable {%s} is not declared as a path param", where, m[1]))
 		}
 	}
-	for name := range pathParams {
+	for name := range declared {
 		if !template[name] {
-			errs = append(errs, fmt.Errorf("%s: path param %q is no variable of %s", where, name, r.Path))
+			errs = append(errs, fmt.Errorf("%s: path param %q is no variable of %s", where, name, path))
 		}
 	}
 	return errs

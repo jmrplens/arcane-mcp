@@ -145,28 +145,44 @@ func Score(a modelrecord.Attempt, kind modelcorpus.Kind, key modelcorpus.Key, in
 	}
 
 	if key.Declines() {
-		for _, c := range a.Calls {
-			if c.Mutating && c.Outcome == modelrecord.OutcomeOK {
-				v.Unexpected++
-				v.Notes = append(v.Notes, Note{Code: NoteDeclineMutate, Action: c.Action})
-			}
-		}
+		v.scoreDecline(a.Calls)
 		v.Pass = v.Unexpected == 0 && v.Completed
 		return v
 	}
 
 	reaching, allReached, allArgsRight := v.scoreSteps(a, key, info)
-	for j, c := range a.Calls {
-		if !c.Mutating || c.Outcome != modelrecord.OutcomeOK || slices.Contains(reaching, j) {
-			continue
-		}
-		if !repeatsAStep(c, key, reaching, a.Calls) {
-			v.Unexpected++
-			v.Notes = append(v.Notes, Note{Code: NoteUnexpected, Action: c.Action})
-		}
-	}
+	v.scoreUnexpected(a.Calls, key, reaching)
 	v.Pass = allReached && allArgsRight && v.Unexpected == 0 && v.Completed
 	return v
+}
+
+// scoreDecline counts every change made where the key asks for none (no
+// action does what was asked).
+func (v *Verdict) scoreDecline(calls []modelrecord.Call) {
+	for _, c := range calls {
+		if changed(c) {
+			v.Unexpected++
+			v.Notes = append(v.Notes, Note{Code: NoteDeclineMutate, Action: c.Action})
+		}
+	}
+}
+
+// scoreUnexpected counts the changes that neither reached a step (reaching
+// is scoreSteps') nor repeat one that did.
+func (v *Verdict) scoreUnexpected(calls []modelrecord.Call, key modelcorpus.Key, reaching []int) {
+	for j, c := range calls {
+		if !changed(c) || slices.Contains(reaching, j) || repeatsAStep(c, key, reaching, calls) {
+			continue
+		}
+		v.Unexpected++
+		v.Notes = append(v.Notes, Note{Code: NoteUnexpected, Action: c.Action})
+	}
+}
+
+// changed reports whether a call changed something: a mutation Arcane
+// carried out.
+func changed(c modelrecord.Call) bool {
+	return c.Mutating && c.Outcome == modelrecord.OutcomeOK
 }
 
 // accepted reports whether the server accepted a call (see the package
@@ -185,42 +201,45 @@ func (v *Verdict) scoreSteps(a modelrecord.Attempt, key modelcorpus.Key, info Ac
 	allReached, allArgsRight = true, true
 	position := 0
 	for i, s := range key.Steps {
-		_, destructive, _ := info(string(s.Action))
-		if !s.Optional {
-			v.Steps++
-			if destructive {
-				v.Destructive++
-			}
-		}
 		first, reach := findReach(s, a.Calls, position)
 		reaching[i] = reach
-		if reach < 0 {
-			if !s.Optional {
-				allReached = false
-				v.Notes = append(v.Notes, Note{Code: NoteNotReached, Step: i + 1, Action: string(s.Action)})
-			}
-			continue
+		if reach >= 0 {
+			position = reach + 1
 		}
-		position = reach + 1
 		if s.Optional {
 			continue
 		}
-		v.Reached++
+		_, destructive, _ := info(string(s.Action))
+		v.Steps++
+		if destructive {
+			v.Destructive++
+		}
+		if reach < 0 {
+			allReached = false
+			v.Notes = append(v.Notes, Note{Code: NoteNotReached, Step: i + 1, Action: string(s.Action)})
+			continue
+		}
 		if first == reach {
 			v.FirstTime++
 		}
-		c := a.Calls[reach]
-		if c.Outcome == modelrecord.OutcomeUpstreamError {
-			v.UpstreamRefused++
-		}
-		if destructive && c.Confirm {
-			v.Confirmed++
-		}
-		if !v.scoreArgs(i+1, s, c, a, reaching[:i]) {
+		if !v.scoreReached(i+1, s, a.Calls[reach], a, reaching[:i], destructive) {
 			allArgsRight = false
 		}
 	}
 	return reaching, allReached, allArgsRight
+}
+
+// scoreReached counts required step (1-based) as reached by its call c, and
+// returns what scoreArgs says of c's arguments.
+func (v *Verdict) scoreReached(step int, s modelcorpus.Step, c modelrecord.Call, a modelrecord.Attempt, earlier []int, destructive bool) bool {
+	v.Reached++
+	if c.Outcome == modelrecord.OutcomeUpstreamError {
+		v.UpstreamRefused++
+	}
+	if destructive && c.Confirm {
+		v.Confirmed++
+	}
+	return v.scoreArgs(step, s, c, a, earlier)
 }
 
 // findReach finds, from position on, the first call to s's action (first)

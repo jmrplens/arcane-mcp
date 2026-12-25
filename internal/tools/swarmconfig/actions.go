@@ -5,6 +5,11 @@ package swarmconfig
 
 import "github.com/jmrplens/arcane-mcp/v3/internal/toolutil"
 
+// actionSwarmServiceUpdate points a service at another config, the way a
+// config's content changes. A domain package imports no other one, so the ID
+// is written here.
+const actionSwarmServiceUpdate = "swarm_service.update"
+
 // Example values the examples share, with the shapes Docker and Arcane
 // v3.2.1 use (backend/internal/swarm/children/configs, types/swarm.go):
 // a config ID is a swarmkit object ID, 25 lowercase base36 characters
@@ -73,7 +78,7 @@ var overlay = toolutil.Overlay{
 	ActionUpdate: {
 		Usage:          "Replaces the labels of a config with labels ({} clears them, and the field is required). Name, data and templating stay as they are, because Docker allows only label changes: to change the content create a new config and point the services at it with swarm_service.update. version is the config's current version.Index, 0 uses the one Arcane reads just before the update. Any other version, stale or ahead, is refused by Docker and Arcane answers only 500 Failed to update swarm config. Returns the updated config with its new version.Index." + managerNote + timeoutNote,
 		Aliases:        []string{"swarm config labels"},
-		RelatedActions: []string{ActionGet, ActionList, ActionCreate, "swarm_service.update"},
+		RelatedActions: []string{ActionGet, ActionList, ActionCreate, actionSwarmServiceUpdate},
 		Params: map[string]toolutil.ParamNote{
 			"configId": {Description: configIDNote, Example: exampleConfigID},
 			"labels":   {Description: "The complete new label map, string to string, which replaces spec.Labels as a whole: copy the labels to keep from `swarm_config.get`. {} removes every label, and null is refused.", Example: exampleLabels},
@@ -95,7 +100,7 @@ var overlay = toolutil.Overlay{
 	ActionCreate: {
 		Usage:          "spec uses Docker's field names: {Name, Data (the content in standard padded base64), Labels, Templating}, the last two optional (an Arcane older than v3.5.0 requires Labels, {} for none). Docker refuses a name it already has (409), a name outside 64 characters of [a-zA-Z0-9-_.] that starts and ends with a letter or digit (400), and empty data or data of 1024000 bytes or more once decoded (400). Returns the created config with its id. Configs are immutable apart from their labels: to change the content, create a new config and reference it in the service's spec.TaskTemplate.ContainerSpec.Configs with swarm_service.create or swarm_service.update. For sensitive data use swarm_secret.create." + managerNote + timeoutNote,
 		Aliases:        []string{"docker config create"},
-		RelatedActions: []string{ActionList, "swarm_service.create", "swarm_service.update", "swarm_secret.create"},
+		RelatedActions: []string{ActionList, "swarm_service.create", actionSwarmServiceUpdate, "swarm_secret.create"},
 		Params: map[string]toolutil.ParamNote{
 			"spec":                    {Description: specNote, Example: map[string]any{"Name": exampleConfigName, "Data": exampleConfigData, "Labels": exampleLabels}},
 			"spec.Name":               {Description: "Name of the config, unique in the swarm: up to 64 characters of [a-zA-Z0-9-_.], starting and ending with a letter or digit. A service refers to it as ConfigName.", Example: exampleConfigName},
@@ -111,7 +116,7 @@ var overlay = toolutil.Overlay{
 	ActionDelete: {
 		Usage:          "Removes a config from the swarm (configId: ID, exact name or unique ID prefix). Docker refuses with 400 config is in use by the following service while any service's spec references it, whatever its replica count: update that service without the config or delete it first. Configs a stack deploy made are removed with the stack by swarm_stack.down or swarm_stack.delete." + managerNote + timeoutNote,
 		Aliases:        []string{"docker config rm"},
-		RelatedActions: []string{ActionList, "swarm_service.list", "swarm_service.update", "swarm_service.delete"},
+		RelatedActions: []string{ActionList, "swarm_service.list", actionSwarmServiceUpdate, "swarm_service.delete"},
 		ConfirmNote:    &toolutil.ConfirmNote{Text: "The config and its content leave the swarm for good: Docker keeps no copy, so read spec.Data with swarm_config.get first if it may be needed again."},
 		Params: map[string]toolutil.ParamNote{
 			"configId": {Description: configIDNote, Example: exampleConfigID},

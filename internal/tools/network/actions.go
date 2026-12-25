@@ -8,9 +8,11 @@ import "github.com/jmrplens/arcane-mcp/v3/internal/toolutil"
 // Example values the examples share. A network ID is the 64 lower-case hex
 // characters Docker assigns and network.list returns (this one is random),
 // container IDs have the same shape, names follow Docker's naming rule, and
-// addresses come from a private IPv4 range and the IPv6 documentation prefix
-// 2001:db8::/32. Subnets and ranges are CIDR prefixes and gateways and
-// static addresses plain addresses, the forms Arcane v3.2.1 parses with
+// addresses come from the documentation ranges 192.0.2.0/24 (RFC 5737) and
+// 2001:db8::/32 (RFC 3849). The gateway, the reserved and the static address
+// lie in the subnet and outside the range Docker assigns from. Subnets and
+// ranges are CIDR prefixes and gateways and static addresses plain
+// addresses, the forms Arcane v3.2.1 parses with
 // netip.ParsePrefix and netip.ParseAddr (kit.getarcane.app v0.8.0
 // mapping/mapping.go for the create options, backend/internal/network/
 // service.go:227-234 for a connect). Environment "0" is Arcane's local Docker
@@ -19,10 +21,11 @@ const (
 	exampleNetworkID     = "eb7443ba2f06818a8b378d1ba2e1052865d82e94cbf43ed65b71f2b13a3ff01f"
 	exampleNetworkName   = "frontend-net"
 	exampleContainerName = "web-frontend"
-	exampleSubnet        = "172.28.0.0/16"
-	exampleGateway       = "172.28.0.1"
-	exampleIPRange       = "172.28.5.0/24"
-	exampleStaticIPv4    = "172.28.5.10"
+	exampleSubnet        = "192.0.2.0/24"
+	exampleGateway       = "192.0.2.1"
+	exampleIPRange       = "192.0.2.128/25"
+	exampleReservedIPv4  = "192.0.2.5"
+	exampleStaticIPv4    = "192.0.2.10"
 	exampleStaticIPv6    = "2001:db8:28::10"
 	exampleEnvironmentID = "0"
 	exampleLabelFilter   = "com.docker.compose.project=web"
@@ -91,7 +94,7 @@ var overlay = toolutil.Overlay{
 			"options.ipam.config[].subnet":     {Description: "Subnet of the pool in CIDR notation. Docker refuses a subnet that overlaps one another network already uses. Empty lets Docker pick one. A value that does not parse as a CIDR prefix gives 400 before Docker is called.", Example: exampleSubnet},
 			"options.ipam.config[].gateway":    {Description: "Gateway address inside the subnet, a plain address without prefix length. Empty lets Docker pick one (the bridge driver takes the subnet's first address). A value that does not parse as an address gives 400 before Docker is called.", Example: exampleGateway},
 			"options.ipam.config[].ipRange":    {Description: "Part of the subnet, in CIDR notation, from which Docker assigns container addresses automatically. Empty uses the whole subnet. A value that does not parse as a CIDR prefix gives 400.", Example: exampleIPRange},
-			"options.ipam.config[].auxAddress": {Description: "Addresses inside the subnet that Docker must not assign to containers, as host name to plain address. A value that does not parse as an address gives 400.", Example: map[string]any{"router": "172.28.1.5"}},
+			"options.ipam.config[].auxAddress": {Description: "Addresses inside the subnet that Docker must not assign to containers, as host name to plain address. A value that does not parse as an address gives 400.", Example: map[string]any{"router": exampleReservedIPv4}},
 		},
 		Example: map[string]any{
 			"name": exampleNetworkName,

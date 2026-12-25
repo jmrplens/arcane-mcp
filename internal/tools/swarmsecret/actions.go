@@ -3,25 +3,35 @@
 
 package swarmsecret
 
-import "github.com/jmrplens/arcane-mcp/v3/internal/toolutil"
+import (
+	"encoding/base64"
+
+	"github.com/jmrplens/arcane-mcp/v3/internal/toolutil"
+)
+
+// actionSwarmServiceUpdate points a service at another secret, the way a
+// secret's value is rotated. A domain package imports no other one, so the ID
+// is written here.
+const actionSwarmServiceUpdate = "swarm_service.update"
 
 // Example values the examples share, with the shapes Arcane v3.2.1 passes
 // through from Docker (backend/internal/swarm/children/secrets, types/swarm.go
-// SwarmSecret): a swarm object ID is 25 lowercase base-36 characters, a
-// version is the store's version.Index counter, and spec.Data is the value
-// in standard base64 with padding, the only form encoding/json/v2 decodes
-// into Docker's []byte (here "example-db-password-7Rq"). None is a real
-// secret.
-//
-//nolint:gosec // G101: example values, not credentials
+// SwarmSecret): a swarm object ID is 25 lowercase base-36 characters, here
+// ones that say what they are, and a version is the store's version.Index
+// counter. None is a real secret.
 const (
-	exampleSecretID      = "jo5xna649fxwhgouftr6tll66"
+	exampleSecretID      = "examplesecretid0123456789"
 	exampleSecretName    = "web_db_password"
-	exampleSecretData    = "ZXhhbXBsZS1kYi1wYXNzd29yZC03UnE="
+	exampleSecretValue   = "example-db-password-7Rq"
 	exampleSecretVersion = 2157
 	exampleLabelKey      = "com.example.app"
 	exampleLabelValue    = "web"
 )
+
+// exampleSecretData is spec.Data of the example secret: its value in standard
+// base64 with padding, the only form encoding/json/v2 decodes into Docker's
+// []byte.
+var exampleSecretData = base64.StdEncoding.EncodeToString([]byte(exampleSecretValue))
 
 const (
 	// secretIDNote describes the secret every get, update and delete
@@ -94,7 +104,7 @@ var overlay = toolutil.Overlay{
 			"version is required: the secret's version.Index from swarm_secret.get or swarm_secret.list, or 0 to let Arcane read the current one just before the update. Any other index that is not the current one fails with only 500 Failed to update swarm secret. " +
 			"Returns the updated secret with its new version.Index, without the value." + notFoundNote + managerNote + " Needs swarm-secrets:update.",
 		Aliases:        []string{"docker secret labels", "swarm secret labels"},
-		RelatedActions: []string{ActionGet, ActionList, ActionCreate, "swarm_service.update"},
+		RelatedActions: []string{ActionGet, ActionList, ActionCreate, actionSwarmServiceUpdate},
 		Params: map[string]toolutil.ParamNote{
 			"secretId": {Description: secretIDNote, Example: exampleSecretID},
 			// pkg/swarm/resources.go:316-319 and cleanup.go:85-92: a
@@ -120,7 +130,7 @@ var overlay = toolutil.Overlay{
 			"Returns the created secret, " + contentNote + ", without the value, which can never be read back. A name already in use gives 409. " +
 			"A secret is immutable apart from its labels: to rotate a value, create a secret under a new name, point the services at it (swarm_service.update) and delete the old one." + managerNote + " Needs swarm-secrets:create. Use swarm_config.create for data that is not sensitive.",
 		Aliases:        []string{"docker secret create"},
-		RelatedActions: []string{ActionList, "swarm_service.create", "swarm_service.update", "swarm_config.create"},
+		RelatedActions: []string{ActionList, "swarm_service.create", actionSwarmServiceUpdate, "swarm_config.create"},
 		Params: map[string]toolutil.ParamNote{
 			"spec":        {Description: "Docker's SecretSpec. Field names are case-sensitive and only Name, Data, Labels, Driver and Templating are accepted: the input schema refuses any other key, a lowercase name included. Without a Name Arcane answers 400 secret spec name is required.", Example: map[string]any{"Name": exampleSecretName, "Data": exampleSecretData, "Labels": map[string]any{exampleLabelKey: exampleLabelValue}}},
 			"spec.Name":   {Description: "Name of the secret, unique in the swarm and fixed for good: up to 64 letters, digits, hyphens, underscores or dots, starting and ending with a letter or digit. Docker answers 400 for another name and 409 for one already in use.", Example: exampleSecretName},
@@ -158,7 +168,7 @@ var overlay = toolutil.Overlay{
 		// after the last such service is deleted.
 		Usage:          "Removes a secret for good. Docker refuses with 400 while any service references it, naming the services (secret ... is in use by the following service: ...): remove the reference with swarm_service.update or delete the service first, and the secret can be deleted right after." + notFoundNote + managerNote + " Needs swarm-secrets:delete.",
 		Aliases:        []string{"docker secret rm"},
-		RelatedActions: []string{ActionList, "swarm_service.list", "swarm_service.update", "swarm_service.delete"},
+		RelatedActions: []string{ActionList, "swarm_service.list", actionSwarmServiceUpdate, "swarm_service.delete"},
 		ConfirmNote: &toolutil.ConfirmNote{
 			Text: "The secret is deleted for good, and Docker never returns its value, so it can only be created again from a copy kept elsewhere.",
 		},

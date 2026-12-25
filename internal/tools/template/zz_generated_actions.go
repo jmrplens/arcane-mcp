@@ -29,6 +29,11 @@ const (
 	ActionUpdate         = "template.update"
 )
 
+// Values that several actions share.
+const (
+	pathTemplatesId = "/templates/{id}"
+)
+
 // generatedSpecs returns the declarations derived from the Arcane spec
 // and api/actions.yaml. Operation and InputSchema are attached when the
 // catalog is built.
@@ -64,21 +69,21 @@ func generatedSpecs() []toolutil.ActionSpec {
 		},
 		{
 			ID: ActionDelete, Domain: Domain, Action: "delete",
-			OperationID: "deleteTemplate", Method: "DELETE", Path: "/templates/{id}",
+			OperationID: "deleteTemplate", Method: "DELETE", Path: pathTemplatesId,
 			Title:       "Delete a template",
 			Description: "Delete a compose template",
 			Mutating:    true, Destructive: true, Idempotent: true,
 		},
 		{
 			ID: ActionDownload, Domain: Domain, Action: "download",
-			OperationID: "templateAction", Method: "POST", Path: "/templates/{id}",
+			OperationID: "templateAction", Method: "POST", Path: pathTemplatesId,
 			Title:       "Download a template",
 			Description: "Download a remote template to local storage",
 			Mutating:    true, Destructive: false, Idempotent: false,
 		},
 		{
 			ID: ActionGet, Domain: Domain, Action: "get",
-			OperationID: "getTemplate", Method: "GET", Path: "/templates/{id}",
+			OperationID: "getTemplate", Method: "GET", Path: pathTemplatesId,
 			Title:       "Get a template",
 			Description: "Get a compose template by ID",
 			Mutating:    false, Destructive: false, Idempotent: true,
@@ -134,7 +139,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		},
 		{
 			ID: ActionUpdate, Domain: Domain, Action: "update",
-			OperationID: "updateTemplate", Method: "PATCH", Path: "/templates/{id}",
+			OperationID: "updateTemplate", Method: "PATCH", Path: pathTemplatesId,
 			Title:       "Update a template",
 			Description: "Update an existing compose template",
 			Mutating:    true, Destructive: false, Idempotent: false,

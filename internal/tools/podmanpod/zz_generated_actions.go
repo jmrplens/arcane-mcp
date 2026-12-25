@@ -22,6 +22,11 @@ const (
 	ActionTop       = "podman_pod.top"
 )
 
+// Values that several actions share.
+const (
+	pathAgentsIdPodmanPodsPodId = "/agents/{id}/podman/pods/{podId}"
+)
+
 // generatedSpecs returns the declarations derived from the Arcane spec
 // and api/actions.yaml. Operation and InputSchema are attached when the
 // catalog is built.
@@ -36,21 +41,21 @@ func generatedSpecs() []toolutil.ActionSpec {
 		},
 		{
 			ID: ActionDelete, Domain: Domain, Action: "delete",
-			OperationID: "delete-podman-pod", Method: "DELETE", Path: "/agents/{id}/podman/pods/{podId}",
+			OperationID: "delete-podman-pod", Method: "DELETE", Path: pathAgentsIdPodmanPodsPodId,
 			Title:       "Remove pod",
 			Description: "Remove pod",
 			Mutating:    true, Destructive: true, Idempotent: true,
 		},
 		{
 			ID: ActionGet, Domain: Domain, Action: "get",
-			OperationID: "get-podman-pod", Method: "GET", Path: "/agents/{id}/podman/pods/{podId}",
+			OperationID: "get-podman-pod", Method: "GET", Path: pathAgentsIdPodmanPodsPodId,
 			Title:       "Inspect pod",
 			Description: "Inspect pod",
 			Mutating:    false, Destructive: false, Idempotent: true,
 		},
 		{
 			ID: ActionLifecycle, Domain: Domain, Action: "lifecycle",
-			OperationID: "podman-pod-action", Method: "POST", Path: "/agents/{id}/podman/pods/{podId}",
+			OperationID: "podman-pod-action", Method: "POST", Path: pathAgentsIdPodmanPodsPodId,
 			Title:       "Run pod lifecycle action",
 			Description: "Start, stop, restart, pause, unpause, or kill a pod",
 			Mutating:    true, Destructive: true, Idempotent: false,

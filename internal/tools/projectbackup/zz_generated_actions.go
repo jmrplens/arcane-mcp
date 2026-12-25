@@ -23,6 +23,11 @@ const (
 	ActionRestoreAsNew   = "project_backup.restore_as_new"
 )
 
+// Values that several actions share.
+const (
+	sinceV320 = "v3.2.0"
+)
+
 // generatedSpecs returns the declarations derived from the Arcane spec
 // and api/actions.yaml. Operation and InputSchema are attached when the
 // catalog is built.
@@ -31,7 +36,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		{
 			ID: ActionCreate, Domain: Domain, Action: "create",
 			OperationID: "create-project-backup", Method: "POST", Path: "/agents/{id}/projects/{projectId}/backups",
-			Since:       "v3.2.0",
+			Since:       sinceV320,
 			Title:       "Create project backup",
 			Description: "Back up the project's files and the data of its selected volumes as one snapshot. Progress is reported through the returned activity",
 			Mutating:    true, Destructive: false, Idempotent: false,
@@ -39,7 +44,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		{
 			ID: ActionDelete, Domain: Domain, Action: "delete",
 			OperationID: "delete-project-backup", Method: "DELETE", Path: "/agents/{id}/projects/{projectId}/backups/{backupId}",
-			Since:       "v3.2.0",
+			Since:       sinceV320,
 			Title:       "Delete project backup",
 			Description: "Forget the backup's snapshots and delete it",
 			Mutating:    true, Destructive: true, Idempotent: true,
@@ -47,7 +52,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		{
 			ID: ActionGet, Domain: Domain, Action: "get",
 			OperationID: "get-project-backup", Method: "GET", Path: "/agents/{id}/projects/{projectId}/backups/{backupId}",
-			Since:       "v3.2.0",
+			Since:       sinceV320,
 			Title:       "Get project backup",
 			Description: "Get project backup",
 			Mutating:    false, Destructive: false, Idempotent: true,
@@ -55,7 +60,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		{
 			ID: ActionList, Domain: Domain, Action: "list",
 			OperationID: "list-project-backups", Method: "GET", Path: "/agents/{id}/projects/{projectId}/backups",
-			Since:       "v3.2.0",
+			Since:       sinceV320,
 			Title:       "List project backups",
 			Description: "List the project's backups, newest first",
 			Mutating:    false, Destructive: false, Idempotent: true,
@@ -63,7 +68,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		{
 			ID: ActionOptions, Domain: Domain, Action: "options",
 			OperationID: "get-project-backup-options", Method: "GET", Path: "/agents/{id}/projects/{projectId}/backup-options",
-			Since:       "v3.2.0",
+			Since:       sinceV320,
 			Title:       "Get project backup options",
 			Description: "List the project's volumes, opt-in bind mounts and whether the project is running",
 			Mutating:    false, Destructive: false, Idempotent: true,
@@ -71,7 +76,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		{
 			ID: ActionPoliciesGet, Domain: Domain, Action: "policies_get",
 			OperationID: "get-project-backup-policies", Method: "GET", Path: "/agents/{id}/projects/{projectId}/backups/policies",
-			Since:       "v3.2.0",
+			Since:       sinceV320,
 			Title:       "Get project backup policies",
 			Description: "List the project's scheduled backup policies with the latest backup each one took",
 			Mutating:    false, Destructive: false, Idempotent: true,
@@ -79,7 +84,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		{
 			ID: ActionPoliciesUpdate, Domain: Domain, Action: "policies_update",
 			OperationID: "update-project-backup-policies", Method: "PUT", Path: "/agents/{id}/projects/{projectId}/backups/policies",
-			Since:       "v3.2.0",
+			Since:       sinceV320,
 			Title:       "Update project backup policies",
 			Description: "Replace the project's scheduled backup policies. Scheduled backups beyond a policy's retention count are deleted, and the backups of a removed policy are deleted once they have been unmanaged for the unmanaged backup retention",
 			Mutating:    true, Destructive: false, Idempotent: true,
@@ -87,7 +92,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		{
 			ID: ActionRestore, Domain: Domain, Action: "restore",
 			OperationID: "restore-project-backup", Method: "POST", Path: "/agents/{id}/projects/{projectId}/backups/{backupId}/restore",
-			Since:       "v3.2.0",
+			Since:       sinceV320,
 			Title:       "Restore project backup",
 			Description: "Put the project's files and the data of the selected volumes back to the backup's point in time, after a local safety backup that a failed restore is rolled back to. Stopping a running project and starting it again requires projects:down and projects:deploy. Redeploying a stopped one requires projects:deploy. Progress is reported through the returned activity",
 			Mutating:    true, Destructive: true, Idempotent: false,
@@ -95,7 +100,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		{
 			ID: ActionRestoreAsNew, Domain: Domain, Action: "restore_as_new",
 			OperationID: "restore-project-backup-as-new", Method: "POST", Path: "/agents/{id}/projects/{projectId}/backups/{backupId}/restore-as-new",
-			Since:       "v3.2.0",
+			Since:       sinceV320,
 			Title:       "Restore project backup as a new project",
 			Description: "Create a project from the backup's files and the data of the selected volumes, restored into new volumes. The backed up project is left as it is. Requires projects:read, and volumes:create when volumes are restored. Start deploys the project and requires projects:deploy.",
 			Mutating:    true, Destructive: true, Idempotent: false,

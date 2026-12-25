@@ -97,21 +97,35 @@ type Handler struct {
 func New(cat *actioncatalog.Catalog, deps *toolutil.Deps, opts Options) *Handler {
 	h := &Handler{
 		deps: deps, policy: opts.Policy, cache: newCache(opts.TTL),
-		prompts: map[string]map[string]*completer{}, templates: map[string]map[string]*completer{},
+		prompts: promptCompleters(cat), templates: templateCompleters(cat),
 	}
-	found := false
+	if !completesAny(h.prompts) && !completesAny(h.templates) {
+		return nil
+	}
+	return h
+}
+
+// promptCompleters are the completers of each served prompt's arguments. A
+// served prompt is known even when nothing of it completes, so a reference
+// to it is answered with an empty list, not refused.
+func promptCompleters(cat *actioncatalog.Catalog) map[string]map[string]*completer {
+	out := map[string]map[string]*completer{}
 	for _, p := range prompts.Served(cat) {
 		args := map[string]*completer{}
 		for _, a := range p.Args {
 			if c := forPromptArg(cat, a); c != nil {
 				args[a.Name] = c
-				found = true
 			}
 		}
-		// A served prompt is known even when nothing of it completes, so a
-		// reference to it is answered with an empty list, not refused.
-		h.prompts[p.Name] = args
+		out[p.Name] = args
 	}
+	return out
+}
+
+// templateCompleters are the completers of each served resource template's
+// variables, by URI.
+func templateCompleters(cat *actioncatalog.Catalog) map[string]map[string]*completer {
+	out := map[string]map[string]*completer{}
 	for _, r := range resources.Data {
 		if !r.IsTemplate() {
 			continue
@@ -123,15 +137,22 @@ func New(cat *actioncatalog.Catalog, deps *toolutil.Deps, opts Options) *Handler
 		for _, v := range templateVars(r.URI) {
 			if c := forTemplateVar(cat, v); c != nil {
 				vars[v] = c
-				found = true
 			}
 		}
-		h.templates[r.URI] = vars
+		out[r.URI] = vars
 	}
-	if !found {
-		return nil
+	return out
+}
+
+// completesAny reports whether any prompt or template of targets has an
+// argument that completes.
+func completesAny(targets map[string]map[string]*completer) bool {
+	for _, args := range targets {
+		if len(args) > 0 {
+			return true
+		}
 	}
-	return h
+	return false
 }
 
 // templateVars lists the variables of a URI template, in order.

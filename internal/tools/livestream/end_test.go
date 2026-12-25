@@ -112,7 +112,7 @@ func TestLogsHandler_WindowWithoutLines(t *testing.T) {
 		if err != nil {
 			t.Fatalf("follow %v: %v", follow, err)
 		}
-		if got := strings.Contains(res.Text, "call again with more seconds"); got == follow {
+		if strings.Contains(res.Text, "call again with more seconds") == follow {
 			t.Errorf("follow %v: text = %q", follow, res.Text)
 		}
 	}
@@ -182,7 +182,7 @@ func TestLogsHandler_FollowCutShort(t *testing.T) {
 			if err != nil || res.Data["count"] != 1 {
 				t.Fatalf("res = %+v, err = %v", res, err)
 			}
-			if got := strings.Contains(res.Text, "while the call was still listening"); got != tt.want {
+			if strings.Contains(res.Text, "while the call was still listening") != tt.want {
 				t.Errorf("text = %q, want the warning: %v", res.Text, tt.want)
 			}
 		})

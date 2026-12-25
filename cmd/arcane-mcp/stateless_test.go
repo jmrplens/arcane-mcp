@@ -58,7 +58,7 @@ func TestHTTPHandler_Stateless_PerRequestKeysBehindTheToken(t *testing.T) {
 	for _, key := range []string{"client-a", "", "client-b"} {
 		h := http.Header{"Authorization": {"Bearer secret"}}
 		if key != "" {
-			h.Set(wiring.APIKeyHeader, key)
+			h.Set(wiring.CallerHeader, key)
 		}
 		cs, err := connectHTTP(t, srv.URL, h)
 		if err != nil {

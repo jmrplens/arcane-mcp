@@ -26,27 +26,14 @@ import (
 )
 
 // DeadEndpoint returns the base URL (http://127.0.0.1:port) of a loopback
-// port that accepts connections and closes each one before reading it. The
-// port stays bound until the test ends.
+// port that accepts connections and closes each one before reading it: a
+// Server stopped before its first request. The port stays bound until the
+// test ends.
 func DeadEndpoint(tb testing.TB) string {
 	tb.Helper()
-	l, err := (&net.ListenConfig{}).Listen(tb.Context(), "tcp", "127.0.0.1:0")
-	if err != nil {
-		tb.Fatalf("netfixture: listen: %v", err)
-	}
-	dl := &listener{Listener: l}
-	dl.dead.Store(true)
-	done := make(chan struct{})
-	go func() {
-		defer close(done)
-		// Accept returns only an error: every connection is closed inside.
-		_, _ = dl.Accept()
-	}()
-	tb.Cleanup(func() {
-		_ = l.Close()
-		<-done
-	})
-	return "http://" + l.Addr().String()
+	srv := NewServer(tb, http.NotFoundHandler())
+	srv.Stop()
+	return srv.URL
 }
 
 // Server is an httptest server that can be stopped without giving its port

@@ -185,6 +185,9 @@ A run is slow. With two workers on four shared cores, `internal/toolutil` and `i
 - **Characters and paths refused either way**: DEL against `unicode.MaxASCII`, and `filepath.Separator` beside `/` on Linux, where both are the same byte.
 - **Times that never decide**: the timeout of a dialer whose callers all set a shorter deadline, and the polling intervals of the test harness.
 - **A guard whose division gives the same answer**: `measured > 0` against `>= 0` in `cmd/audit_tokens`. A figure divided by a measurement of zero is infinite or not a number, and neither is within the tolerance.
+- **A guard whose fall-through gives the same answer**: `sameValue` in `toolutil` tells strings, numbers and other kinds apart first, and two values of different kinds are unequal without that step too.
+- **A guard that always holds**: a text download in `toolutil` always has a content type and a size to show, so its `len(rest) > 0` is never false.
+- **A list read only where both forms fill it alike**: `cmd/audit_e2e_coverage` lists the tests that called an action outside a cleanup, and reads the list only for an action without cleanup calls, where every recorded test has a call.
 - **The brand generator** (`cmd/gen_brand`). Its only input is its fixed design, and a test compares all its output with the committed files, so a mutant that lives leaves every file as it was.
 
 **Known gaps**, which are not equivalent:

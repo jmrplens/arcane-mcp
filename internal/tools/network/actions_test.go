@@ -4,6 +4,8 @@
 package network_test
 
 import (
+	"fmt"
+	"net/netip"
 	"strings"
 	"testing"
 
@@ -148,5 +150,32 @@ func TestConfirmNotes(t *testing.T) {
 		if r := d47(note); r >= 0 {
 			t.Errorf("%s note has %q, outside D47 text", c.id, r)
 		}
+	}
+}
+
+// TestAddressExamples: the addresses of the examples fit together. The
+// gateway, the reserved address and the static address of a connect lie in
+// the example's subnet and outside the range Docker assigns from, so a
+// network made from the example takes the connect of the next one.
+func TestAddressExamples(t *testing.T) {
+	notes := spec(t, network.ActionCreate).ParamNotes
+	pool := func(field string) string { return fmt.Sprint(notes["options.ipam.config[]."+field].Example) }
+	subnet := netip.MustParsePrefix(pool("subnet"))
+	ipRange := netip.MustParsePrefix(pool("ipRange"))
+	if !subnet.Contains(ipRange.Addr()) || ipRange.Bits() <= subnet.Bits() || ipRange != ipRange.Masked() || subnet != subnet.Masked() {
+		t.Errorf("range %s is no part of subnet %s", ipRange, subnet)
+	}
+	reserved, ok := notes["options.ipam.config[].auxAddress"].Example.(map[string]any)
+	if !ok || len(reserved) != 1 {
+		t.Fatalf("auxAddress example = %v, want one address by its host name", reserved)
+	}
+	static := fmt.Sprint(spec(t, network.ActionContainerAttachment).Example["ipv4Address"])
+	seen := map[netip.Addr]bool{}
+	for _, a := range []string{pool("gateway"), fmt.Sprint(reserved["router"]), static} {
+		addr := netip.MustParseAddr(a)
+		if !subnet.Contains(addr) || ipRange.Contains(addr) || seen[addr] {
+			t.Errorf("address %s: want one of its own in %s outside %s", addr, subnet, ipRange)
+		}
+		seen[addr] = true
 	}
 }

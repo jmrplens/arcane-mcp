@@ -340,9 +340,10 @@ func serveHTTP(ctx context.Context, cfg *config.Config, cat *actioncatalog.Catal
 		if derr := drain(cfg.HTTPDrainDelay, markNotReady, errc); derr != nil {
 			return derr
 		}
-		shutdown, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		// ctx is cancelled already: the grace period keeps its values alone.
+		shutdown, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
 		defer cancel()
-		if err = srv.Shutdown(shutdown); err != nil { //nolint:contextcheck // the parent context is already cancelled
+		if err = srv.Shutdown(shutdown); err != nil {
 			return fmt.Errorf("shut down HTTP server: %w", err)
 		}
 		return nil
@@ -476,44 +477,10 @@ func httpHandler(cfg *config.Config, cat *actioncatalog.Catalog, opts wiring.Opt
 		Endpoint:            cfg.HTTPEndpoint,
 		CheckURLHost:        ep.checkHost,
 		MaxAPIKeysPerClient: cfg.HTTPMaxAPIKeysPerClient,
-		NewInstanceServer: func(name, key string) (*mcp.Server, error) {
-			inst, ok := byName[name]
-			if cfg.HTTPEndpoint {
-				// name is the client's canonical URL: logs and messages say
-				// its scheme and host only.
-				inst, ok = config.Instance{Name: arcane.URLOrigin(name), URL: name, EnvironmentID: cfg.EnvironmentID}, true
-			}
-			if !ok {
-				return nil, fmt.Errorf("no Arcane instance %q", name)
-			}
-			base, pinned, pinErr := ep.baseTransport(cfg, name, key)
-			if pinErr != nil {
-				return nil, pinErr
-			}
-			var hc *http.Client
-			if checksKeys(cfg, inst, key) {
-				// A key Arcane stops accepting (revoked, expired) is
-				// forgotten by the gate at once, not at the end of its TTL.
-				hc = &http.Client{Transport: &forgetOnUnauthorized{base: base, key: key, forget: func() { gate.Forget(name, key) }}}
-			}
-			deps, depsErr := newDeps(cfg, inst, key, true, hc)
-			if depsErr != nil {
-				return nil, depsErr
-			}
-			// Assigned only when found: a nil *versionWatch in the
-			// interface would not compare equal to nil.
-			if vw := watches[name]; vw != nil {
-				deps.Version = vw
-			}
-			if ep.watches != nil {
-				deps.Version = ep.watches.get(name, pinned)
-			}
-			// Each key has its own server: its audit records name the key
-			// by fingerprint, never the key, and the instance by name.
-			keyed := withInstance(opts, inst.Name)
-			keyed.Policy.Audit.KeyFingerprint = toolutil.KeyFingerprint(key)
-			return wiring.NewServer(cat, deps, keyed)
-		},
+		NewInstanceServer: (&keyServers{
+			cfg: cfg, cat: cat, opts: opts, byName: byName, watches: watches, ep: ep,
+			forget: func(name, key string) { gate.Forget(name, key) },
+		}).build,
 		MaxAPIKeys:            cfg.HTTPMaxAPIKeys,
 		APIKeyIdleTimeout:     cfg.HTTPAPIKeyIdleTimeout,
 		MaxSessions:           cfg.HTTPMaxSessions,
@@ -565,6 +532,67 @@ func httpHandler(cfg *config.Config, cat *actioncatalog.Catalog, opts wiring.Opt
 	// difference from the catalog's is logged at startup.
 	stopVersionReads := readVersionsInBackground(context.Background(), ready.versionWatches())
 	return mux, func() { stopVersionReads(); mcpHandler.Close() }, nil
+}
+
+// keyServers builds the MCP servers of httpHandler's endpoint: one for each
+// Arcane key on each instance.
+type keyServers struct {
+	cfg  *config.Config
+	cat  *actioncatalog.Catalog
+	opts wiring.Options
+	// byName and watches are the configured instances and their version
+	// watches, by instance name; both are empty in endpoint mode.
+	byName  map[string]config.Instance
+	watches map[string]*versionWatch
+	ep      endpointParts
+	// forget drops a key from the gate's accepted ones.
+	forget func(name, key string)
+}
+
+// instance is the one called name: a configured instance, or in endpoint
+// mode the client's own, whose name is its canonical URL (logs and messages
+// say its scheme and host only).
+func (k *keyServers) instance(name string) (config.Instance, bool) {
+	if k.cfg.HTTPEndpoint {
+		return config.Instance{Name: arcane.URLOrigin(name), URL: name, EnvironmentID: k.cfg.EnvironmentID}, true
+	}
+	inst, ok := k.byName[name]
+	return inst, ok
+}
+
+// build returns the server of key on the instance called name.
+func (k *keyServers) build(name, key string) (*mcp.Server, error) {
+	inst, ok := k.instance(name)
+	if !ok {
+		return nil, fmt.Errorf("no Arcane instance %q", name)
+	}
+	base, pinned, err := k.ep.baseTransport(k.cfg, name, key)
+	if err != nil {
+		return nil, err
+	}
+	var hc *http.Client
+	if checksKeys(k.cfg, inst, key) {
+		// A key Arcane stops accepting (revoked, expired) is forgotten by
+		// the gate at once, not at the end of its TTL.
+		hc = &http.Client{Transport: &forgetOnUnauthorized{base: base, key: key, forget: func() { k.forget(name, key) }}}
+	}
+	deps, err := newDeps(k.cfg, inst, key, true, hc)
+	if err != nil {
+		return nil, err
+	}
+	// Assigned only when found: a nil *versionWatch in the interface would
+	// not compare equal to nil.
+	if vw := k.watches[name]; vw != nil {
+		deps.Version = vw
+	}
+	if k.ep.watches != nil {
+		deps.Version = k.ep.watches.get(name, pinned)
+	}
+	// Each key has its own server: its audit records name the key by
+	// fingerprint, never the key, and the instance by name.
+	keyed := withInstance(k.opts, inst.Name)
+	keyed.Policy.Audit.KeyFingerprint = toolutil.KeyFingerprint(key)
+	return wiring.NewServer(k.cat, deps, keyed)
 }
 
 // endpointParts are what endpoint mode adds to the handler: the guarded
@@ -742,53 +770,78 @@ func keyVerifier(cfg *config.Config, guarded *http.Transport, pins *pinStore) fu
 	if guarded != nil {
 		tr = guarded
 	}
-	hc := &http.Client{
+	check := &keyCheck{cfg: cfg, urls: urls, pins: pins, client: &http.Client{
 		Transport:     tr,
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}}
+	return check.verify
+}
+
+// keyCheck asks an instance's /api/auth/me about a key (see keyVerifier).
+type keyCheck struct {
+	cfg *config.Config
+	// urls are the configured instances' base URLs, by name.
+	urls map[string]string
+	// client serves every check, and follows no redirect.
+	client *http.Client
+	// pins keeps the address that answered, in endpoint mode; nil otherwise.
+	pins *pinStore
+}
+
+// verify returns nil when instance accepts key, and pins the address that
+// answered in endpoint mode.
+func (k *keyCheck) verify(ctx context.Context, instance, key string) error {
+	base, ok := k.baseURL(instance)
+	if !ok {
+		return fmt.Errorf("no Arcane instance %q", instance)
 	}
-	return func(ctx context.Context, instance, key string) error {
-		// The key is sent to the instance the request picked, and only
-		// there: the gate resolved it from the configured list, or in
-		// endpoint mode it is the client's own canonical URL, reached
-		// through the destination guard.
-		base, ok := urls[instance]
-		if cfg.HTTPEndpoint {
-			base, ok = instance, true
+	client, err := arcane.New(arcane.Options{
+		BaseURL: base, APIKey: key, HTTPClient: k.client, Timeout: k.cfg.Timeout,
+		UserAgent: "arcane-mcp/" + version.Version,
+	})
+	if err != nil {
+		return err
+	}
+	var answered netip.Addr
+	trace := &httptrace.ClientTrace{GotConn: func(info httptrace.GotConnInfo) { answered, _ = arcane.ConnectedAddr(info.Conn) }}
+	resp, err := client.Do(httptrace.WithClientTrace(ctx, trace), arcane.Request{Method: http.MethodGet, Path: "/auth/me"})
+	if err != nil {
+		err = meRefusal(err)
+		if errors.Is(err, errNoUserBehindTheKey) && authMode(k.cfg) == config.HTTPAuthToken {
+			return nil
 		}
-		if !ok {
-			return fmt.Errorf("no Arcane instance %q", instance)
-		}
-		client, err := arcane.New(arcane.Options{
-			BaseURL: base, APIKey: key, HTTPClient: hc, Timeout: cfg.Timeout,
-			UserAgent: "arcane-mcp/" + version.Version,
-		})
-		if err != nil {
-			return err
-		}
-		var answered netip.Addr
-		trace := &httptrace.ClientTrace{GotConn: func(info httptrace.GotConnInfo) { answered, _ = arcane.ConnectedAddr(info.Conn) }}
-		resp, err := client.Do(httptrace.WithClientTrace(ctx, trace), arcane.Request{Method: http.MethodGet, Path: "/auth/me"})
-		if err == nil {
-			defer func() { _ = resp.Body.Close() }()
-		}
-		if err != nil {
-			err = meRefusal(err)
-			if errors.Is(err, errNoUserBehindTheKey) && authMode(cfg) == config.HTTPAuthToken {
-				return nil
-			}
-			return err
-		}
-		if userErr := meUser(resp.StatusCode, resp.Body); userErr != nil {
-			return userErr
-		}
-		if pins != nil {
-			if !answered.IsValid() {
-				return errors.New("GET /api/auth/me answered from no address that can be pinned")
-			}
-			pins.put(instance, key, answered)
-		}
+		return err
+	}
+	defer func() { _ = resp.Body.Close() }()
+	if userErr := meUser(resp.StatusCode, resp.Body); userErr != nil {
+		return userErr
+	}
+	return k.pin(instance, key, answered)
+}
+
+// baseURL is where key is sent: the instance the request picked, and only
+// there. The gate resolved it from the configured list, or in endpoint mode
+// it is the client's own canonical URL, reached through the destination
+// guard.
+func (k *keyCheck) baseURL(instance string) (string, bool) {
+	if k.cfg.HTTPEndpoint {
+		return instance, true
+	}
+	base, ok := k.urls[instance]
+	return base, ok
+}
+
+// pin keeps the address that answered for key on instance, in endpoint
+// mode; an answer from no address refuses the key.
+func (k *keyCheck) pin(instance, key string, answered netip.Addr) error {
+	if k.pins == nil {
 		return nil
 	}
+	if !answered.IsValid() {
+		return errors.New("GET /api/auth/me answered from no address that can be pinned")
+	}
+	k.pins.put(instance, key, answered)
+	return nil
 }
 
 // meUser accepts an answer of /api/auth/me (its status and body) that is

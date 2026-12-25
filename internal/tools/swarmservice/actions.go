@@ -10,15 +10,14 @@ import (
 
 // Example values the examples share. Service, config and secret IDs have
 // the shape swarmkit issues (identity.NewID: 25 lower-case base 36
-// characters), the version a Docker object version index
-// (swarm.Version.Index), the image a public image reference, and the
-// service name the stack_service form Docker gives a stack's services.
-//
-//nolint:gosec // G101: example IDs, not credentials
+// characters, those of the secret saying what they are), the version a
+// Docker object version index (swarm.Version.Index), the image a public
+// image reference, and the service name the stack_service form Docker gives
+// a stack's services.
 const (
 	exampleServiceID   = "k9p34y6n3wd25rq4f5zr37e3p"
 	exampleConfigID    = "3e2z8iq9y7jzb6cn6z43dvyrk"
-	exampleSecretID    = "zklmvt45hu43jsiom1tma7v3d"
+	exampleSecretID    = "examplesecretid0123456789"
 	exampleServiceName = "shop_web"
 	exampleImage       = "nginx:1.27-alpine"
 	exampleVersion     = 1187
@@ -44,6 +43,9 @@ const (
 	registryAuthNote  = "Credentials to pull a private image, in Docker's X-Registry-Auth format: a JSON object with username, password and serveraddress, encoded in base64url. Arcane passes only what is given here and does not add the credentials of its saved registries."
 	queryRegistryNote = "Whether Arcane asks the Docker daemon to look the image up in its registry, pin it to its digest and fill TaskTemplate.Placement.Platforms from its manifest. Defaults to false: every node resolves the tag on its own. A registry that cannot be reached adds a warning to the answer instead of failing the call."
 	inNanoseconds     = " in nanoseconds (1000000000 is one second)."
+	// zeroInherits ends the note of a health check duration, which 0 leaves
+	// to the image's own HEALTHCHECK.
+	zeroInherits = " 0 inherits."
 )
 
 // Sentences several usage notes share. Every Docker call of Arcane's swarm
@@ -219,7 +221,7 @@ var updateParams = map[string]toolutil.ParamNote{
 	cs + "TTY":                   {Description: "Allocate a pseudo-TTY for the container."},
 	cs + "OpenStdin":             {Description: "Keep the container's standard input open."},
 	cs + "ReadOnly":              {Description: "Mount the container's root filesystem read-only."},
-	cs + "Hosts":                 {Description: "Extra lines for /etc/hosts, each an IP address, a host name and aliases, separated by spaces.", Example: []any{"10.0.0.5 db.example.com db"}},
+	cs + "Hosts":                 {Description: "Extra lines for /etc/hosts, each an IP address, a host name and aliases, separated by spaces.", Example: []any{"192.0.2.5 db.example.com db"}},
 	cs + "Isolation":             {Description: "Windows only: default, process or hyperv."},
 	cs + "Sysctls":               {Description: "Namespaced kernel parameters to set in the container.", Example: map[string]any{"net.core.somaxconn": "1024"}},
 	cs + "CapabilityAdd":         {Description: "Kernel capabilities to add to the default set, such as CAP_NET_ADMIN."},
@@ -230,17 +232,17 @@ var updateParams = map[string]toolutil.ParamNote{
 	cs + "Ulimits[].Soft":        {Description: "Soft limit, which the process may raise up to Hard."},
 	cs + "Ulimits[].Hard":        {Description: "Hard limit, the ceiling of the soft limit."},
 	cs + "DNSConfig":             {Description: "Entries of the containers' resolv.conf."},
-	cs + "DNSConfig.Nameservers": {Description: "IP addresses of the DNS servers.", Example: []any{"10.0.0.2"}},
+	cs + "DNSConfig.Nameservers": {Description: "IP addresses of the DNS servers.", Example: []any{"192.0.2.53"}},
 	cs + "DNSConfig.Options":     {Description: "Resolver options, such as ndots:3 or debug."},
 	cs + "DNSConfig.Search":      {Description: "Search domains for short host names.", Example: []any{"svc.example.com"}},
 
 	cs + "Healthcheck":   {Description: "Health check of the containers. Each duration is 0 (inherit from the image) or at least 1000000 (1 ms), in nanoseconds."},
 	hc + "Test":          {Description: "Check to run: [] inherits the image's, [NONE] disables it, [CMD, arg...] runs a program and [CMD-SHELL, command] a shell command. Exit code 0 is healthy.", Example: []any{"CMD-SHELL", "wget -q --spider http://localhost/ || exit 1"}},
-	hc + "Interval":      {Description: "Wait between checks" + inNanoseconds + " 0 inherits.", Example: 30000000000},
-	hc + "Timeout":       {Description: "Time after which a check counts as hung and failed" + inNanoseconds + " 0 inherits.", Example: 5000000000},
+	hc + "Interval":      {Description: "Wait between checks" + inNanoseconds + zeroInherits, Example: 30000000000},
+	hc + "Timeout":       {Description: "Time after which a check counts as hung and failed" + inNanoseconds + zeroInherits, Example: 5000000000},
 	hc + "Retries":       {Description: "Consecutive failures that make the container unhealthy. 0 inherits.", Example: 3},
-	hc + "StartPeriod":   {Description: "Time the container gets to start before failures count" + inNanoseconds + " 0 inherits."},
-	hc + "StartInterval": {Description: "Wait between checks during StartPeriod" + inNanoseconds + " 0 inherits."},
+	hc + "StartPeriod":   {Description: "Time the container gets to start before failures count" + inNanoseconds + zeroInherits},
+	hc + "StartInterval": {Description: "Wait between checks during StartPeriod" + inNanoseconds + zeroInherits},
 
 	cs + "Mounts":                              {Description: "Mounts of each task's container.", Example: []any{map[string]any{"Type": "volume", "Source": "shop_data", "Target": "/var/lib/shop"}}},
 	mnt + "Type":                               {Description: "bind (a host path), volume (a Docker volume), tmpfs, image (another image's files), npipe (a Windows named pipe) or cluster (a Swarm cluster volume).", Example: "volume"},

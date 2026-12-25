@@ -18,13 +18,26 @@ import (
 	"github.com/jmrplens/arcane-mcp/v3/internal/config"
 )
 
-// APIKeyHeader lets each HTTP client bring its own Arcane API key.
-const APIKeyHeader = "X-Arcane-API-Key" //nolint:gosec // G101: a header name, not a credential
+// CallerHeader is the header in which each HTTP client may send its own Arcane
+// API key, which decides whose user a call runs as.
+const CallerHeader = "X-Arcane-API-Key"
 
 // InstanceHeader picks the Arcane instance a request is for, when the server
 // serves several (ARCANE_URL as a name=url list): a listed name, or exactly
 // a listed URL.
 const InstanceHeader = "X-Arcane-URL"
+
+// Header names this package reads or writes in more than one place, besides
+// the two above.
+const (
+	// sessionHeader names a session: the server's answer to initialize
+	// gives it, every later request of the session repeats it.
+	sessionHeader = "Mcp-Session-Id"
+	// authenticateHeader says, with a 401, which credential is asked for.
+	authenticateHeader = "WWW-Authenticate"
+	// retryAfterHeader says when a refused request may be sent again.
+	retryAfterHeader = "Retry-After"
+)
 
 // HTTPInstance is one Arcane instance the endpoint serves.
 type HTTPInstance struct {
@@ -188,7 +201,7 @@ func (h *HTTPHandler) keyOf(r *http.Request, inst *HTTPInstance) (pk, id string,
 	if bearer {
 		ok = key != ""
 	} else {
-		key = strings.TrimSpace(r.Header.Get(APIKeyHeader))
+		key = strings.TrimSpace(r.Header.Get(CallerHeader))
 		if key == "" {
 			key = inst.DefaultKey
 		}
@@ -250,7 +263,7 @@ func (k instanceRefusal) refuse(w http.ResponseWriter, r *http.Request) {
 	case instanceRepeated:
 		Refuse(w, r, http.StatusBadRequest, "send one "+InstanceHeader+" header")
 	case instanceNoURL:
-		Refuse(w, r, http.StatusBadRequest, "this server serves your own Arcane: send its base URL in the "+InstanceHeader+" header (such as https://arcane.example.com) and your Arcane API key in "+APIKeyHeader)
+		Refuse(w, r, http.StatusBadRequest, "this server serves your own Arcane: send its base URL in the "+InstanceHeader+" header (such as https://arcane.example.com) and your Arcane API key in "+CallerHeader)
 	case instanceBadURL:
 		Refuse(w, r, http.StatusBadRequest, InstanceHeader+" must be the http or https base URL of your Arcane, such as https://arcane.example.com, without credentials, query or fragment")
 	case instanceRefusedURL:
@@ -400,38 +413,32 @@ func (h *HTTPHandler) serveStateful(w http.ResponseWriter, r *http.Request, inst
 		defer h.giveSlot()
 	}
 	key, id, hasCredential := h.keyOf(r, inst)
-	sid := r.Header.Get("Mcp-Session-Id")
+	sid := r.Header.Get(sessionHeader)
+	if sid != "" || r.Method != http.MethodPost {
+		h.serveSession(w, r, sid, id)
+		return
+	}
+	if !hasCredential {
+		refuseNoCredential(w, r)
+		return
+	}
+	h.openSession(w, r, id, key)
+}
+
+// serveSession serves a request of the session sid, on the server of its
+// key (whose ID is id), and refuses it when the session belongs to another
+// key. An unknown session, or none (a GET or a DELETE without the header),
+// is left to the SDK, which answers it without a server.
+func (h *HTTPHandler) serveSession(w http.ResponseWriter, r *http.Request, sid, id string) {
+	owner, known := h.pool.owner(sid)
+	if known && owner != id {
+		slog.Warn("HTTP request refused: the session belongs to another Arcane API key", "method", r.Method)
+		RefuseWithID(w, r, http.StatusForbidden, h.otherKeyMessage(r))
+		return
+	}
 	var entry *poolEntry
-	opening := false
-	switch {
-	case sid != "":
-		owner, known := h.pool.owner(sid)
-		if known && owner != id {
-			slog.Warn("HTTP request refused: the session belongs to another Arcane API key", "method", r.Method)
-			RefuseWithID(w, r, http.StatusForbidden, h.otherKeyMessage(r))
-			return
-		}
-		// An unknown session is left to the SDK, which answers 404.
-		if known {
-			entry = h.pool.lookup(id)
-		}
-	case r.Method == http.MethodPost:
-		if !hasCredential {
-			RefuseWithID(w, r, http.StatusBadRequest,
-				"no Arcane credential: send your Arcane API key in the "+APIKeyHeader+" header")
-			return
-		}
-		if err := h.pool.reserveSession(); err != nil {
-			slog.Warn("HTTP session refused: too many sessions", "maxSessions", h.opts.MaxSessions)
-			refuseBusy(w, r, "too many sessions are open (ARCANE_MCP_HTTP_MAX_SESSIONS), retry later")
-			return
-		}
-		defer h.pool.unreserveSession()
-		var ok bool
-		if entry, ok = h.acquire(w, r, id, key); !ok {
-			return
-		}
-		opening = true
+	if known {
+		entry = h.pool.lookup(id)
 	}
 	if entry != nil {
 		defer h.pool.release(entry)
@@ -439,21 +446,45 @@ func (h *HTTPHandler) serveStateful(w http.ResponseWriter, r *http.Request, inst
 	if !h.allowRate(w, r, entry, id) {
 		return
 	}
+	h.serveSDK(w, r, entry, nil)
+}
+
+// openSession serves a POST that names no session, which may open one, on
+// the server of key (whose ID is id), and binds the session it opens to that
+// key. It refuses it when the sessions or the keys are at their cap.
+func (h *HTTPHandler) openSession(w http.ResponseWriter, r *http.Request, id, key string) {
+	if err := h.pool.reserveSession(); err != nil {
+		slog.Warn("HTTP session refused: too many sessions", "maxSessions", h.opts.MaxSessions)
+		refuseBusy(w, r, "too many sessions are open (ARCANE_MCP_HTTP_MAX_SESSIONS), retry later")
+		return
+	}
+	defer h.pool.unreserveSession()
+	entry, ok := h.acquire(w, r, id, key)
+	if !ok {
+		return
+	}
+	defer h.pool.release(entry)
+	if !h.allowRate(w, r, entry, id) {
+		return
+	}
 	var created string
-	var onHeader func(int, http.Header)
-	if opening {
+	h.serveSDK(w, r, entry, func(_ int, header http.Header) {
 		// The answer that creates a session names it; the session is bound
 		// to this key before the client can learn its ID.
-		onHeader = func(_ int, header http.Header) {
-			if created = header.Get("Mcp-Session-Id"); created != "" {
-				h.pool.claim(created, id)
-			}
+		if created = header.Get(sessionHeader); created != "" {
+			h.pool.claim(created, id)
 		}
-	}
-	h.serveSDK(w, r, entry, onHeader)
+	})
 	if created != "" {
 		h.pool.track(created, entry)
 	}
+}
+
+// refuseNoCredential refuses a request that nothing gives an Arcane
+// credential to: neither the client nor the server's configuration.
+func refuseNoCredential(w http.ResponseWriter, r *http.Request) {
+	RefuseWithID(w, r, http.StatusBadRequest,
+		"no Arcane credential: send your Arcane API key in the "+CallerHeader+" header")
 }
 
 // serveStateless serves a request on the stateless transport. There is no
@@ -486,8 +517,7 @@ func (h *HTTPHandler) serveStateless(w http.ResponseWriter, r *http.Request) {
 	}
 	key, id, hasCredential := h.keyOf(r, inst)
 	if !hasCredential {
-		RefuseWithID(w, r, http.StatusBadRequest,
-			"no Arcane credential: send your Arcane API key in the "+APIKeyHeader+" header")
+		refuseNoCredential(w, r)
 		return
 	}
 	entry, ok := h.acquire(w, r, id, key)
@@ -510,7 +540,7 @@ func (h *HTTPHandler) acquire(w http.ResponseWriter, r *http.Request, id, key st
 	switch {
 	case errors.Is(err, errOwnerFull):
 		slog.Warn("HTTP request refused: a client address holds as many Arcane keys' servers as it may", "maxApiKeysPerClient", h.opts.MaxAPIKeysPerClient)
-		w.Header().Set("Retry-After", retryAfterSeconds)
+		w.Header().Set(retryAfterHeader, retryAfterSeconds)
 		RefuseWithID(w, r, http.StatusTooManyRequests, "this address already uses as many Arcane API keys at once as this server allows (ARCANE_MCP_HTTP_MAX_API_KEYS_PER_CLIENT), end a session or retry later")
 		return nil, false
 	case errors.Is(err, errPoolFull):
@@ -569,19 +599,19 @@ func (h *HTTPHandler) giveSlot() {
 // refuseBusy answers 503 with Retry-After: the request was fine, the server
 // has no room for it now.
 func refuseBusy(w http.ResponseWriter, r *http.Request, message string) {
-	w.Header().Set("Retry-After", retryAfterSeconds)
+	w.Header().Set(retryAfterHeader, retryAfterSeconds)
 	RefuseWithID(w, r, http.StatusServiceUnavailable, message)
 }
 
 // Refusals of a session presented with another key than the one that
 // opened it, naming where that key travels.
 const (
-	sessionOtherKey       = "this session was opened with another Arcane API key: send the " + APIKeyHeader + " it was opened with, or initialize a new session"
+	sessionOtherKey       = "this session was opened with another Arcane API key: send the " + CallerHeader + " it was opened with, or initialize a new session"
 	sessionOtherBearerKey = "this session was opened with another Arcane API key: send the Authorization: Bearer key it was opened with, or initialize a new session"
 	// sessionOtherEndpoint is the refusal of endpoint mode, where the key
 	// may travel in either header and the session is bound to the Arcane
 	// URL as well.
-	sessionOtherEndpoint = "this session was opened with another Arcane API key or Arcane URL: send the " + APIKeyHeader + " (or Bearer key) and the " + InstanceHeader + " it was opened with, or initialize a new session"
+	sessionOtherEndpoint = "this session was opened with another Arcane API key or Arcane URL: send the " + CallerHeader + " (or Bearer key) and the " + InstanceHeader + " it was opened with, or initialize a new session"
 	// sessionOtherInstance is added when the server serves several
 	// instances: a session is bound to its instance as well.
 	sessionOtherInstance = " (a session is also bound to the " + InstanceHeader + " it was opened with)"

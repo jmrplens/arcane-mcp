@@ -29,6 +29,12 @@ const (
 	ActionUpdate           = "variable.update"
 )
 
+// Values that several actions share.
+const (
+	pathVariablesProvidersId = "/variables/providers/{id}"
+	sinceV340                = "v3.4.0"
+)
+
 // generatedSpecs returns the declarations derived from the Arcane spec
 // and api/actions.yaml. Operation and InputSchema are attached when the
 // catalog is built.
@@ -58,23 +64,23 @@ func generatedSpecs() []toolutil.ActionSpec {
 		{
 			ID: ActionProviderCreate, Domain: Domain, Action: "provider_create",
 			OperationID: "createProvider", Method: "POST", Path: "/variables/providers",
-			Since:       "v3.4.0",
+			Since:       sinceV340,
 			Title:       "Create a provider",
 			Description: "Create a provider, fetch it, and re-sync variables",
 			Mutating:    true, Destructive: false, Idempotent: false,
 		},
 		{
 			ID: ActionProviderDelete, Domain: Domain, Action: "provider_delete",
-			OperationID: "deleteProvider", Method: "DELETE", Path: "/variables/providers/{id}",
-			Since:       "v3.4.0",
+			OperationID: "deleteProvider", Method: "DELETE", Path: pathVariablesProvidersId,
+			Since:       sinceV340,
 			Title:       "Delete a provider",
 			Description: "Delete a provider and re-sync variables",
 			Mutating:    true, Destructive: true, Idempotent: true,
 		},
 		{
 			ID: ActionProviderGet, Domain: Domain, Action: "provider_get",
-			OperationID: "getProvider", Method: "GET", Path: "/variables/providers/{id}",
-			Since:       "v3.4.0",
+			OperationID: "getProvider", Method: "GET", Path: pathVariablesProvidersId,
+			Since:       sinceV340,
 			Title:       "Get a provider",
 			Description: "Get one provider and its fetch status",
 			Mutating:    false, Destructive: false, Idempotent: true,
@@ -82,7 +88,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		{
 			ID: ActionProviderList, Domain: Domain, Action: "provider_list",
 			OperationID: "listProviders", Method: "GET", Path: "/variables/providers",
-			Since:       "v3.4.0",
+			Since:       sinceV340,
 			Title:       "List providers",
 			Description: "List external secret providers (credentials are never returned)",
 			Mutating:    false, Destructive: false, Idempotent: true,
@@ -90,7 +96,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		{
 			ID: ActionProviderPresets, Domain: Domain, Action: "provider_presets",
 			OperationID: "listProviderPresets", Method: "GET", Path: "/variables/providers/presets",
-			Since:       "v3.4.0",
+			Since:       sinceV340,
 			Title:       "List provider presets",
 			Description: "List the built-in provider definitions with their form metadata",
 			Mutating:    false, Destructive: false, Idempotent: true,
@@ -98,7 +104,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		{
 			ID: ActionProviderRefresh, Domain: Domain, Action: "provider_refresh",
 			OperationID: "refreshProvider", Method: "POST", Path: "/variables/providers/{id}/refresh",
-			Since:       "v3.4.0",
+			Since:       sinceV340,
 			Title:       "Refresh a provider",
 			Description: "Fetch a provider now and re-sync variables",
 			Mutating:    true, Destructive: false, Idempotent: false,
@@ -106,15 +112,15 @@ func generatedSpecs() []toolutil.ActionSpec {
 		{
 			ID: ActionProviderTest, Domain: Domain, Action: "provider_test",
 			OperationID: "testProvider", Method: "POST", Path: "/variables/providers/test",
-			Since:       "v3.4.0",
+			Since:       sinceV340,
 			Title:       "Test a provider",
 			Description: "Fetch a saved or unsaved provider and return only the key names",
 			Mutating:    true, Destructive: false, Idempotent: false,
 		},
 		{
 			ID: ActionProviderUpdate, Domain: Domain, Action: "provider_update",
-			OperationID: "updateProvider", Method: "PATCH", Path: "/variables/providers/{id}",
-			Since:       "v3.4.0",
+			OperationID: "updateProvider", Method: "PATCH", Path: pathVariablesProvidersId,
+			Since:       sinceV340,
 			Title:       "Update a provider",
 			Description: "Update submitted fields of a provider. Omitted credential keys are kept",
 			Mutating:    true, Destructive: true, Idempotent: false,
@@ -122,7 +128,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		{
 			ID: ActionProviderValidate, Domain: Domain, Action: "provider_validate",
 			OperationID: "validateProviderDefinition", Method: "POST", Path: "/variables/providers/validate",
-			Since:       "v3.4.0",
+			Since:       sinceV340,
 			Title:       "Validate a provider definition",
 			Description: "Parse and validate a custom provider definition YAML",
 			Mutating:    false, Destructive: false, Idempotent: true,

@@ -37,17 +37,15 @@ type TriggerInput struct {
 // manager, and a token is arc_wh_ followed by the hex of an AES-GCM
 // ciphertext of 32 random bytes in hex, 184 hexadecimal characters
 // (generateWebhookToken and webhookTokenHexLen, service.go:100-106 and
-// :300-319). The token was made at random for this example and was never
-// stored anywhere.
-//
-//nolint:gosec // G101: example values, not credentials
+// :300-319). The digits of the example token only count up, so nobody takes
+// it for one Arcane issued.
 const (
 	exampleEnvironmentID = "0"
 	exampleWebhookID     = "236857fa-16a0-4689-9580-cab7cef2364d"
 	exampleProjectID     = "27957a06-a9bd-4176-a442-ab139cfd06e7"
 	exampleRepositoryID  = "b1f64c0e-83d5-4b7a-9e26-5c0a7d41f3e8"
 	exampleWebhookName   = "Redeploy acme-web on push"
-	exampleToken         = "arc_wh_5ae4e68b6deee707535ec236db062ffbeedf45e47f692a4eff5d2f30b08df98040060c46edb1fce86123c1da759180f3579f877a2500d7ff774a0665dc88225ab22a1785c91d48035ca37c5c6e0eba407c5ab9a074fdc0cca9293e56"
+	exampleToken         = "arc_wh_0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef01234567"
 )
 
 // webhookIDNote describes the webhookId of webhook.update and webhook.delete:

@@ -4,6 +4,8 @@
 package main
 
 import (
+	"go/ast"
+	"go/parser"
 	"strings"
 	"testing"
 )
@@ -60,5 +62,32 @@ func TestScanSuite_Shapes(t *testing.T) {
 	want := `capabilities_test.go:23: unknown-action: Must("nodomain.x"): the catalog has no domain nodomain`
 	if len(res.Findings) != 1 || res.Findings[0] != want {
 		t.Errorf("findings = %v, want [%s]", res.Findings, want)
+	}
+}
+
+// TestIDParam_CountAndFirstID reads the shape of a signature: every
+// parameter counts, with a name or without, and the first of two id
+// parameters is the one that carries the action.
+func TestIDParam_CountAndFirstID(t *testing.T) {
+	for _, tt := range []struct {
+		signature string
+		count, id int
+	}{
+		{"func()", 0, -1},
+		{"func(string, int)", 2, -1},
+		{"func(id string, confirm bool)", 2, 0},
+		{"func(a, b int, id string)", 3, 2},
+		{"func(id string, id string)", 2, 0},
+		{"func(id int)", 1, -1},
+		{"func(id *string)", 1, -1},
+	} {
+		e, err := parser.ParseExpr(tt.signature)
+		signature, isFunc := e.(*ast.FuncType)
+		if err != nil || !isFunc {
+			t.Fatalf("%s is no signature: %v", tt.signature, err)
+		}
+		if count, id := idParam(signature.Params); count != tt.count || id != tt.id {
+			t.Errorf("%s: %d parameters, id at %d; want %d and %d", tt.signature, count, id, tt.count, tt.id)
+		}
 	}
 }

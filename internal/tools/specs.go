@@ -47,12 +47,7 @@ func AllSpecs() ([]toolutil.ActionSpec, error) {
 			if s.Domain != domain {
 				errs = append(errs, fmt.Errorf("%s declared in package of domain %s", s.ID, domain))
 			}
-			if op, ok := spec.Operation(s.OperationID); ok {
-				s.Operation = op
-				if s.InputSchema == nil {
-					s.InputSchema = op.InputSchema()
-				}
-			}
+			attachOperation(&s, spec)
 			if release, ok := sinceForTests[s.ID]; ok {
 				s.Since = release
 			}
@@ -63,6 +58,19 @@ func AllSpecs() ([]toolutil.ActionSpec, error) {
 	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
 	errs = append(errs, toolutil.ValidateRendering(out), attachAccess(out, &generatedAccess), attachOutputSchemas(out, builtOutputs, operationAdds))
 	return out, errors.Join(errs...)
+}
+
+// attachOperation gives s its operation of Arcane's document, when it has
+// one, and that operation's input schema unless s brings its own.
+func attachOperation(s *toolutil.ActionSpec, spec *openapi.Spec) {
+	op, ok := spec.Operation(s.OperationID)
+	if !ok {
+		return
+	}
+	s.Operation = op
+	if s.InputSchema == nil {
+		s.InputSchema = op.InputSchema()
+	}
 }
 
 // applyParamHelp writes every action's parameter notes, and the common

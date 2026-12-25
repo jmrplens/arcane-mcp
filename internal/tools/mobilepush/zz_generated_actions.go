@@ -20,6 +20,11 @@ const (
 	ActionStatus             = "mobile_push.status"
 )
 
+// Values that several actions share.
+const (
+	pathApnsDevicesId = "/apns/devices/{id}"
+)
+
 // generatedSpecs returns the declarations derived from the Arcane spec
 // and api/actions.yaml. Operation and InputSchema are attached when the
 // catalog is built.
@@ -27,7 +32,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 	return []toolutil.ActionSpec{
 		{
 			ID: ActionDeviceDelete, Domain: Domain, Action: "device_delete",
-			OperationID: "delete-apns-device", Method: "DELETE", Path: "/apns/devices/{id}",
+			OperationID: "delete-apns-device", Method: "DELETE", Path: pathApnsDevicesId,
 			Title:       "Remove a mobile device",
 			Description: "Remove a mobile device",
 			Mutating:    true, Destructive: true, Idempotent: true,
@@ -41,14 +46,14 @@ func generatedSpecs() []toolutil.ActionSpec {
 		},
 		{
 			ID: ActionDeviceTest, Domain: Domain, Action: "device_test",
-			OperationID: "apns-device-action", Method: "POST", Path: "/apns/devices/{id}",
+			OperationID: "apns-device-action", Method: "POST", Path: pathApnsDevicesId,
 			Title:       "Send a test push",
 			Description: "Send a test push",
 			Mutating:    true, Destructive: false, Idempotent: false,
 		},
 		{
 			ID: ActionDeviceUpdate, Domain: Domain, Action: "device_update",
-			OperationID: "update-apns-device", Method: "PATCH", Path: "/apns/devices/{id}",
+			OperationID: "update-apns-device", Method: "PATCH", Path: pathApnsDevicesId,
 			Title:       "Update a mobile device",
 			Description: "Update a mobile device",
 			Mutating:    true, Destructive: false, Idempotent: false,

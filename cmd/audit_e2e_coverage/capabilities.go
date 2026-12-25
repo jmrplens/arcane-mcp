@@ -127,21 +127,29 @@ func suiteLiterals(p *parsed) map[string][]string {
 		if filepath.Base(p.fset.Position(f.Pos()).Filename) != capabilityFile {
 			continue
 		}
-		for _, decl := range f.Decls {
-			gd, ok := decl.(*ast.GenDecl)
-			if !ok {
-				continue
+		for _, vs := range packageValues(f) {
+			for i, name := range vs.Names {
+				if capabilityTables[name.Name] && i < len(vs.Values) {
+					tableLiterals(p.fset, vs.Values[i], out)
+				}
 			}
-			for _, spec := range gd.Specs {
-				vs, isValue := spec.(*ast.ValueSpec)
-				if !isValue {
-					continue
-				}
-				for i, name := range vs.Names {
-					if capabilityTables[name.Name] && i < len(vs.Values) {
-						tableLiterals(p.fset, vs.Values[i], out)
-					}
-				}
+		}
+	}
+	return out
+}
+
+// packageValues returns the variables and constants f declares at package
+// level, one specification each.
+func packageValues(f *ast.File) []*ast.ValueSpec {
+	var out []*ast.ValueSpec
+	for _, decl := range f.Decls {
+		gd, ok := decl.(*ast.GenDecl)
+		if !ok {
+			continue
+		}
+		for _, spec := range gd.Specs {
+			if vs, isValue := spec.(*ast.ValueSpec); isValue {
+				out = append(out, vs)
 			}
 		}
 	}

@@ -450,17 +450,23 @@ func (ix *index) indexSpec(pf *pkgFile, sp ast.Spec) {
 		if !ok {
 			return
 		}
-		var names []string
-		for _, fld := range st.Fields.List {
-			for _, n := range fld.Names {
-				names = append(names, n.Name)
-			}
-			if len(fld.Names) == 0 {
-				names = append(names, typeName(fld.Type))
-			}
-		}
-		ix.structs[pf.pkg+"."+spec.Name.Name] = names
+		ix.structs[pf.pkg+"."+spec.Name.Name] = structFields(st)
 	}
+}
+
+// structFields are the names of a struct's fields, in order: an embedded
+// field by its type's name.
+func structFields(st *ast.StructType) []string {
+	var names []string
+	for _, fld := range st.Fields.List {
+		for _, n := range fld.Names {
+			names = append(names, n.Name)
+		}
+		if len(fld.Names) == 0 {
+			names = append(names, typeName(fld.Type))
+		}
+	}
+	return names
 }
 
 func typeName(e ast.Expr) string {
@@ -625,14 +631,7 @@ func newScope(pf *pkgFile, name string, params []*ast.Field, body *ast.BlockStmt
 func (sc *scope) record(n ast.Node) {
 	switch x := n.(type) {
 	case *ast.FuncLit:
-		for _, f := range x.Type.Params.List {
-			for _, nm := range f.Names {
-				if _, ok := sc.params[nm.Name]; !ok {
-					sc.params[nm.Name] = nil
-					sc.ptypes[nm.Name] = f.Type
-				}
-			}
-		}
+		sc.recordParams(x.Type.Params)
 	case *ast.AssignStmt:
 		sc.recordAssign(x)
 	case *ast.ValueSpec:
@@ -653,16 +652,34 @@ func (sc *scope) record(n ast.Node) {
 	}
 }
 
+// recordParams notes a function literal's parameters as unbound, but for a
+// name that is a parameter already: the first declaration stands.
+func (sc *scope) recordParams(params *ast.FieldList) {
+	for _, f := range params.List {
+		for _, nm := range f.Names {
+			if _, ok := sc.params[nm.Name]; !ok {
+				sc.params[nm.Name] = nil
+				sc.ptypes[nm.Name] = f.Type
+			}
+		}
+	}
+}
+
+// recordResults notes the names that x assigns the results of one call.
+func (sc *scope) recordResults(x *ast.AssignStmt, call *ast.CallExpr) {
+	for i, lhs := range x.Lhs {
+		if id, ok := lhs.(*ast.Ident); ok && id.Name != "_" {
+			sc.multis[id.Name] = append(sc.multis[id.Name], multiAssign{call: call, idx: i, n: len(x.Lhs), pos: x.Pos()})
+		}
+	}
+}
+
 // recordAssign binds each name (or field) assigned one value of its own;
 // several names from one call (a, b := f()) are kept apart, as the results
 // of that call (multis), which only a group's lookup follows.
 func (sc *scope) recordAssign(x *ast.AssignStmt) {
 	if call, isCall := x.Rhs[0].(*ast.CallExpr); isCall && len(x.Rhs) == 1 && len(x.Lhs) > 1 {
-		for i, lhs := range x.Lhs {
-			if id, ok := lhs.(*ast.Ident); ok && id.Name != "_" {
-				sc.multis[id.Name] = append(sc.multis[id.Name], multiAssign{call: call, idx: i, n: len(x.Lhs), pos: x.Pos()})
-			}
-		}
+		sc.recordResults(x, call)
 		return
 	}
 	if len(x.Lhs) != len(x.Rhs) {
@@ -998,42 +1015,53 @@ func readsSites(pf *pkgFile) bool {
 }
 
 func (ix *index) scanFile(pf *pkgFile) (routes []Route, sites []Site, errs []error) {
-	authzDir := !readsSites(pf)
 	for _, d := range pf.f.Decls {
 		fn, ok := d.(*ast.FuncDecl)
 		if !ok || fn.Body == nil {
 			continue
 		}
-		sc := newScope(pf, funcName(fn), fn.Type.Params.List, fn.Body)
-		ast.Inspect(fn.Body, func(n ast.Node) bool {
-			if as, isAssign := n.(*ast.AssignStmt); isAssign {
-				ix.recordAPISecurity(pf, sc, as)
-				return true
-			}
-			if sel, isSel := n.(*ast.SelectorExpr); isSel && sel.Sel.Name == "Sudo" && !authzDir {
-				// A read of PermissionSet.Sudo: a check only Arcane's own
-				// agent identity passes.
-				sites = append(sites, Site{Source: ix.source(pf, sel.Pos()), Func: sc.fn, Expr: exprText(ix.fset, sel)})
-				return true
-			}
-			call, isCall := n.(*ast.CallExpr)
-			if !isCall {
-				return true
-			}
-			rs, handled, err := ix.callRoutes(pf, sc, fn, call)
-			switch {
-			case err != nil:
-				errs = append(errs, err)
-			case !handled && !authzDir && ix.siteAt(call, sc.with(call.Pos()), fn):
-				sites = append(sites, Site{Source: ix.source(pf, call.Pos()), Func: sc.fn, Expr: truncate(exprText(ix.fset, call), 160)})
-			}
-			routes = append(routes, rs...)
-			return true
-		})
+		fnRoutes, fnSites, fnErrs := ix.scanFunc(pf, fn)
+		routes = append(routes, fnRoutes...)
+		sites = append(sites, fnSites...)
+		errs = append(errs, fnErrs...)
 	}
-	if !authzDir {
+	if readsSites(pf) {
 		sites = append(sites, ix.packageLevelSites(pf)...)
 	}
+	return routes, sites, errs
+}
+
+// scanFunc reads one function of pf: the routes its calls register, its
+// checks where pf's are sites, and the assignments of the API's default
+// Security.
+func (ix *index) scanFunc(pf *pkgFile, fn *ast.FuncDecl) (routes []Route, sites []Site, errs []error) {
+	authzDir := !readsSites(pf)
+	sc := newScope(pf, funcName(fn), fn.Type.Params.List, fn.Body)
+	ast.Inspect(fn.Body, func(n ast.Node) bool {
+		if as, isAssign := n.(*ast.AssignStmt); isAssign {
+			ix.recordAPISecurity(pf, sc, as)
+			return true
+		}
+		if sel, isSel := n.(*ast.SelectorExpr); isSel && sel.Sel.Name == "Sudo" && !authzDir {
+			// A read of PermissionSet.Sudo: a check only Arcane's own
+			// agent identity passes.
+			sites = append(sites, Site{Source: ix.source(pf, sel.Pos()), Func: sc.fn, Expr: exprText(ix.fset, sel)})
+			return true
+		}
+		call, isCall := n.(*ast.CallExpr)
+		if !isCall {
+			return true
+		}
+		rs, handled, err := ix.callRoutes(pf, sc, fn, call)
+		switch {
+		case err != nil:
+			errs = append(errs, err)
+		case !handled && !authzDir && ix.siteAt(call, sc.with(call.Pos()), fn):
+			sites = append(sites, Site{Source: ix.source(pf, call.Pos()), Func: sc.fn, Expr: truncate(exprText(ix.fset, call), 160)})
+		}
+		routes = append(routes, rs...)
+		return true
+	})
 	return routes, sites, errs
 }
 
@@ -1051,28 +1079,37 @@ func (ix *index) packageLevelSites(pf *pkgFile) []Site {
 		}
 		for _, spec := range gd.Specs {
 			vs, _ := spec.(*ast.ValueSpec) // the only spec of a var declaration
-			name := vs.Names[0].Name
-			fn := &ast.FuncDecl{Name: ast.NewIdent(name), Type: &ast.FuncType{Params: &ast.FieldList{}}}
-			sc := newScope(pf, name, nil, nil)
-			ast.Inspect(vs, func(n ast.Node) bool {
-				sc.record(n)
-				return true
-			})
-			ast.Inspect(vs, func(n ast.Node) bool {
-				switch x := n.(type) {
-				case *ast.SelectorExpr:
-					if x.Sel.Name == "Sudo" {
-						sites = append(sites, Site{Source: ix.source(pf, x.Pos()), Func: name, Expr: exprText(ix.fset, x)})
-					}
-				case *ast.CallExpr:
-					if ix.siteAt(x, sc.with(x.Pos()), fn) {
-						sites = append(sites, Site{Source: ix.source(pf, x.Pos()), Func: name, Expr: truncate(exprText(ix.fset, x), 160)})
-					}
-				}
-				return true
-			})
+			sites = append(sites, ix.variableSites(pf, vs)...)
 		}
 	}
+	return sites
+}
+
+// variableSites are the checks in the values of one package-level var
+// declaration, read under the name of its first variable
+// (packageLevelSites).
+func (ix *index) variableSites(pf *pkgFile, vs *ast.ValueSpec) []Site {
+	var sites []Site
+	name := vs.Names[0].Name
+	fn := &ast.FuncDecl{Name: ast.NewIdent(name), Type: &ast.FuncType{Params: &ast.FieldList{}}}
+	sc := newScope(pf, name, nil, nil)
+	ast.Inspect(vs, func(n ast.Node) bool {
+		sc.record(n)
+		return true
+	})
+	ast.Inspect(vs, func(n ast.Node) bool {
+		switch x := n.(type) {
+		case *ast.SelectorExpr:
+			if x.Sel.Name == "Sudo" {
+				sites = append(sites, Site{Source: ix.source(pf, x.Pos()), Func: name, Expr: exprText(ix.fset, x)})
+			}
+		case *ast.CallExpr:
+			if ix.siteAt(x, sc.with(x.Pos()), fn) {
+				sites = append(sites, Site{Source: ix.source(pf, x.Pos()), Func: name, Expr: truncate(exprText(ix.fset, x), 160)})
+			}
+		}
+		return true
+	})
 	return sites
 }
 

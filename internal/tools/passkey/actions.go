@@ -31,25 +31,35 @@ var stepUpRefused = toolutil.ArgumentRefusal{
 // refuses such a call itself when it has only an API key.
 const sessionOnly = "Needs a logged-in session (ARCANE_USERNAME/ARCANE_PASSWORD), an API key alone is refused."
 
+// Actions of the auth domain that a passkey login starts from and hands on
+// to. A domain package imports no other one, so their IDs are written here.
+const (
+	actionAuthLogin   = "auth.login"
+	actionAuthRefresh = "auth.refresh"
+)
+
 // Example values the examples share. Each has the shape Arcane v3.2.1
 // issues or accepts (backend/internal/passkey/service.go) and is none of a
 // real instance: IDs are random version 4 UUIDs (uuid.New), the step-up
-// token 43 base64url characters (kit.RandomString(43)), a recovery code 16
-// random bytes in unpadded base32, grouped by four, and the PKCE pair the
-// example of RFC 7636 appendix B (a 32-byte verifier and its S256
-// challenge, as Arcane checks them).
+// token 43 base64url characters (kit.RandomString(43)) that say what they
+// are, a recovery code 16 random bytes in unpadded base32, grouped by four,
+// and the PKCE pair the example of RFC 7636 appendix B (a 32-byte verifier
+// and its S256 challenge, as Arcane checks them). exampleRawID is what the
+// authenticator calls the passkey, the id and rawId of its answers: 16
+// bytes in base64url.
 //
 //nolint:gosec // G101: example values, not credentials
 const (
 	examplePasskeyID     = "090ccc36-4f47-463f-83d5-cdc8229692d6"
-	exampleStepUpToken   = "k4dZsiPjvWgn3GfcxfkNYRSShY7m1J1Y7LBqpjmGLbO"
+	exampleRawID         = "bxa7ZyhUA-HchOHr6ZyYsQ"
+	exampleStepUpToken   = "example-step-up-token-of-43-characters-only"
 	exampleCeremonyID    = "795afdde-a7f3-4124-b8ae-0c6ad54fe083"
 	exampleTransactionID = "6864a977-095c-4a17-b4cd-b49207836dd4"
 	exampleRecoveryCode  = "YH2M-PN34-4KA5-CJSJ-OUQP-23BL-AQ"
 	exampleCodeVerifier  = "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"
 	exampleCodeChallenge = "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM"
 	examplePasskeyName   = "Work laptop"
-	examplePassword      = "correct horse battery staple"
+	examplePassword      = "Example-Password-42!"
 )
 
 // exampleAttestation and exampleAssertion are the PublicKeyCredential JSON
@@ -63,7 +73,7 @@ const (
 // away.
 var (
 	exampleAttestation = map[string]any{
-		"id": "bxa7ZyhUA-HchOHr6ZyYsQ", "rawId": "bxa7ZyhUA-HchOHr6ZyYsQ", "type": "public-key",
+		"id": exampleRawID, "rawId": exampleRawID, "type": "public-key",
 		"authenticatorAttachment": "platform",
 		"response": map[string]any{
 			"clientDataJSON":    "eyJ0eXBlIjoid2ViYXV0aG4uY3JlYXRlIiwiY2hhbGxlbmdlIjoiSzVrQVJJa095bmdGNWlMeFBUUy1PN00zSnBETzdEZlMyZUEwS1hOS0pQQSIsIm9yaWdpbiI6Imh0dHBzOi8vYXJjYW5lLmV4YW1wbGUuY29tIiwiY3Jvc3NPcmlnaW4iOmZhbHNlfQ",
@@ -73,7 +83,7 @@ var (
 		"clientExtensionResults": map[string]any{},
 	}
 	exampleAssertion = map[string]any{
-		"id": "bxa7ZyhUA-HchOHr6ZyYsQ", "rawId": "bxa7ZyhUA-HchOHr6ZyYsQ", "type": "public-key",
+		"id": exampleRawID, "rawId": exampleRawID, "type": "public-key",
 		"authenticatorAttachment": "platform",
 		"response": map[string]any{
 			"clientDataJSON":    "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiWHVOaHBvU3RqS3Z6NmI5QWlIUDNZYW5sWTRmaWh4MU1seUZLeVBTVzYwWSIsIm9yaWdpbiI6Imh0dHBzOi8vYXJjYW5lLmV4YW1wbGUuY29tIiwiY3Jvc3NPcmlnaW4iOmZhbHNlfQ",
@@ -261,7 +271,7 @@ var overlay = toolutil.Overlay{
 			"Pass mfa.transactionId to get new WebAuthn assertion options (transactionId, method passkey, options, expiresAt), which invalidates the earlier options of that transaction. " +
 			"Answer them with the user's passkey and call passkey.mfa_finish, or use passkey.recovery_code_use instead. Needs no credentials. " +
 			"The transaction expires 5 minutes after the login, after which this answers 400 'invalid or expired passkey authentication attempt'. Arcane allows 5 calls per minute per client IP (429).",
-		RelatedActions: []string{"auth.login", ActionMfaFinish, ActionRecoveryCodeUse},
+		RelatedActions: []string{actionAuthLogin, ActionMfaFinish, ActionRecoveryCodeUse},
 		Params: map[string]toolutil.ParamNote{
 			"transactionId": {Description: "The login's MFA transaction ID, mfa.transactionId in the answer of `auth.login` that said mfa_required. It expires 5 minutes after the login.", Example: exampleTransactionID},
 		},
@@ -272,7 +282,7 @@ var overlay = toolutil.Overlay{
 		Usage: "Completes an mfa_required login: transactionId from auth.login (mfa.transactionId) and credential, the passkey's WebAuthn assertion to the latest options (mfa.options from auth.login, or from passkey.mfa_begin if it was called). " +
 			"Returns status authenticated with token, refreshToken, expiresAt and user. The tokens are only returned, this server keeps its own credentials. " +
 			"A refused assertion spends those options (400 'invalid or expired passkey authentication attempt'): get new ones with passkey.mfa_begin, the transaction stays usable until it expires. Since Arcane v3.3.0 an account disabled after the password step fails with 403 'user account is disabled'. Arcane allows 5 calls per minute per client IP (429).",
-		RelatedActions: []string{ActionMfaBegin, ActionRecoveryCodeUse, "auth.login", "auth.refresh"},
+		RelatedActions: []string{ActionMfaBegin, ActionRecoveryCodeUse, actionAuthLogin, actionAuthRefresh},
 		Params: map[string]toolutil.ParamNote{
 			"transactionId": {Description: "The login's MFA transaction ID, mfa.transactionId in the answer of `auth.login` that said mfa_required.", Example: exampleTransactionID},
 			"credential":    {Description: "The passkey's answer to the latest MFA options (mfa.options from `auth.login`, or the options of `passkey.mfa_begin` if it was called), serialized as for any assertion: id, rawId, type public-key and response with clientDataJSON, authenticatorData, signature and userHandle, in base64url."},
@@ -285,7 +295,7 @@ var overlay = toolutil.Overlay{
 			"Returns status authenticated with token, refreshToken, expiresAt and user. A wrong or used code answers 401 'invalid recovery code' and leaves the transaction usable. Since Arcane v3.3.0 an account disabled after the password step fails with 403 'user account is disabled'. " +
 			"Rate-limited to 5 attempts per minute per client IP (429).",
 		Aliases:        []string{"backup code"},
-		RelatedActions: []string{"auth.login", ActionMfaBegin, ActionRecoveryCodesRegenerate, ActionMfaStatus},
+		RelatedActions: []string{actionAuthLogin, ActionMfaBegin, ActionRecoveryCodesRegenerate, ActionMfaStatus},
 		Params: map[string]toolutil.ParamNote{
 			"transactionId": {Description: "The login's MFA transaction ID, mfa.transactionId in the answer of `auth.login` that said mfa_required.", Example: exampleTransactionID},
 			"code":          {Description: "One unused recovery code from `passkey.mfa_enable` or `passkey.recovery_codes_regenerate`: 26 letters and digits in groups of four. Dashes, spaces around it and letter case do not matter, and each code works once.", Example: exampleRecoveryCode},
@@ -303,14 +313,14 @@ var overlay = toolutil.Overlay{
 		Usage: "Starts a username-less (discoverable) passkey login. Needs no credentials. Returns ceremonyId, expiresAt and WebAuthn assertion options (valid 5 minutes, single use, with user verification required) for an authenticator to answer. " +
 			"Send the result to passkey.login_finish, or to passkey.mobile_login_finish for the mobile-app flow. For password login use auth.login. " +
 			"Arcane allows 5 calls per minute per client IP on this route, and as many on each of the other public passkey login and MFA routes (429 'rate limit exceeded').",
-		RelatedActions: []string{ActionLoginFinish, ActionMobileLoginFinish, ActionLoginAvailability, "auth.login"},
+		RelatedActions: []string{ActionLoginFinish, ActionMobileLoginFinish, ActionLoginAvailability, actionAuthLogin},
 		NextSteps:      []string{"Have a passkey answer the returned options within 5 minutes, then send its credential and the ceremonyId to `passkey.login_finish` (or `passkey.mobile_login_finish` for the mobile app)."},
 	},
 	ActionLoginFinish: {
 		Usage: "Completes a passkey login: ceremonyId from passkey.login_begin and credential, the authenticator's WebAuthn assertion as a JSON object. " +
 			"Returns status authenticated with token, refreshToken, expiresAt and the user the passkey belongs to. A passkey login counts as both factors, so it never stops at mfa_required. The tokens are only returned, this server keeps its own credentials. " +
 			"The ceremony is spent even when the assertion is refused (400 'invalid or expired passkey authentication attempt'), and a disabled account fails with 403 'user account is disabled' (500 'authentication failed' before Arcane v3.3.0). Arcane allows 5 calls per minute per client IP (429).",
-		RelatedActions: []string{ActionLoginBegin, "auth.refresh"},
+		RelatedActions: []string{ActionLoginBegin, actionAuthRefresh},
 		Params: map[string]toolutil.ParamNote{
 			"ceremonyId": {Description: "Ceremony ID that `passkey.login_begin` returned. Single use, within 5 minutes.", Example: exampleCeremonyID},
 			"credential": {Description: assertionNote},
@@ -336,7 +346,7 @@ var overlay = toolutil.Overlay{
 		Usage: "App half of the mobile passkey login: transactionId from passkey.mobile_login_finish and codeVerifier, the PKCE verifier (exactly 32 random bytes, unpadded base64url, 43 characters) whose SHA-256 was sent as codeChallenge. " +
 			"Single use. Returns status authenticated with token, refreshToken, expiresAt and user (no cookie). " +
 			"A wrong verifier answers 400 'invalid or expired passkey authentication attempt' and leaves the transaction usable until it expires. Arcane allows 5 calls per minute per client IP (429).",
-		RelatedActions: []string{ActionMobileLoginFinish, "auth.refresh"},
+		RelatedActions: []string{ActionMobileLoginFinish, actionAuthRefresh},
 		Params: map[string]toolutil.ParamNote{
 			"transactionId": {Description: "One-time transaction ID that `passkey.mobile_login_finish` returned, valid 5 minutes.", Example: exampleTransactionID},
 			"codeVerifier":  {Description: "The app's PKCE code verifier: 32 random bytes as unpadded base64url, 43 characters, whose SHA-256 was sent as codeChallenge.", Example: exampleCodeVerifier},

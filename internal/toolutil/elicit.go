@@ -316,7 +316,7 @@ func targetParams(deps *Deps, spec *ActionSpec, args map[string]any) string {
 	}
 	names := SortedKeys(args)
 	if _, given := args["environmentId"]; !given {
-		if env := defaultEnvironment(deps, spec); env != "" {
+		if defaultEnvironment(deps, spec) != "" {
 			names = append(names, "environmentId")
 		}
 	}

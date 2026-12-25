@@ -89,7 +89,7 @@ func TestSecrets_NamesThatDoNotSayIt(t *testing.T) {
 					t.Errorf("the question shows %q or lacks %q: %s", leak, tc.asks, question)
 				}
 			}
-			if after := len(*calls); after != before {
+			if len(*calls) != before {
 				t.Errorf("a preview or a declined call reached Arcane: %v", (*calls)[before:])
 			}
 		})

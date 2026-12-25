@@ -5,6 +5,10 @@ package podman
 
 import "github.com/jmrplens/arcane-mcp/v3/internal/toolutil"
 
+// actionPodmanPodList lists the pods that a manifest played here makes. A
+// domain package imports no other one, so the ID is written here.
+const actionPodmanPodList = "podman_pod.list"
+
 // Example values the examples share. A Podman host is usually a remote
 // environment, whose ID Arcane v3.2.1 makes with uuid.New
 // (backend/internal/environment/service.go:428), so the environment ID is a
@@ -35,7 +39,7 @@ var overlay = toolutil.Overlay{
 	ActionStatus: {
 		Usage:          "Whether the environment's engine is Podman, and what Arcane can do with it: detected, version, apiVersion, rootless, podCount, quadletsSupported (Podman 5.8+), quadletAppsSupported (6.1+), autoUpdateMode (rest on Podman 6.2+, else systemd when Arcane reaches the host's systemd bus, else unavailable) and systemdAvailable with systemdScope (system, or user for rootless Podman) and systemdReason (why the bus is out of reach, such as a Podman engine that is not on a local socket). Answers 200 on any reachable environment: on a Docker engine detected is false, autoUpdateMode unavailable and podCount 0, and every other podman, podman_pod, podman_quadlet and podman_secret action fails with 400 'Podman was not detected on this environment'. When the engine is Podman but its libpod API cannot be reached, detected is false too and reason says why (those actions then fail with 503). Arcane keeps a detection for 30 seconds. Check it first. Needs podman:read.",
 		Aliases:        []string{"is this podman", "podman version"},
-		RelatedActions: []string{ActionInfo, "podman_pod.list", "podman_quadlet.list", ActionAutoUpdateRun},
+		RelatedActions: []string{ActionInfo, actionPodmanPodList, "podman_quadlet.list", ActionAutoUpdateRun},
 		Example:        map[string]any{"environmentId": exampleEnvironmentID},
 		NextSteps: []string{
 			"When detected is false and reason is empty, the engine is not Podman and the podman actions fail with 400: list its containers with `container.list` instead. When reason is set, the engine is Podman but Arcane cannot reach its libpod API, and the podman actions answer 503 until it can: call `podman.status` again later.",
@@ -93,7 +97,7 @@ var overlay = toolutil.Overlay{
 			Text: "This server does not inspect the manifest, so every podman.kube_play asks. A Podman secret named like a Secret the manifest declares, or whose ID starts with that name, is deleted and replaced by the manifest's, with or without replace and whoever created it (an immutable one is kept and the call fails). With replace=true every pod and container that already holds a name of the manifest is force-removed first, running or not and whoever created it. Podman plays Secrets and volumes before the pods and keeps what it played when a later document fails, so a call that fails may still have replaced secrets and pods.",
 		},
 		Aliases:        []string{"podman kube play", "deploy kubernetes yaml"},
-		RelatedActions: []string{ActionKubeDown, ActionKubeGenerate, "podman_pod.list", "podman_pod.get"},
+		RelatedActions: []string{ActionKubeDown, ActionKubeGenerate, actionPodmanPodList, "podman_pod.get"},
 		Params: map[string]toolutil.ParamNote{
 			"yaml":     {Description: kubeYAMLNote + " A document of kind Secret (also as an item of a List) replaces the Podman secret of the same name, with or without replace. Keep it: `podman.kube_down` takes the same text to stop and remove its pods and Secrets (with force, its volumes too).", Example: exampleKubeYAML},
 			"start":    {Description: "Start the pods once they are created. Left out, Podman starts them. With false they stay created, to start later with `podman_pod.lifecycle`."},
@@ -112,7 +116,7 @@ var overlay = toolutil.Overlay{
 			Text: "Every pod the manifest names is force-removed with its containers, whoever created it, and every Podman secret named like a Secret the manifest declares, or whose ID starts with such a name, is removed even without force.",
 		},
 		Aliases:        []string{"podman kube down"},
-		RelatedActions: []string{ActionKubePlay, "podman_pod.list", "podman_pod.delete"},
+		RelatedActions: []string{ActionKubePlay, actionPodmanPodList, "podman_pod.delete"},
 		Params: map[string]toolutil.ParamNote{
 			"yaml":  {Description: kubeYAMLNote + " Pass the text given to `podman.kube_play`: Podman stops and removes the pods it names (a Pod by its metadata.name, a Deployment, DaemonSet or Job by its name with -pod appended) with their containers, and removes the Secrets it declares. A name that matches nothing is skipped without an error.", Example: exampleKubeYAML},
 			"force": {Description: "Also remove the volumes the manifest names: its PersistentVolumeClaims and the persistentVolumeClaim, configMap and secret volumes of its Pods, each found by its exact name or, when no volume has it, as the single volume whose name starts with it. Defaults to false, which keeps them and their data."},
@@ -123,7 +127,7 @@ var overlay = toolutil.Overlay{
 	ActionKubeGenerate: {
 		Usage:          "Writes Kubernetes YAML for existing pods, containers or volumes (names: names or IDs of pods from podman_pod.list, containers outside any pod from container.list, or volumes from volume.list, a container that belongs to a pod being refused), as podman kube generate. type picks the kind (pod by default, or deployment, daemonset, job) and service=true adds a Service. Returns yaml. Nothing is changed, so it is safe to call to back up a pod or move it with podman.kube_play elsewhere. Needs podman-kube:read.",
 		Aliases:        []string{"podman kube generate", "export pod yaml"},
-		RelatedActions: []string{ActionKubePlay, "podman_pod.list"},
+		RelatedActions: []string{ActionKubePlay, actionPodmanPodList},
 		Params: map[string]toolutil.ParamNote{
 			"names":   {Description: "Names or IDs of pods (from `podman_pod.list`), containers outside any pod (from `container.list`) and volumes (from `volume.list`), mixed freely. A container that belongs to a pod is refused: name the pod instead. A volume becomes a PersistentVolumeClaim.", Example: []any{examplePodName, exampleVolumeName}},
 			"type":    {Description: "Kind to write for each named pod, and for the one Pod that all named containers are merged into. Left out, the host's containers.conf kube_generate_type, which is pod unless changed. There is no service kind: Arcane dropped it in v3.4.0, and Podman refused it for a pod or a container before. Set service true to get a Service as well."},

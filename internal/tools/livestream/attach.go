@@ -76,30 +76,36 @@ func AttachHandler(attachPath, inspectPath string) toolutil.Handler {
 		if err != nil {
 			return nil, err
 		}
-		var sendErr error
-		if in.Input != "" {
-			// A binary message: Arcane reads a text one that looks like
-			// {"type":"resize"} as a terminal resize. A failure is reported
-			// after the read, which may carry Arcane's own reason.
-			sendErr = conn.Write(ctx, websocket.MessageBinary, []byte(in.Input))
-		}
-		msgs, reason, err := toolutil.CollectWS(ctx, conn, toolutil.CollectOptions{
-			Window:   attachWindow(in.Seconds),
-			MaxBytes: maxBytes(deps),
-			Unit:     "output chunk",
-		})
-		output, refused := splitAttach(msgs)
-		if refused != "" {
-			return nil, fmt.Errorf("arcane could not attach to the container: %s", refused)
-		}
-		if err != nil {
-			return nil, attachFailure(err, sendErr, in.Input != "", output)
-		}
-		if sendErr != nil {
-			return nil, fmt.Errorf("send input to the container: %w", sendErr)
-		}
-		return attachResult(output, in.Input != "", reason), nil
+		return runAttached(ctx, conn, in, maxBytes(deps))
 	}
+}
+
+// runAttached is one attached session over conn: it sends the input, when
+// there is one, and collects up to limit bytes of output for the window.
+func runAttached(ctx context.Context, conn *websocket.Conn, in AttachInput, limit int64) (*toolutil.Result, error) {
+	var sendErr error
+	if in.Input != "" {
+		// A binary message: Arcane reads a text one that looks like
+		// {"type":"resize"} as a terminal resize. A failure is reported
+		// after the read, which may carry Arcane's own reason.
+		sendErr = conn.Write(ctx, websocket.MessageBinary, []byte(in.Input))
+	}
+	msgs, reason, err := toolutil.CollectWS(ctx, conn, toolutil.CollectOptions{
+		Window:   attachWindow(in.Seconds),
+		MaxBytes: limit,
+		Unit:     "output chunk",
+	})
+	output, refused := splitAttach(msgs)
+	if refused != "" {
+		return nil, fmt.Errorf("arcane could not attach to the container: %s", refused)
+	}
+	if err != nil {
+		return nil, attachFailure(err, sendErr, in.Input != "", output)
+	}
+	if sendErr != nil {
+		return nil, fmt.Errorf("send input to the container: %w", sendErr)
+	}
+	return attachResult(output, in.Input != "", reason), nil
 }
 
 // attachWindow is how long a call that asked for seconds watches.

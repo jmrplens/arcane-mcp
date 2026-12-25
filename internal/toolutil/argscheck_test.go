@@ -70,12 +70,11 @@ func TestArgsCheck_RefusesBeforeConfirmation(t *testing.T) {
 func TestOverlay_ArgsCheck(t *testing.T) {
 	var runs atomic.Int32
 	specs := []toolutil.ActionSpec{*lifecycleSpec(&runs)}
-	id := specs[0].ID
-	out := toolutil.Overlay{id: {ArgsCheck: refusePodX}}.MustApply(specs)
+	out := toolutil.Overlay{specs[0].ID: {ArgsCheck: refusePodX}}.MustApply(specs)
 	if out[0].ArgsCheck == nil || specs[0].ArgsCheck != nil {
 		t.Fatal("ArgsCheck not applied to a copy")
 	}
-	if again := (toolutil.Overlay{id: {Usage: "u"}}).MustApply(out); again[0].ArgsCheck == nil {
+	if again := (toolutil.Overlay{specs[0].ID: {Usage: "u"}}).MustApply(out); again[0].ArgsCheck == nil {
 		t.Fatal("a refinement without an ArgsCheck removed it")
 	}
 }

@@ -33,6 +33,11 @@ const (
 	ActionVersion                  = "environment.version"
 )
 
+// Values that several actions share.
+const (
+	pathAgentsId = "/agents/{id}"
+)
+
 // generatedSpecs returns the declarations derived from the Arcane spec
 // and api/actions.yaml. Operation and InputSchema are attached when the
 // catalog is built.
@@ -47,7 +52,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		},
 		{
 			ID: ActionDelete, Domain: Domain, Action: "delete",
-			OperationID: "deleteEnvironment", Method: "DELETE", Path: "/agents/{id}",
+			OperationID: "deleteEnvironment", Method: "DELETE", Path: pathAgentsId,
 			Title:       "Delete an environment",
 			Description: "Delete a Arcane environment",
 			Mutating:    true, Destructive: true, Idempotent: true,
@@ -96,7 +101,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		},
 		{
 			ID: ActionGet, Domain: Domain, Action: "get",
-			OperationID: "getEnvironment", Method: "GET", Path: "/agents/{id}",
+			OperationID: "getEnvironment", Method: "GET", Path: pathAgentsId,
 			Title:       "Get an environment",
 			Description: "Get a Docker environment by ID",
 			Mutating:    false, Destructive: false, Idempotent: true,
@@ -159,7 +164,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		},
 		{
 			ID: ActionUpdate, Domain: Domain, Action: "update",
-			OperationID: "updateEnvironment", Method: "PATCH", Path: "/agents/{id}",
+			OperationID: "updateEnvironment", Method: "PATCH", Path: pathAgentsId,
 			Title:       "Update an environment",
 			Description: "Update a Docker environment",
 			Mutating:    true, Destructive: false, Idempotent: false,

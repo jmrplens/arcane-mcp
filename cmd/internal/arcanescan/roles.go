@@ -38,20 +38,28 @@ func (ix *index) roleLists(pf *pkgFile) (map[string][]string, []error) {
 			if !isLit || !isStringSlice(lit.Type) {
 				return true
 			}
-			perms := make([]string, 0, len(lit.Elts))
-			for _, e := range lit.Elts {
-				p, ok := ix.str(e, sc)
-				if !ok {
-					errs = append(errs, fmt.Errorf("%s: cannot resolve a permission of the built-in role %s (%s)", ix.pos(e.Pos()), role, exprText(ix.fset, e)))
-				}
-				perms = append(perms, p)
-			}
+			perms, permErrs := ix.rolePermissions(lit, role, sc)
+			errs = append(errs, permErrs...)
 			out[role] = perms
 			return false
 		})
 		return false
 	})
 	return out, errs
+}
+
+// rolePermissions reads the []string literal of role's permissions, with an
+// error for each element the scan cannot resolve.
+func (ix *index) rolePermissions(lit *ast.CompositeLit, role string, sc *scope) (perms []string, errs []error) {
+	perms = make([]string, 0, len(lit.Elts))
+	for _, e := range lit.Elts {
+		p, ok := ix.str(e, sc)
+		if !ok {
+			errs = append(errs, fmt.Errorf("%s: cannot resolve a permission of the built-in role %s (%s)", ix.pos(e.Pos()), role, exprText(ix.fset, e)))
+		}
+		perms = append(perms, p)
+	}
+	return perms, errs
 }
 
 // lastName is the name of an identifier or of a selector's last part, ""

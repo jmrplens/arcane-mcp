@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -115,34 +116,9 @@ func (c *checker) walkSchema(n map[string]any, v any, ptr string, depth int, fix
 		}
 		v = c.walk(target, v, ptr, depth+1, fix)
 	}
-	if types := schemaTypes(n["type"]); len(types) > 0 && !typeAllowed(types, v) {
-		c.add(ptr, strings.Join(types, "|"), jsonType(v))
+	if expected := c.unmet(n, v, depth); expected != "" {
+		c.add(ptr, expected, jsonType(v))
 		return fixed(v, fix)
-	}
-	if enum, ok := n["enum"].([]any); ok && !inEnum(enum, v) {
-		c.add(ptr, "one of the enum values", jsonType(v))
-		return fixed(v, fix)
-	}
-	if cv, ok := n["const"]; ok && !sameJSON(cv, v) {
-		c.add(ptr, "the const value", jsonType(v))
-		return fixed(v, fix)
-	}
-	for _, k := range []string{"anyOf", "oneOf"} {
-		branches, ok := n[k].([]any)
-		if !ok {
-			continue
-		}
-		matched := false
-		for _, b := range branches {
-			if c.fits(b, v, depth+1) {
-				matched = true
-				break
-			}
-		}
-		if !matched {
-			c.add(ptr, k, jsonType(v))
-			return fixed(v, fix)
-		}
 	}
 	if all, ok := n["allOf"].([]any); ok {
 		for _, b := range all {
@@ -156,6 +132,28 @@ func (c *checker) walkSchema(n map[string]any, v any, ptr string, depth int, fix
 		c.walkArray(n, t, ptr, depth, fix)
 	}
 	return v
+}
+
+// unmet is what schema n asks of v itself, not of its parts, and v is not:
+// the first of its types, its enum, its const and its anyOf and oneOf that
+// v does not fit, as a Violation's Expected says it, or "".
+func (c *checker) unmet(n map[string]any, v any, depth int) string {
+	if types := schemaTypes(n["type"]); len(types) > 0 && !typeAllowed(types, v) {
+		return strings.Join(types, "|")
+	}
+	if enum, ok := n["enum"].([]any); ok && !inEnum(enum, v) {
+		return "one of the enum values"
+	}
+	if cv, ok := n["const"]; ok && !sameJSON(cv, v) {
+		return "the const value"
+	}
+	fits := func(branch any) bool { return c.fits(branch, v, depth+1) }
+	for _, k := range []string{"anyOf", "oneOf"} {
+		if branches, ok := n[k].([]any); ok && !slices.ContainsFunc(branches, fits) {
+			return k
+		}
+	}
+	return ""
 }
 
 func (c *checker) walkObject(n, obj map[string]any, ptr string, depth int, fix bool) {

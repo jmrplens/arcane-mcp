@@ -154,23 +154,31 @@ func (s *scanner) declare(f *ast.File) {
 			continue
 		}
 		key := scopeKey(fd)
-		info := declInfo{name: fd.Name.Name, method: fd.Recv != nil, idIdx: -1}
-		for _, field := range fd.Type.Params.List {
-			typ, _ := field.Type.(*ast.Ident)
-			if len(field.Names) == 0 {
-				info.nparams++
-				continue
-			}
-			for _, n := range field.Names {
-				if n.Name == "id" && typ != nil && typ.Name == "string" && info.idIdx < 0 {
-					info.idIdx = info.nparams
-				}
-				info.nparams++
-			}
-		}
+		info := declInfo{name: fd.Name.Name, method: fd.Recv != nil}
+		info.nparams, info.idIdx = idParam(fd.Type.Params)
 		s.decls[key] = info
 		s.byName[info.name] = append(s.byName[info.name], key)
 	}
+}
+
+// idParam returns how many parameters a function takes and the index of its
+// first `id string` one, or -1.
+func idParam(params *ast.FieldList) (nparams, idIdx int) {
+	idIdx = -1
+	for _, field := range params.List {
+		typ, _ := field.Type.(*ast.Ident)
+		if len(field.Names) == 0 {
+			nparams++
+			continue
+		}
+		for _, n := range field.Names {
+			if n.Name == "id" && typ != nil && typ.Name == "string" && idIdx < 0 {
+				idIdx = nparams
+			}
+			nparams++
+		}
+	}
+	return nparams, idIdx
 }
 
 // scopeKey names a declaration: Recv.name for a method, name for a function.
@@ -281,7 +289,7 @@ func (s *scanner) resolveVerbs() {
 			if _, known := s.verbs[c.scope]; known {
 				continue
 			}
-			if i := s.verbArg(c.callee, len(c.args)); i >= 0 && s.forwardsID(c.scope, c.args[i]) {
+			if s.passesID(c) {
 				s.verbs[c.scope] = s.decls[c.scope].idIdx
 				set(s.forwards, c.scope, c.callee)
 				changed = true
@@ -289,10 +297,17 @@ func (s *scanner) resolveVerbs() {
 		}
 	}
 	for _, c := range s.raw {
-		if i := s.verbArg(c.callee, len(c.args)); i >= 0 && s.forwardsID(c.scope, c.args[i]) {
+		if s.passesID(c) {
 			set(s.forwards, c.scope, c.callee)
 		}
 	}
+}
+
+// passesID reports an action call, by the verbs known so far, whose action
+// ID is the id parameter of the function that makes it.
+func (s *scanner) passesID(c rawCall) bool {
+	i := s.verbArg(c.callee, len(c.args))
+	return i >= 0 && s.forwardsID(c.scope, c.args[i])
 }
 
 // judgeCalls checks the action ID argument of every action call.
@@ -304,30 +319,36 @@ func (s *scanner) judgeCalls() {
 		}
 		switch arg := c.args[idx].(type) {
 		case *ast.BasicLit:
-			v, err := strconv.Unquote(arg.Value)
-			if arg.Kind != token.STRING || err != nil {
-				continue
-			}
-			// Any action-shaped ID in an action call's ID position must be a
-			// catalog action, whatever its domain: an action of a domain the
-			// catalog lost (dashboard.get after Arcane v3) is as dead as one
-			// of a domain it kept.
-			m := actionShape.FindStringSubmatch(v)
-			switch {
-			case len(m) < 2 || s.cat.has(v):
-			case !s.domains[m[1]]:
-				s.res.Findings = append(s.res.Findings, fmt.Sprintf("%s: unknown-action: %s(%q): the catalog has no domain %s", s.pos(arg), c.callee, v, m[1]))
-			default:
-				s.res.Findings = append(s.res.Findings, fmt.Sprintf("%s: unknown-action: %s(%q): the catalog has no action %s", s.pos(arg), c.callee, v, v))
-			}
-			if s.cat.has(v) {
-				s.sites = append(s.sites, verbSite{callee: c.callee, id: v, pos: s.pos(arg)})
-			}
+			s.judgeLiteral(c.callee, arg)
 		default:
 			if !s.forwardsID(c.scope, arg) {
 				s.res.Dynamic = append(s.res.Dynamic, fmt.Sprintf("%s: %s(%s, ...) in %s", s.pos(arg), c.callee, exprString(arg), c.scope))
 			}
 		}
+	}
+}
+
+// judgeLiteral checks a literal action ID given to callee, and keeps the
+// call when the catalog has the action.
+func (s *scanner) judgeLiteral(callee string, arg *ast.BasicLit) {
+	v, err := strconv.Unquote(arg.Value)
+	if err != nil {
+		return // a number, which names no action, as one character names none
+	}
+	if s.cat.has(v) {
+		s.sites = append(s.sites, verbSite{callee: callee, id: v, pos: s.pos(arg)})
+		return
+	}
+	// Any action-shaped ID in an action call's ID position must be a catalog
+	// action, whatever its domain: an action of a domain the catalog lost
+	// (dashboard.get after Arcane v3) is as dead as one of a domain it kept.
+	m := actionShape.FindStringSubmatch(v)
+	switch {
+	case len(m) < 2:
+	case !s.domains[m[1]]:
+		s.res.Findings = append(s.res.Findings, fmt.Sprintf("%s: unknown-action: %s(%q): the catalog has no domain %s", s.pos(arg), callee, v, m[1]))
+	default:
+		s.res.Findings = append(s.res.Findings, fmt.Sprintf("%s: unknown-action: %s(%q): the catalog has no action %s", s.pos(arg), callee, v, v))
 	}
 }
 
@@ -366,21 +387,9 @@ func (s *scanner) attribute() {
 			continue
 		}
 		s.res.TestFuncs = append(s.res.TestFuncs, name)
-		seen := map[string]bool{name: true}
-		queue := []string{name}
-		for len(queue) > 0 {
-			f := queue[0]
-			queue = queue[1:]
-			for id := range s.literals[f] {
+		for scope := range s.reached(name) {
+			for id := range s.literals[scope] {
 				set(tests, id, name)
-			}
-			for callee := range s.calls[f] {
-				for _, key := range s.byName[callee] {
-					if !seen[key] {
-						seen[key] = true
-						queue = append(queue, key)
-					}
-				}
 			}
 		}
 	}
@@ -388,6 +397,26 @@ func (s *scanner) attribute() {
 	for id, byTest := range tests {
 		s.res.Tests[id] = sortedKeys(byTest)
 	}
+}
+
+// reached is the scopes a call of the function from may run, itself among
+// them: a callee stands for every scope of its name.
+func (s *scanner) reached(from string) map[string]bool {
+	seen := map[string]bool{from: true}
+	queue := []string{from}
+	for len(queue) > 0 {
+		scope := queue[0]
+		queue = queue[1:]
+		for callee := range s.calls[scope] {
+			for _, key := range s.byName[callee] {
+				if !seen[key] {
+					seen[key] = true
+					queue = append(queue, key)
+				}
+			}
+		}
+	}
+	return seen
 }
 
 // successVerbSet closes successVerbs over the helpers that forward to them.
@@ -414,8 +443,9 @@ func (s *scanner) successVerbSet() map[string]bool {
 	return out
 }
 
-// judge turns what was collected into findings and notes.
-func (s *scanner) judge(untested []untestedEntry, env []environmentSkip) {
+// judgeUntested holds every entry of untested.yaml to the catalog, to one
+// entry per action and to a reason, and returns the actions it lists.
+func (s *scanner) judgeUntested(untested []untestedEntry) map[string]bool {
 	r := s.res
 	listed := map[string]bool{}
 	for _, u := range untested {
@@ -429,6 +459,13 @@ func (s *scanner) judge(untested []untestedEntry, env []environmentSkip) {
 		}
 		listed[u.ID] = true
 	}
+	return listed
+}
+
+// judgeEnvironment holds every environmentSkips declaration to the catalog
+// and to a cgroup version that exists.
+func (s *scanner) judgeEnvironment(env []environmentSkip) {
+	r := s.res
 	for _, e := range env {
 		if !s.cat.has(e.Action) {
 			r.Findings = append(r.Findings, fmt.Sprintf("environment-unknown: environmentSkips declares %s, which is not a catalog action", e.Action))
@@ -437,6 +474,13 @@ func (s *scanner) judge(untested []untestedEntry, env []environmentSkip) {
 			r.Findings = append(r.Findings, fmt.Sprintf("environment-host: environmentSkips limits %s to cgroup version %q: want 1, 2 or nothing", e.Action, e.CgroupVersion))
 		}
 	}
+}
+
+// judge turns what was collected into findings and notes.
+func (s *scanner) judge(untested []untestedEntry, env []environmentSkip) {
+	r := s.res
+	listed := s.judgeUntested(untested)
+	s.judgeEnvironment(env)
 	success := s.successVerbSet()
 	for _, site := range s.sites {
 		if listed[site.id] && success[site.callee] {

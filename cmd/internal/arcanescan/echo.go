@@ -237,28 +237,34 @@ func (ix *index) callSites(pkg, name string) []callSite {
 	sites := []callSite{}
 	for _, pf := range ix.files {
 		for _, d := range pf.f.Decls {
-			fn, ok := d.(*ast.FuncDecl)
-			if !ok || fn.Body == nil {
-				continue
+			if fn, ok := d.(*ast.FuncDecl); ok && fn.Body != nil {
+				sites = append(sites, callsIn(pf, fn, pkg, name)...)
 			}
-			var fsc *scope
-			ast.Inspect(fn.Body, func(n ast.Node) bool {
-				call, isCall := n.(*ast.CallExpr)
-				if !isCall || !callsName(call, name) {
-					return true
-				}
-				if fsc == nil {
-					fsc = newScope(pf, funcName(fn), fn.Type.Params.List, fn.Body)
-				}
-				// callsName matched the name, so the package decides.
-				if p, _ := callee(call.Fun, fsc); p == pkg {
-					sites = append(sites, callSite{call: call, sc: fsc.with(call.Pos())})
-				}
-				return true
-			})
 		}
 	}
 	ix.callers[key] = sites
+	return sites
+}
+
+// callsIn are the calls of the function pkg.name in the body of fn, a
+// function of pf. The scope of fn is read only once a call spells the name.
+func callsIn(pf *pkgFile, fn *ast.FuncDecl, pkg, name string) []callSite {
+	var sites []callSite
+	var fsc *scope
+	ast.Inspect(fn.Body, func(n ast.Node) bool {
+		call, isCall := n.(*ast.CallExpr)
+		if !isCall || !callsName(call, name) {
+			return true
+		}
+		if fsc == nil {
+			fsc = newScope(pf, funcName(fn), fn.Type.Params.List, fn.Body)
+		}
+		// callsName matched the name, so the package decides.
+		if p, _ := callee(call.Fun, fsc); p == pkg {
+			sites = append(sites, callSite{call: call, sc: fsc.with(call.Pos())})
+		}
+		return true
+	})
 	return sites
 }
 
@@ -426,20 +432,7 @@ func callChain(c *ast.CallExpr) []string {
 // through the scope's locals and parameters, never as the element. The
 // binding holds only where Go reads the range's variable (scope.inRange).
 func (ix *index) expand(call *ast.CallExpr, sc *scope) []*scope {
-	var name string
-	var rs *ast.RangeStmt
-	for _, a := range call.Args {
-		ast.Inspect(a, func(n ast.Node) bool {
-			if id, ok := n.(*ast.Ident); ok && rs == nil {
-				if r, isRange := sc.ranges[id.Name]; isRange && r.Pos() < call.Pos() && call.End() <= r.End() {
-					if v, isValue := r.Value.(*ast.Ident); isValue && v.Name == id.Name {
-						name, rs = id.Name, r
-					}
-				}
-			}
-			return true
-		})
-	}
+	name, rs := rangeRead(call, sc)
 	if rs == nil {
 		return []*scope{sc}
 	}
@@ -452,25 +445,60 @@ func (ix *index) expand(call *ast.CallExpr, sc *scope) []*scope {
 	}
 	out := make([]*scope, 0, len(elems))
 	for _, el := range elems {
-		c := *sc
-		c.elems = map[string]map[string]binding{}
-		maps.Copy(c.elems, sc.elems)
-		c.values = map[string]binding{}
-		maps.Copy(c.values, sc.values)
-		c.boundBy = map[string]*ast.RangeStmt{}
-		maps.Copy(c.boundBy, sc.boundBy)
-		c.boundBy[name] = rs
-		if el.value != nil {
-			c.values[name] = *el.value
-			delete(c.elems, name)
-		} else {
-			c.elems[name] = el.fields
-			delete(c.values, name)
-		}
-		c.elemSource = el.source
-		out = append(out, &c)
+		out = append(out, sc.bindElement(name, rs, el))
 	}
 	return out
+}
+
+// rangeRead is the first range variable that call's arguments read, by
+// name, and the range that declares it; nil when they read none.
+func rangeRead(call *ast.CallExpr, sc *scope) (name string, rs *ast.RangeStmt) {
+	for _, a := range call.Args {
+		ast.Inspect(a, func(n ast.Node) bool {
+			if id, ok := n.(*ast.Ident); ok && rs == nil {
+				if r := sc.rangeOver(id.Name, call); r != nil {
+					name, rs = id.Name, r
+				}
+			}
+			return true
+		})
+	}
+	return name, rs
+}
+
+// rangeOver is the range whose value variable is name and that holds call,
+// nil when there is none.
+func (sc *scope) rangeOver(name string, call *ast.CallExpr) *ast.RangeStmt {
+	r, isRange := sc.ranges[name]
+	if !isRange || r.Pos() >= call.Pos() || call.End() > r.End() {
+		return nil
+	}
+	if v, isValue := r.Value.(*ast.Ident); !isValue || v.Name != name {
+		return nil
+	}
+	return r
+}
+
+// bindElement is sc with the variable name of the range rs bound to the
+// element el: to its value, or to its fields for a struct literal.
+func (sc *scope) bindElement(name string, rs *ast.RangeStmt, el element) *scope {
+	c := *sc
+	c.elems = map[string]map[string]binding{}
+	maps.Copy(c.elems, sc.elems)
+	c.values = map[string]binding{}
+	maps.Copy(c.values, sc.values)
+	c.boundBy = map[string]*ast.RangeStmt{}
+	maps.Copy(c.boundBy, sc.boundBy)
+	c.boundBy[name] = rs
+	if el.value != nil {
+		c.values[name] = *el.value
+		delete(c.elems, name)
+	} else {
+		c.elems[name] = el.fields
+		delete(c.values, name)
+	}
+	c.elemSource = el.source
+	return &c
 }
 
 // rangeBinding reads the body of a range whose variable is name for what
@@ -592,21 +620,28 @@ func (ix *index) elements(e ast.Expr, sc *scope) []element {
 			out = append(out, element{value: &binding{expr: el, sc: csc}, source: ix.source(csc.file, el.Pos())})
 			continue
 		}
-		fields := map[string]binding{}
-		for i, f := range cl.Elts {
-			if kv, isKV := f.(*ast.KeyValueExpr); isKV {
-				if k, isIdent := kv.Key.(*ast.Ident); isIdent {
-					fields[k.Name] = binding{expr: kv.Value, sc: csc}
-				}
-				continue
-			}
-			if i < len(fieldNames) {
-				fields[fieldNames[i]] = binding{expr: f, sc: csc}
-			}
-		}
-		out = append(out, element{fields: fields, source: ix.source(csc.file, cl.Pos())})
+		out = append(out, element{fields: literalFields(cl, fieldNames, csc), source: ix.source(csc.file, cl.Pos())})
 	}
 	return out
+}
+
+// literalFields are the fields of a struct literal, by name, their values
+// read in sc: a keyed field by its key, any other by its place among names,
+// the struct type's fields.
+func literalFields(lit *ast.CompositeLit, names []string, sc *scope) map[string]binding {
+	fields := map[string]binding{}
+	for i, f := range lit.Elts {
+		if kv, isKV := f.(*ast.KeyValueExpr); isKV {
+			if k, isIdent := kv.Key.(*ast.Ident); isIdent {
+				fields[k.Name] = binding{expr: kv.Value, sc: sc}
+			}
+			continue
+		}
+		if i < len(names) {
+			fields[names[i]] = binding{expr: f, sc: sc}
+		}
+	}
+	return fields
 }
 
 // sliceLiteral is the slice literal e stands for (one a called function
@@ -649,7 +684,7 @@ const echoTableRegistrar = "RegisterEchoRoutes"
 // as the registrar adds it). The Add inside the registrar itself (its
 // routes are its parameter) is handled and yields no route.
 func (ix *index) echoTable(pf *pkgFile, fn *ast.FuncDecl, call *ast.CallExpr, sc *scope) ([]Route, bool, error) {
-	middlewarePkg := ix.backendModule + "/internal/middleware"
+	middlewarePkg := ix.middlewarePkg()
 	if pf.pkg == middlewarePkg && fn.Recv == nil && fn.Name.Name == echoTableRegistrar {
 		if sel, ok := call.Fun.(*ast.SelectorExpr); ok && sel.Sel.Name == "Add" {
 			return nil, true, nil
@@ -702,26 +737,41 @@ func (ix *index) tableElements(e ast.Expr, sc *scope) ([]element, error) {
 		}
 	case *ast.CallExpr:
 		if pkg, name := callee(x.Fun, sc); pkg == "slices" && name == "Concat" {
-			var out []element
-			for _, a := range x.Args {
-				els, err := ix.tableElements(a, deeper(sc))
-				if err != nil {
-					return nil, err
-				}
-				out = append(out, els...)
-			}
-			return out, nil
+			return ix.concatElements(x.Args, sc)
 		}
 		if els := ix.elements(x, sc); len(els) > 0 {
-			for _, el := range els {
-				if el.value != nil {
-					return nil, fmt.Errorf("%s: an Echo table route that is no struct literal (%s)", el.source, exprText(ix.fset, el.value.expr))
-				}
+			if err := ix.allStructs(els); err != nil {
+				return nil, err
 			}
 			return els, nil
 		}
 	}
 	return nil, fmt.Errorf("cannot read the Echo route table %s", exprText(ix.fset, e))
+}
+
+// concatElements reads the routes of the tables a slices.Concat joins, in
+// order.
+func (ix *index) concatElements(tables []ast.Expr, sc *scope) ([]element, error) {
+	var out []element
+	for _, t := range tables {
+		els, err := ix.tableElements(t, deeper(sc))
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, els...)
+	}
+	return out, nil
+}
+
+// allStructs refuses a table with an element that is no struct literal,
+// whose fields the scan cannot read.
+func (ix *index) allStructs(els []element) error {
+	for _, el := range els {
+		if el.value != nil {
+			return fmt.Errorf("%s: an Echo table route that is no struct literal (%s)", el.source, exprText(ix.fset, el.value.expr))
+		}
+	}
+	return nil
 }
 
 // tableRoute is one route of an Echo table.

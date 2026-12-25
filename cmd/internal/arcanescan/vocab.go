@@ -9,10 +9,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
-	"sort"
+	"slices"
 	"strings"
 	"time"
 )
@@ -174,19 +175,23 @@ func ParseVocabulary(data []byte) (*Vocabulary, error) {
 			return nil, fmt.Errorf("arcanescan: permission %q is global, yet a grant on a resource can satisfy it (%v)", p.Name, p.ResourceTypes)
 		}
 	}
-	roles := make([]string, 0, len(v.Roles))
-	for r := range v.Roles {
-		roles = append(roles, r)
+	if err := checkRoles(v.Roles, known); err != nil {
+		return nil, err
 	}
-	sort.Strings(roles)
-	for _, r := range roles {
-		for _, p := range v.Roles[r] {
+	return v, nil
+}
+
+// checkRoles refuses a role that holds a permission not among known, the
+// first by the role's name.
+func checkRoles(roles map[string][]string, known map[string]bool) error {
+	for _, r := range slices.Sorted(maps.Keys(roles)) {
+		for _, p := range roles[r] {
 			if !known[p] {
-				return nil, fmt.Errorf("arcanescan: role %s holds %q, which is no permission", r, p)
+				return fmt.Errorf("arcanescan: role %s holds %q, which is no permission", r, p)
 			}
 		}
 	}
-	return v, nil
+	return nil
 }
 
 // LoadExport builds Arcane's own CLI from the checkout at root and runs its

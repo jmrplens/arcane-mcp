@@ -6,9 +6,11 @@ package swarm_test
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"strings"
 	"testing"
 
@@ -30,6 +32,40 @@ func spec(t *testing.T, id string) *toolutil.ActionSpec {
 	}
 	t.Fatalf("%s not declared", id)
 	return nil
+}
+
+// TestAddressPoolExample: the pools of swarm.init's example are CIDRs
+// without host bits, apart from each other and from the nodes' addresses,
+// and at the subnetSize Docker uses when none is sent (24) they have room for
+// an overlay network besides the ingress network, which takes a subnet too.
+func TestAddressPoolExample(t *testing.T) {
+	const defaultSubnetSize = 24
+	pools, ok := spec(t, swarm.ActionInit).ParamNotes["defaultAddrPool"].Example.([]any)
+	if !ok {
+		t.Fatal("defaultAddrPool has no list as its example")
+	}
+	manager, ok := spec(t, swarm.ActionJoin).Example["remoteAddrs"].([]any)
+	if !ok || len(manager) != 1 {
+		t.Fatalf("remoteAddrs example = %v, want one address", manager)
+	}
+	taken := []netip.Prefix{netip.PrefixFrom(netip.MustParseAddrPort(fmt.Sprint(manager[0])).Addr(), defaultSubnetSize).Masked()}
+	subnets := 0
+	for _, p := range pools {
+		pool := netip.MustParsePrefix(fmt.Sprint(p))
+		if pool != pool.Masked() || pool.Bits() > defaultSubnetSize {
+			t.Fatalf("pool %s has host bits, or no room for one /%d", pool, defaultSubnetSize)
+		}
+		for _, other := range taken {
+			if pool.Overlaps(other) {
+				t.Errorf("pool %s overlaps %s", pool, other)
+			}
+		}
+		taken = append(taken, pool)
+		subnets += 1 << (defaultSubnetSize - pool.Bits())
+	}
+	if subnets < 2 {
+		t.Errorf("the pools %v hold %d subnets of /%d, want the ingress network's and one more", pools, subnets, defaultSubnetSize)
+	}
 }
 
 // leave, spec_update and join_tokens_rotate replace or delete state on

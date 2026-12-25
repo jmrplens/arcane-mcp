@@ -22,6 +22,11 @@ const (
 	ActionUpdate   = "api_key.update"
 )
 
+// Values that several actions share.
+const (
+	pathApikeysId = "/apikeys/{id}"
+)
+
 // generatedSpecs returns the declarations derived from the Arcane spec
 // and api/actions.yaml. Operation and InputSchema are attached when the
 // catalog is built.
@@ -36,14 +41,14 @@ func generatedSpecs() []toolutil.ActionSpec {
 		},
 		{
 			ID: ActionDelete, Domain: Domain, Action: "delete",
-			OperationID: "delete-api-key", Method: "DELETE", Path: "/apikeys/{id}",
+			OperationID: "delete-api-key", Method: "DELETE", Path: pathApikeysId,
 			Title:       "Delete an API key",
 			Description: "Delete an API key by ID",
 			Mutating:    true, Destructive: true, Idempotent: true,
 		},
 		{
 			ID: ActionGet, Domain: Domain, Action: "get",
-			OperationID: "get-api-key", Method: "GET", Path: "/apikeys/{id}",
+			OperationID: "get-api-key", Method: "GET", Path: pathApikeysId,
 			Title:       "Get an API key",
 			Description: "Get details of a specific API key by ID",
 			Mutating:    false, Destructive: false, Idempotent: true,
@@ -78,7 +83,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		},
 		{
 			ID: ActionUpdate, Domain: Domain, Action: "update",
-			OperationID: "update-api-key", Method: "PATCH", Path: "/apikeys/{id}",
+			OperationID: "update-api-key", Method: "PATCH", Path: pathApikeysId,
 			Title:       "Update an API key",
 			Description: "Update an existing API key's details",
 			Mutating:    true, Destructive: false, Idempotent: false,

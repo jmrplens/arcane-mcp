@@ -117,6 +117,9 @@ var scanRoots = []string{"README.md", "llms-install.md", "docs", "site/src"}
 
 var scanExt = map[string]bool{".md": true, ".mdx": true, ".astro": true, ".html": true, ".json": true}
 
+// scanSkip are the directories of the site's packages and build output.
+var scanSkip = map[string]bool{"node_modules": true, "dist": true, ".astro": true}
+
 func main() {
 	root := flag.String("root", ".", "repository root")
 	verbose := flag.Bool("v", false, "list every button")
@@ -358,34 +361,11 @@ func collect(root string) ([]button, []link, error) {
 	var buttons []button
 	var links []link
 	for _, r := range scanRoots {
-		start := filepath.Join(root, r)
-		info, err := os.Stat(start)
-		if errors.Is(err, fs.ErrNotExist) {
-			continue
-		}
+		b, l, err := collectUnder(root, r)
 		if err != nil {
-			return nil, nil, fmt.Errorf("scan %s: %w", r, err)
+			return nil, nil, err
 		}
-		walkErr := filepath.WalkDir(start, func(p string, d fs.DirEntry, err error) error {
-			if err != nil {
-				return err
-			}
-			if d.IsDir() {
-				if p != start && (d.Name() == "node_modules" || d.Name() == "dist" || d.Name() == ".astro") {
-					return fs.SkipDir
-				}
-				return nil
-			}
-			if info.IsDir() && !scanExt[strings.ToLower(filepath.Ext(p))] {
-				return nil
-			}
-			b, l, scanErr := scan(root, p)
-			buttons, links = append(buttons, b...), append(links, l...)
-			return scanErr
-		})
-		if walkErr != nil {
-			return nil, nil, fmt.Errorf("scan %s: %w", r, walkErr)
-		}
+		buttons, links = append(buttons, b...), append(links, l...)
 	}
 	sort.SliceStable(buttons, func(i, j int) bool {
 		if buttons[i].file != buttons[j].file {
@@ -393,6 +373,37 @@ func collect(root string) ([]button, []link, error) {
 		}
 		return buttons[i].line < buttons[j].line
 	})
+	return buttons, links, nil
+}
+
+// collectUnder reads one of scanRoots, where the repository has it: the file
+// itself, whatever its extension, or every file under the directory that has
+// one of scanExt's and is not in one of scanSkip's.
+func collectUnder(root, r string) (buttons []button, links []link, err error) {
+	start := filepath.Join(root, r)
+	info, err := os.Stat(start)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil, nil
+	}
+	if err != nil {
+		return nil, nil, fmt.Errorf("scan %s: %w", r, err)
+	}
+	err = filepath.WalkDir(start, func(p string, d fs.DirEntry, err error) error {
+		switch {
+		case err != nil:
+			return err
+		case d.IsDir() && p != start && scanSkip[d.Name()]:
+			return fs.SkipDir
+		case d.IsDir(), info.IsDir() && !scanExt[strings.ToLower(filepath.Ext(p))]:
+			return nil
+		}
+		b, l, scanErr := scan(root, p)
+		buttons, links = append(buttons, b...), append(links, l...)
+		return scanErr
+	})
+	if err != nil {
+		return nil, nil, fmt.Errorf("scan %s: %w", r, err)
+	}
 	return buttons, links, nil
 }
 

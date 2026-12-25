@@ -217,8 +217,8 @@ Create an image from a container
 | `networkingConfig` | object | no |  | Docker-style network attachments with per-network aliases and static addresses. When it lists any network, the top-level networks is ignored. |
 | `networkingConfig.endpointsConfig` | object | no |  | Map from the name of a network, from `network.list`, to the container's settings on that network. |
 | `networkingConfig.endpointsConfig{}.aliases` | array | no |  | DNS names other containers on this network can reach the container by. |
-| `networkingConfig.endpointsConfig{}.ipv4Address` | string | no |  | Static IPv4 address on this network, such as 172.20.0.10. Docker accepts one only on a user-defined network with a subnet. An address that does not parse is refused. |
-| `networkingConfig.endpointsConfig{}.ipv6Address` | string | no |  | Static IPv6 address on this network, such as fd00:20::10. Docker accepts one only on a user-defined network with an IPv6 subnet. An address that does not parse is refused. |
+| `networkingConfig.endpointsConfig{}.ipv4Address` | string | no |  | Static IPv4 address on this network, such as 192.0.2.10. Docker accepts one only on a user-defined network with a subnet. An address that does not parse is refused. |
+| `networkingConfig.endpointsConfig{}.ipv6Address` | string | no |  | Static IPv6 address on this network, such as 2001:db8:20::10. Docker accepts one only on a user-defined network with an IPv6 subnet. An address that does not parse is refused. |
 | `networks` | array | no |  | Names of networks to connect the container to, from `network.list`, with default settings. Ignored when networkingConfig.endpointsConfig lists any network. |
 | `openStdin` | boolean | no |  | Keep the main process's stdin open with nothing attached. With tty, it keeps an image whose command is a shell, such as alpine, running instead of exiting at once. |
 | `ports` | object | no |  | Shortcut to publish TCP ports: a map from container port to host port, such as 80 to 8080. Keys are bare port numbers (no protocol). Use hostConfig.portBindings for UDP or a host IP. |
@@ -324,8 +324,8 @@ Apply configuration changes and recreate the container
 | `networkingConfig` | object | no |  | The full set of networks the recreated container joins: a current network left out is not joined again, and a network that stays keeps its other settings. Left out, the current networks are kept. Ignored for a container in host, none or container: network mode. |
 | `networkingConfig.endpointsConfig` | object | no |  | Map from the name of a network, from `network.list`, to the container's settings on it. Start from the networks that `container.edit_config` returns. |
 | `networkingConfig.endpointsConfig{}.aliases` | array | no |  | The full list of DNS names other containers on this network reach the container by: an alias left out is dropped. |
-| `networkingConfig.endpointsConfig{}.ipv4Address` | string | no |  | Static IPv4 address on this network, such as 172.20.0.10. Docker accepts one only on a user-defined network with a subnet. An address that does not parse is refused. |
-| `networkingConfig.endpointsConfig{}.ipv6Address` | string | no |  | Static IPv6 address on this network, such as fd00:20::10. Docker accepts one only on a user-defined network with an IPv6 subnet. An address that does not parse is refused. |
+| `networkingConfig.endpointsConfig{}.ipv4Address` | string | no |  | Static IPv4 address on this network, such as 192.0.2.10. Docker accepts one only on a user-defined network with a subnet. An address that does not parse is refused. |
+| `networkingConfig.endpointsConfig{}.ipv6Address` | string | no |  | Static IPv6 address on this network, such as 2001:db8:20::10. Docker accepts one only on a user-defined network with an IPv6 subnet. An address that does not parse is refused. |
 | `user` | string | no |  | User the process runs as, a name or UID optionally followed by :group or :GID, replacing the current one. Left out, kept. |
 | `workingDir` | string | no |  | Working directory of the command inside the container, replacing the current one. Left out, kept. |
 

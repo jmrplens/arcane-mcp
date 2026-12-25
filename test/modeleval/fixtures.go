@@ -671,21 +671,25 @@ func (w *world) sweepVolumeBackups(ctx context.Context, exec executor) []string 
 			if id == "" {
 				continue
 			}
-			var p string
-			for range backupDeleteTries {
-				if p = remove(ctx, exec, "volume_backup.delete", id, map[string]any{"backupId": id}); p == "" {
-					break
-				}
-				if !sleep(ctx, backupDeleteWait) {
-					break
-				}
-			}
-			if p != "" {
+			if p := removeBackup(ctx, exec, id); p != "" {
 				problems = append(problems, p)
 			}
 		}
 	}
 	return problems
+}
+
+// removeBackup deletes a volume backup, trying again while it may still be
+// running, and returns the last problem, or "" when it is gone.
+func removeBackup(ctx context.Context, exec executor, id string) string {
+	var p string
+	for range backupDeleteTries {
+		p = remove(ctx, exec, "volume_backup.delete", id, map[string]any{"backupId": id})
+		if p == "" || !sleep(ctx, backupDeleteWait) {
+			break
+		}
+	}
+	return p
 }
 
 // How long the backup sweep waits for a backup that is still running.
@@ -835,19 +839,22 @@ func (s sweeper) sweep(ctx context.Context, exec executor, needle string, before
 		if existed && !mentions(item, needle) || s.keep != nil && s.keep(item) {
 			continue
 		}
-		if s.removeWith != nil {
-			if p := s.removeWith(ctx, exec, id); p != "" {
-				problems = append(problems, p)
-			}
-			continue
-		}
-		params := map[string]any{s.param: id}
-		maps.Copy(params, s.extra)
-		if p := remove(ctx, exec, s.remove, id, params); p != "" {
+		if p := s.removeItem(ctx, exec, id); p != "" {
 			problems = append(problems, p)
 		}
 	}
 	return problems
+}
+
+// removeItem removes one resource of the sweeper's kind and returns the
+// problem, or "" when it is gone.
+func (s sweeper) removeItem(ctx context.Context, exec executor, id string) string {
+	if s.removeWith != nil {
+		return s.removeWith(ctx, exec, id)
+	}
+	params := map[string]any{s.param: id}
+	maps.Copy(params, s.extra)
+	return remove(ctx, exec, s.remove, id, params)
 }
 
 // remove runs a removal and returns the problem, or "" when the resource is

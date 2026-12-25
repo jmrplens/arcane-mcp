@@ -39,7 +39,7 @@ func TestCreate_DestructiveOnlyWithProjectID(t *testing.T) {
 			t.Errorf("DestructiveFor(%v) = %v, want %v", tc.args, got, tc.want)
 		}
 		note := s.ConfirmNoteFor(tc.args)
-		if got := strings.Contains(note, "writes the repository's files over that project's"); got != tc.want {
+		if strings.Contains(note, "writes the repository's files over that project's") != tc.want {
 			t.Errorf("ConfirmNoteFor(%v) = %q, want the note: %v", tc.args, note, tc.want)
 		}
 	}
@@ -61,7 +61,7 @@ func TestDelete_ConfirmNote_OnlyWithRemoveStack(t *testing.T) {
 			t.Errorf("DestructiveFor(%v) = false, want true", tc.args)
 		}
 		note := s.ConfirmNoteFor(tc.args)
-		if got := strings.Contains(note, "removes the Swarm stack"); got != tc.want {
+		if strings.Contains(note, "removes the Swarm stack") != tc.want {
 			t.Errorf("ConfirmNoteFor(%v) = %q, want the note: %v", tc.args, note, tc.want)
 		}
 	}

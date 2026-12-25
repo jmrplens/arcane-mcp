@@ -14,23 +14,25 @@ import (
 // v3.2.1 signs with HS512 (backend/internal/auth/service.go buildTokenPair
 // and signSessionJWT): a compact JWT whose claims are jti, sid and user_id
 // (version 4 UUIDs, uuid.New), sub, iat, exp (iat plus the default
-// ARCANE_JWT_REFRESH_EXPIRY of 168h) and app_version, signed with a key made
-// for this example and thrown away. Arcane accepts that kind in refreshToken
-// as well (parseAnyRefreshToken). The refreshToken that auth.login returns is
-// the same claims signed with ML-DSA-87, about 6,500 characters (a
-// 4,627-byte signature), too long to serve in an example, so the
-// refreshToken notes say the shorter kind is accepted too.
+// ARCANE_JWT_REFRESH_EXPIRY of 168h) and app_version. Its signature is 64
+// zero bytes, the run of A at its end, so anybody sees that no key signed
+// it. Arcane accepts that kind in refreshToken as well
+// (parseAnyRefreshToken). The refreshToken that auth.login returns is the
+// same claims signed with ML-DSA-87, about 6,500 characters (a 4,627-byte
+// signature), too long to serve in an example, so the refreshToken notes say
+// the shorter kind is accepted too.
 // examplePNG is a 2x2 PNG with partly transparent pixels, which Arcane
 // stores as PNG (normalizeAvatarImage re-encodes only opaque ones, and the
-// backdrop is stored as sent).
+// backdrop is stored as sent). examplePassword is the account's current
+// password, the one the examples of the user and passkey domains use too.
 //
 //nolint:gosec // G101: example values, not credentials
 const (
-	exampleRefreshToken = "eyJhbGciOiJIUzUxMiIsInR5cCI6IkpXVCJ9.eyJhcHBfdmVyc2lvbiI6IjMuMi4xIiwiZXhwIjoxNzk3MTYzMjAwLCJpYXQiOjE3OTY1NTg0MDAsImp0aSI6IjVkMmI4ZjYxLTBjNGUtNGE5My1iN2Q4LTYxZjJlOWEwNGMzNyIsInNpZCI6ImE5ZTNjNWQyLTdiMTYtNGYwOC05YzRhLTNlODFkMGI2ZjI1NyIsInN1YiI6ImJyb3dzZXJfcmVmcmVzaCIsInVzZXJfaWQiOiJlNDdjMWI5MC0yZDVhLTRjNjMtOGYxZS05YTBiN2QzYzVlMjgifQ.NUNK4lxHZ2pWb8XRAGaTEaXwX-RzDCTz-O-DczECa4SF21tm5I5cq7k00F2gD4HQ0-iIVjjWqidsVHsVEOS6zA"
+	exampleRefreshToken = "eyJhbGciOiJIUzUxMiIsInR5cCI6IkpXVCJ9.eyJhcHBfdmVyc2lvbiI6IjMuMi4xIiwiZXhwIjoxNzk3MTYzMjAwLCJpYXQiOjE3OTY1NTg0MDAsImp0aSI6IjVkMmI4ZjYxLTBjNGUtNGE5My1iN2Q4LTYxZjJlOWEwNGMzNyIsInNpZCI6ImE5ZTNjNWQyLTdiMTYtNGYwOC05YzRhLTNlODFkMGI2ZjI1NyIsInN1YiI6ImJyb3dzZXJfcmVmcmVzaCIsInVzZXJfaWQiOiJlNDdjMWI5MC0yZDVhLTRjNjMtOGYxZS05YTBiN2QzYzVlMjgifQ.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
 	examplePNG          = "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAH0lEQVR4nAASAO3/BE9G5f8AAACBAgAAAIEAAAB/AwAtdgQBSXX+lAAAAABJRU5ErkJggg=="
 	exampleUsername     = "jdoe"
-	examplePassword     = "correct horse battery staple"
-	exampleNewPassword  = "Harbor-Lantern-42"
+	examplePassword     = "Example-Password-42!"
+	exampleNewPassword  = "Example-Password-43!"
 )
 
 // Notes the refresh and logout actions share: the refresh token and the two
@@ -222,7 +224,7 @@ func logout(ctx context.Context, deps *toolutil.Deps, spec *toolutil.ActionSpec,
 	if err != nil {
 		return nil, err
 	}
-	return toolutil.ReadResponse(deps, resp)
+	return toolutil.ReadResponse(ctx, deps, resp)
 }
 
 // overlay refines the generated declarations of the auth domain: discovery

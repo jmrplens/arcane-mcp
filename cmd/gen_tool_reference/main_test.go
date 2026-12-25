@@ -176,6 +176,14 @@ func TestRealMain_ExitCodes(t *testing.T) {
 	}
 }
 
+// A directory that cannot be listed is an error, not an empty one: a check
+// would else call every page stale. No system opens a name with a NUL.
+func TestSyncDir_UnlistableDir_Errors(t *testing.T) {
+	if _, err := syncDir("a\x00b", map[string][]byte{"a.md": nil}, true); err == nil || !strings.Contains(err.Error(), "list a\x00b") {
+		t.Errorf("err = %v, want the listing's", err)
+	}
+}
+
 // TestSyncDir_OnlyMarkdownFilesAreOwned leaves what is not a Markdown file
 // alone: a directory and another file in the reference directory are neither
 // stale pages nor removed.

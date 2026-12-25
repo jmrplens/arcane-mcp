@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
-	"strings"
 
 	"github.com/coder/websocket"
 )
@@ -19,17 +18,13 @@ import (
 const maxWSMessage = 8 << 20
 
 // DialWebSocket opens one of Arcane's WebSocket streams. path is relative to
-// /api, like Request.Path.
+// /api, like Request.Path. The handshake goes to the base URL as it is
+// configured: websocket.Dial takes an http or https URL (it dials ws and wss
+// as those two), so an https Arcane is reached over TLS here as well.
 func (c *Client) DialWebSocket(ctx context.Context, path string, query url.Values, session bool) (*websocket.Conn, error) {
 	u, urlErr := c.checkedURL(path, query)
 	if urlErr != nil {
 		return nil, urlErr
-	}
-	switch {
-	case strings.HasPrefix(u, "https://"):
-		u = "wss://" + strings.TrimPrefix(u, "https://")
-	case strings.HasPrefix(u, "http://"):
-		u = "ws://" + strings.TrimPrefix(u, "http://")
 	}
 	stale, sent := "", ""
 	dial := func(renew bool) (*websocket.Conn, *http.Response, error) {

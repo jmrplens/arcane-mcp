@@ -65,7 +65,7 @@ check-tool-reference:
 
 # Brand assets: cmd/gen_brand writes every SVG from one parametric geometry,
 # then cmd/gen_brand/rasterize.mjs renders the PNGs (needs `pnpm install` in
-# site/ and ImageMagick's convert). check-brand verifies the SVGs and the MCP icon.
+# site/). check-brand verifies the SVGs and the MCP icon.
 gen-brand:
 	go run ./cmd/gen_brand
 	node cmd/gen_brand/rasterize.mjs

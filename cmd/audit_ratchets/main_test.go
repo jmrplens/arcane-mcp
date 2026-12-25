@@ -203,27 +203,27 @@ func TestRunGit_NoGit(t *testing.T) {
 func TestTree_ReadErrors(t *testing.T) {
 	r := newRepo(t)
 	head := r.commit("base", baseTree())
-	tr := tree{context.Background(), r.dir, head}
-	if raw, err := tr.file(floorPath); err != nil || !strings.Contains(string(raw), "462") {
+	ctx, tr := context.Background(), tree{r.dir, head}
+	if raw, err := tr.file(ctx, floorPath); err != nil || !strings.Contains(string(raw), "462") {
 		t.Fatalf("file: %q, %v", raw, err)
 	}
-	if _, err := tr.file("nope.json"); err == nil || !strings.Contains(err.Error(), "not in the tree") {
+	if _, err := tr.file(ctx, "nope.json"); err == nil || !strings.Contains(err.Error(), "not in the tree") {
 		t.Fatalf("missing file: %v", err)
 	}
-	if _, err := tr.file("internal"); err == nil {
+	if _, err := tr.file(ctx, "internal"); err == nil {
 		t.Fatal("a directory read as a file")
 	}
-	if names, err := tr.list(overviewsPath); err != nil || len(names) != 2 {
+	if names, err := tr.list(ctx, overviewsPath); err != nil || len(names) != 2 {
 		t.Fatalf("list: %v, %v", names, err)
 	}
-	if _, err := tr.list("nope"); err == nil || !strings.Contains(err.Error(), "not in the tree") {
+	if _, err := tr.list(ctx, "nope"); err == nil || !strings.Contains(err.Error(), "not in the tree") {
 		t.Fatalf("missing directory: %v", err)
 	}
-	bad := tree{context.Background(), r.dir, strings.Repeat("0", 40)}
-	if _, err := bad.file(floorPath); err == nil || strings.Contains(err.Error(), "not in the tree") {
+	bad := tree{r.dir, strings.Repeat("0", 40)}
+	if _, err := bad.file(ctx, floorPath); err == nil || strings.Contains(err.Error(), "not in the tree") {
 		t.Fatalf("unknown commit, file: %v", err)
 	}
-	if _, err := bad.list(overviewsPath); err == nil || strings.Contains(err.Error(), "not in the tree") {
+	if _, err := bad.list(ctx, overviewsPath); err == nil || strings.Contains(err.Error(), "not in the tree") {
 		t.Fatalf("unknown commit, list: %v", err)
 	}
 }

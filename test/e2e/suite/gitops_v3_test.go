@@ -148,7 +148,7 @@ func gitopsBidirectional(t *T, g *projGit) {
 	gitopsBidirectionalConflict(t, g, branch, syncID, pid)
 
 	t.MustConfirm("gitops.delete", map[string]any{"syncId": syncID})
-	if p := projFindProject(t, pname); p == nil {
+	if projFindProject(t, pname) == nil {
 		t.Fatalf("deleting the sync removed project %s", pname)
 	}
 }

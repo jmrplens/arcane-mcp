@@ -133,55 +133,66 @@ func handler(domain string, actions []*toolutil.ActionSpec, cat *actioncatalog.C
 	}
 	return func(ctx context.Context, req *mcp.CallToolRequest) (*mcp.CallToolResult, error) {
 		start := time.Now()
-		var in Input
-		if raw := req.Params.Arguments; len(raw) > 0 {
-			msg := ""
-			var top map[string]json.RawMessage
-			if err := json.Unmarshal(raw, &top); err != nil {
-				msg = fmt.Sprintf("arguments must be {action, params, confirm}: %v", err)
-			} else if err = json.Unmarshal(raw, &in); err != nil {
-				msg = fmt.Sprintf("arguments must be {action, params, confirm}: %v", err)
-			} else if extra := unknownKeys(top); len(extra) > 0 {
-				msg = unknownKeysMessage(extra, in.Action)
-			}
-			if msg != "" {
-				policy.Audit.Log(ctx, toolutil.AuditEntry{
-					Surface: toolutil.SurfaceMeta, Tool: req.Params.Name,
-					Outcome: toolutil.OutcomeRefused, Reason: toolutil.ReasonBadArguments, Start: start,
-				})
-				return toolutil.ErrorResult(msg), nil
-			}
+		// refuse answers a call that names no action to dispatch, action the
+		// withheld one it named if any, and leaves its audit record.
+		refuse := func(action, reason, msg string) *mcp.CallToolResult {
+			policy.Audit.Log(ctx, toolutil.AuditEntry{
+				Surface: toolutil.SurfaceMeta, Tool: req.Params.Name, Action: action,
+				Outcome: toolutil.OutcomeRefused, Reason: reason, Start: start,
+			})
+			return toolutil.ErrorResult(msg)
+		}
+		in, problem := decodeInput(req.Params.Arguments)
+		if problem != "" {
+			return refuse("", toolutil.ReasonBadArguments, problem), nil
 		}
 		spec, ok := byAction[strings.TrimSpace(in.Action)]
 		if !ok {
 			// Accept the canonical ID or another surface's name too.
-			if s, found := cat.Lookup(in.Action); found && s.Domain == domain {
-				spec, ok = s, true
-			}
+			spec, ok = cat.Lookup(in.Action)
+			ok = ok && spec.Domain == domain
 		}
 		if !ok {
 			if id, why, withheld := withheldIn(cat, domain, in.Action); withheld {
-				policy.Audit.Log(ctx, toolutil.AuditEntry{
-					Surface: toolutil.SurfaceMeta, Tool: req.Params.Name, Action: id,
-					Outcome: toolutil.OutcomeRefused, Reason: actioncatalog.WithheldAuditReason(why), Start: start,
-				})
-				return toolutil.ErrorResult(actioncatalog.WithheldMessage(id, why)), nil
+				return refuse(id, actioncatalog.WithheldAuditReason(why), actioncatalog.WithheldMessage(id, why)), nil
 			}
-			names := make([]string, 0, len(actions))
-			for _, a := range actions {
-				names = append(names, a.Action)
-			}
-			policy.Audit.Log(ctx, toolutil.AuditEntry{
-				Surface: toolutil.SurfaceMeta, Tool: req.Params.Name,
-				Outcome: toolutil.OutcomeRefused, Reason: toolutil.ReasonUnknownAction, Start: start,
-			})
-			return toolutil.ErrorResult(fmt.Sprintf("unknown %s action %q. Valid actions: %s.", domain, in.Action, strings.Join(names, ", "))), nil
+			return refuse("", toolutil.ReasonUnknownAction, unknownActionMessage(domain, in.Action, actions)), nil
 		}
 		return toolutil.Dispatch(ctx, deps, policy, toolutil.Call{
 			Spec: spec, Args: in.Params, Confirm: in.Confirm, ListActionFor: listFor,
 			Render: render, Request: req,
 		}), nil
 	}
+}
+
+// decodeInput reads the arguments of a meta call, none being a call without
+// an action. problem says why they are refused, or is "".
+func decodeInput(raw json.RawMessage) (in Input, problem string) {
+	if len(raw) == 0 {
+		return in, ""
+	}
+	var top map[string]json.RawMessage
+	err := json.Unmarshal(raw, &top)
+	if err == nil {
+		err = json.Unmarshal(raw, &in)
+	}
+	if err != nil {
+		return in, fmt.Sprintf("arguments must be {action, params, confirm}: %v", err)
+	}
+	if extra := unknownKeys(top); len(extra) > 0 {
+		return in, unknownKeysMessage(extra, in.Action)
+	}
+	return in, ""
+}
+
+// unknownActionMessage refuses an action the domain does not have, and
+// lists those it has.
+func unknownActionMessage(domain, action string, actions []*toolutil.ActionSpec) string {
+	names := make([]string, 0, len(actions))
+	for _, a := range actions {
+		names = append(names, a.Action)
+	}
+	return fmt.Sprintf("unknown %s action %q. Valid actions: %s.", domain, action, strings.Join(names, ", "))
 }
 
 // unknownKeys are the top-level keys of a meta call's arguments other than

@@ -26,6 +26,12 @@ const (
 	ActionUpdate             = "group.update"
 )
 
+// Values that several actions share.
+const (
+	pathGroupsId = "/groups/{id}"
+	sinceV320    = "v3.2.0"
+)
+
 // generatedSpecs returns the declarations derived from the Arcane spec
 // and api/actions.yaml. Operation and InputSchema are attached when the
 // catalog is built.
@@ -34,23 +40,23 @@ func generatedSpecs() []toolutil.ActionSpec {
 		{
 			ID: ActionCreate, Domain: Domain, Action: "create",
 			OperationID: "create-group", Method: "POST", Path: "/groups",
-			Since:       "v3.2.0",
+			Since:       sinceV320,
 			Title:       "Create a group",
 			Description: "Create a user group. Reserved for global admins.",
 			Mutating:    true, Destructive: false, Idempotent: false,
 		},
 		{
 			ID: ActionDelete, Domain: Domain, Action: "delete",
-			OperationID: "delete-group", Method: "DELETE", Path: "/groups/{id}",
-			Since:       "v3.2.0",
+			OperationID: "delete-group", Method: "DELETE", Path: pathGroupsId,
+			Since:       sinceV320,
 			Title:       "Delete a group",
 			Description: "Delete a user group and cascade its memberships and role assignments. Reserved for global admins. Enforces the last-admin guard.",
 			Mutating:    true, Destructive: true, Idempotent: true,
 		},
 		{
 			ID: ActionGet, Domain: Domain, Action: "get",
-			OperationID: "get-group", Method: "GET", Path: "/groups/{id}",
-			Since:       "v3.2.0",
+			OperationID: "get-group", Method: "GET", Path: pathGroupsId,
+			Since:       sinceV320,
 			Title:       "Get a group",
 			Description: "Get a group",
 			Mutating:    false, Destructive: false, Idempotent: true,
@@ -58,7 +64,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		{
 			ID: ActionIdpMappingCreate, Domain: Domain, Action: "idp_mapping_create",
 			OperationID: "create-group-idp-mapping", Method: "POST", Path: "/groups/idp-mappings",
-			Since:       "v3.2.0",
+			Since:       sinceV320,
 			Title:       "Create an IdP claim-to-group mapping",
 			Description: "Map an OIDC or LDAP group claim value to an Arcane group. Reserved for global admins.",
 			Mutating:    true, Destructive: false, Idempotent: false,
@@ -66,7 +72,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		{
 			ID: ActionIdpMappingDelete, Domain: Domain, Action: "idp_mapping_delete",
 			OperationID: "delete-group-idp-mapping", Method: "DELETE", Path: "/groups/idp-mappings/{id}",
-			Since:       "v3.2.0",
+			Since:       sinceV320,
 			Title:       "Delete an IdP claim-to-group mapping",
 			Description: "Reserved for global admins.",
 			Mutating:    true, Destructive: true, Idempotent: true,
@@ -74,7 +80,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		{
 			ID: ActionIdpMappingList, Domain: Domain, Action: "idp_mapping_list",
 			OperationID: "list-group-idp-mappings", Method: "GET", Path: "/groups/idp-mappings",
-			Since:       "v3.2.0",
+			Since:       sinceV320,
 			Title:       "List IdP claim-to-group mappings",
 			Description: "Reserved for global admins.",
 			Mutating:    false, Destructive: false, Idempotent: true,
@@ -82,7 +88,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		{
 			ID: ActionList, Domain: Domain, Action: "list",
 			OperationID: "list-groups", Method: "GET", Path: "/groups",
-			Since:       "v3.2.0",
+			Since:       sinceV320,
 			Title:       "List groups",
 			Description: "Get a paginated list of user groups",
 			Mutating:    false, Destructive: false, Idempotent: true,
@@ -90,7 +96,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		{
 			ID: ActionMembersGet, Domain: Domain, Action: "members_get",
 			OperationID: "list-group-members", Method: "GET", Path: "/groups/{id}/members",
-			Since:       "v3.2.0",
+			Since:       sinceV320,
 			Title:       "List group members",
 			Description: "List group members",
 			Mutating:    false, Destructive: false, Idempotent: true,
@@ -98,7 +104,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		{
 			ID: ActionMembersSet, Domain: Domain, Action: "members_set",
 			OperationID: "set-group-members", Method: "PUT", Path: "/groups/{id}/members",
-			Since:       "v3.2.0",
+			Since:       sinceV320,
 			Title:       "Replace a group's manual members",
 			Description: "Replaces every source='manual' membership for the group. IdP-synced memberships are not touched. Reserved for global admins. Enforces the last-admin guard.",
 			Mutating:    true, Destructive: true, Idempotent: true,
@@ -106,7 +112,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		{
 			ID: ActionRoleAssignmentsGet, Domain: Domain, Action: "role_assignments_get",
 			OperationID: "list-group-role-assignments", Method: "GET", Path: "/groups/{id}/roles",
-			Since:       "v3.2.0",
+			Since:       sinceV320,
 			Title:       "List a group's role assignments",
 			Description: "List a group's role assignments",
 			Mutating:    false, Destructive: false, Idempotent: true,
@@ -114,15 +120,15 @@ func generatedSpecs() []toolutil.ActionSpec {
 		{
 			ID: ActionRoleAssignmentsSet, Domain: Domain, Action: "role_assignments_set",
 			OperationID: "set-group-role-assignments", Method: "PUT", Path: "/groups/{id}/roles",
-			Since:       "v3.2.0",
+			Since:       sinceV320,
 			Title:       "Replace a group's manual role assignments",
 			Description: "Replaces every source='manual' role assignment for the group. Reserved for global admins. Enforces the last-admin guard.",
 			Mutating:    true, Destructive: true, Idempotent: true,
 		},
 		{
 			ID: ActionUpdate, Domain: Domain, Action: "update",
-			OperationID: "update-group", Method: "PATCH", Path: "/groups/{id}",
-			Since:       "v3.2.0",
+			OperationID: "update-group", Method: "PATCH", Path: pathGroupsId,
+			Since:       sinceV320,
 			Title:       "Update a group",
 			Description: "Update a user group's name or description. Reserved for global admins.",
 			Mutating:    true, Destructive: true, Idempotent: false,

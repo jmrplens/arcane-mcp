@@ -18,7 +18,7 @@ const (
 	exampleRegistryID    = "3f6d2a8e-5b1c-4e7a-9d2f-8c4b6a1e0f37"
 	exampleRegistryURL   = "registry.example.com"
 	exampleRegistryUser  = "ci-bot"
-	exampleRegistryToken = "Zp7Qe2xL9vKc4RwTn8Hs"
+	exampleRegistryToken = "example-registry-token"
 	exampleRepository    = "acme/web"
 	exampleTag           = "1.4.2"
 	exampleECRURL        = "123456789012.dkr.ecr.eu-west-1.amazonaws.com"
@@ -28,6 +28,10 @@ const (
 	exampleDescription   = "Private images built by CI"
 	exampleTimestamp     = "2026-01-01T00:00:00Z"
 )
+
+// awsKeySource is where the access key ID of an ECR registry comes from: no
+// action of the catalog issues it.
+const awsKeySource = "issued by AWS IAM for a user allowed to call ecr:GetAuthorizationToken"
 
 // Notes several actions share. Sources are Arcane v3.2.1's
 // backend/internal/registry (module.go, handler.go, service.go, helpers.go,
@@ -138,12 +142,12 @@ var overlay = toolutil.Overlay{
 			},
 			"repositoryNames": {
 				Description: "Repository namespaces offered as push targets when building images. Entries are trimmed, empty ones dropped and duplicates removed, and each must be a valid repository path (lower case). Left out, null or an empty array stores none.",
-				Example:     []any{"acme/web"},
+				Example:     []any{exampleRepository},
 			},
 			"awsAccessKeyId": {
 				Description: "AWS access key ID for ecr, paired with awsSecretAccessKey: both set, or both empty to use the default AWS credential chain of the Arcane host (environment, shared config, task role, instance profile). Ignored for generic.",
 				Example:     exampleAWSKeyID,
-				ExternalID:  "issued by AWS IAM for a user allowed to call ecr:GetAuthorizationToken",
+				ExternalID:  awsKeySource,
 			},
 			"awsSecretAccessKey": {
 				Description: "AWS secret access key for ecr, paired with awsAccessKeyId (both or neither). Stored encrypted and never returned. Ignored for generic.",
@@ -203,18 +207,18 @@ var overlay = toolutil.Overlay{
 			"registryType": {Description: "Must match the stored type (generic or ecr, case-insensitive), which cannot change: another value answers 400. Left out skips the check, an empty string means generic."},
 			"repositoryNames": {
 				Description: "Repository namespaces offered as push targets when building images, replacing the stored list. Left out keeps it, an empty array or null clears it. Each entry must be a valid repository path.",
-				Example:     []any{"acme/web"},
+				Example:     []any{exampleRepository},
 			},
 			"awsAccessKeyId": {
 				Description: "AWS access key ID for ecr. Left out keeps the stored one. An empty string switches to the default AWS credential chain and drops the stored secret. Setting one needs a secret, sent or already stored. Ignored for generic.",
 				Example:     exampleAWSKeyID,
-				ExternalID:  "issued by AWS IAM for a user allowed to call ecr:GetAuthorizationToken",
+				ExternalID:  awsKeySource,
 			},
 			"awsSecretAccessKey": {Description: "New AWS secret access key for ecr, replacing the stored one. Left out or an empty string keeps the stored secret while an access key ID remains set (without one the secret is dropped). Ignored for generic."},
 			"awsRegion":          {Description: "AWS region of the ECR registry. Left out keeps the stored one, and the result may not be empty for ecr. Ignored for generic.", Example: exampleAWSRegion},
 		},
 		Example: map[string]any{
-			"id": exampleRegistryID, "description": exampleDescription, "enabled": false, "repositoryNames": []any{"acme/web"},
+			"id": exampleRegistryID, "description": exampleDescription, "enabled": false, "repositoryNames": []any{exampleRepository},
 		},
 		NextSteps: []string{"After a new url, token or AWS key, check the login with `registry.test`."},
 	},
@@ -366,11 +370,11 @@ var overlay = toolutil.Overlay{
 				Description: "generic or ecr, case-insensitive. An empty string means generic, another value answers 400. Unlike `registry.update`, a sync may change it.",
 				Example:     "generic",
 			},
-			"registries[].repositoryNames": {Description: "Repository namespaces offered as push targets when building images, replacing the stored list. Each entry must be a valid repository path, and null stores none.", Example: []any{"acme/web"}},
+			"registries[].repositoryNames": {Description: "Repository namespaces offered as push targets when building images, replacing the stored list. Each entry must be a valid repository path, and null stores none.", Example: []any{exampleRepository}},
 			"registries[].awsAccessKeyId": {
 				Description: "AWS access key ID for ecr. Empty means the default AWS credential chain of this instance. Ignored for generic.",
 				Example:     exampleAWSKeyID,
-				ExternalID:  "issued by AWS IAM for a user allowed to call ecr:GetAuthorizationToken",
+				ExternalID:  awsKeySource,
 			},
 			"registries[].awsSecretAccessKey": {Description: "Plain-text AWS secret access key for ecr, stored encrypted. Empty clears the stored secret. Ignored for generic."},
 			"registries[].awsRegion":          {Description: "AWS region of the ECR registry. Ignored for generic.", Example: exampleAWSRegion},

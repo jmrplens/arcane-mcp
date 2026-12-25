@@ -81,6 +81,27 @@ func parsePolicies(field string) []policy {
 // as well; 'unsafe-eval' means nothing there, since script-src alone governs
 // evaluation.
 func judgePolicy(p policy) string {
+	if problem := judgeScripts(p); problem != "" {
+		return problem
+	}
+	if _, plugins := p.sources("object-src"); len(plugins) != 1 || !strings.EqualFold(plugins[0], "'none'") {
+		return "lets a plugin load: neither object-src nor default-src is 'none'"
+	}
+	ancestors, found := p["frame-ancestors"]
+	if !found || len(ancestors) == 0 {
+		return "lets any site frame the page: it has no frame-ancestors (default-src does not stand in for it)"
+	}
+	for _, source := range ancestors {
+		if admitsAnyHost(strings.ToLower(source)) {
+			return "lets any site frame the page: frame-ancestors allows " + source
+		}
+	}
+	return ""
+}
+
+// judgeScripts says how one policy is permissive with scripts, or "" when it
+// is not: judgePolicy describes the directives it reads.
+func judgeScripts(p policy) string {
 	directive, scripts := p.sources("script-src")
 	if directive == "" {
 		return "governs no script: it has neither script-src nor default-src"
@@ -97,18 +118,6 @@ func judgePolicy(p policy) string {
 	for _, source := range p["script-src-elem"] {
 		if admitsAnyHost(strings.ToLower(source)) {
 			return "lets a script load from any host: script-src-elem allows " + source
-		}
-	}
-	if _, plugins := p.sources("object-src"); len(plugins) != 1 || !strings.EqualFold(plugins[0], "'none'") {
-		return "lets a plugin load: neither object-src nor default-src is 'none'"
-	}
-	ancestors, found := p["frame-ancestors"]
-	if !found || len(ancestors) == 0 {
-		return "lets any site frame the page: it has no frame-ancestors (default-src does not stand in for it)"
-	}
-	for _, source := range ancestors {
-		if admitsAnyHost(strings.ToLower(source)) {
-			return "lets any site frame the page: frame-ancestors allows " + source
 		}
 	}
 	return ""

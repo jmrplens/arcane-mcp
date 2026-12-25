@@ -298,6 +298,11 @@ func TestAudit_RepositoryShapes(t *testing.T) {
 			t.Helper()
 			writeFile(t, dir, "docs/install.md", cursorButton(t, map[string]any{"command": "npx", "args": goodArgs}))
 		}, want: "want docker"},
+		{name: "a bad button beside a file named dist is read", mutate: func(t *testing.T, dir string) {
+			t.Helper()
+			writeFile(t, dir, "docs/dist", "a file, not the build output")
+			writeFile(t, dir, "docs/install.md", cursorButton(t, map[string]any{"command": "npx", "args": goodArgs}))
+		}, want: "want docker"},
 		{name: "VS Code inputs that are not JSON", mutate: func(t *testing.T, dir string) {
 			t.Helper()
 			b := strings.Replace(vscodeButton(t, vscodeConfig()), "&amp;inputs=", "&amp;inputs=%5Bnot-json", 1)

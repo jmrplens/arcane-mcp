@@ -47,7 +47,7 @@ func TestHTTPHandler_Instances_RoutedByHeader(t *testing.T) {
 	srv := httpServer(t, cfg, wiring.Options{})
 	for _, h := range []http.Header{
 		{wiring.InstanceHeader: {"home"}},
-		{wiring.InstanceHeader: {lab.srv.URL}, wiring.APIKeyHeader: {"alice"}},
+		{wiring.InstanceHeader: {lab.srv.URL}, wiring.CallerHeader: {"alice"}},
 	} {
 		cs, err := connectHTTP(t, srv.URL, h)
 		if err != nil {

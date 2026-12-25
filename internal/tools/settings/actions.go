@@ -5,6 +5,10 @@ package settings
 
 import "github.com/jmrplens/arcane-mcp/v3/internal/toolutil"
 
+// actionOidcStatus shows what the authentication settings of OIDC come to. A
+// domain package imports no other one, so the ID is written here.
+const actionOidcStatus = "oidc.status"
+
 // Example values the examples share. Arcane v3.2.1 splits the settings by
 // scope (settings/model.go settingScope: a key tagged manager with category
 // authentication is authentication, any other manager key is manager, the
@@ -163,7 +167,7 @@ var overlay = toolutil.Overlay{
 		// (module.go:117-125).
 		Usage:          "The authentication settings (scope authentication), global administrators only: local login (authLocalEnabled), the session timeout in minutes, the password policy, HSTS, every OIDC key, every LDAP key and, since Arcane v3.5.0, scimEnabled (off by default), which lets an identity provider manage users over SCIM with the token scim.token_rotate issues. The OIDC client secret and the LDAP bind password are sensitive. " + snapshotNote,
 		Aliases:        []string{"oidc settings", "login settings", "ldap settings"},
-		RelatedActions: []string{ActionAuthenticationUpdate, ActionGet, "oidc.status", "scim.config"},
+		RelatedActions: []string{ActionAuthenticationUpdate, ActionGet, actionOidcStatus, "scim.config"},
 		NextSteps:      []string{"To change a key, send only that key to `settings.authentication_update`."},
 	},
 	ActionAuthenticationUpdate: {
@@ -173,7 +177,7 @@ var overlay = toolutil.Overlay{
 		// required keys :532-549, provider name normalized :649-651.
 		Usage:           "Changes the authentication settings (scope authentication, the keys settings.authentication_get lists), global administrators only. " + updateNote + " ldapSyncInterval takes a cron expression, or an empty value for its default. Arcane refuses with 400 a change that leaves local login, OIDC and LDAP all off, oidcEnabled true without oidcClientId, oidcClientSecret and oidcIssuerUrl (stored or sent), ldapEnabled true without ldapUrl, ldapBindDn, ldapBindPassword, ldapBase and the unique identifier and username attributes, and a new OIDC issuer or endpoint URL, or a new ldapUrl, while a secret is stored unless the call sends that secret again. It cannot tell whether the provider that stays on works: turning local login off with a broken OIDC or LDAP setup locks every user out of password login. oidcProviderName is stored trimmed. scimEnabled \"false\" refuses every SCIM request of the identity provider until it is \"true\" again, and keeps its token. A body that carries oidcClientSecret or ldapBindPassword needs confirm=true, since a value replaces a secret no action reads back and an empty one clears it, which Arcane allows only while that provider is off (oidcEnabled or ldapEnabled, stored or sent): with it on, an empty or blank secret is refused with 400 like a missing one.",
 		Aliases:         []string{"configure oidc", "change login settings", "configure ldap"},
-		RelatedActions:  []string{ActionAuthenticationGet, "oidc.status", "user.ldap_sync", "scim.token_rotate", ActionUpdate},
+		RelatedActions:  []string{ActionAuthenticationGet, actionOidcStatus, "user.ldap_sync", "scim.token_rotate", ActionUpdate},
 		Destructive:     new(true),
 		DestructiveWhen: authenticationSecrets,
 		ConfirmNote: &toolutil.ConfirmNote{
@@ -194,7 +198,7 @@ var overlay = toolutil.Overlay{
 		// (middleware/environment.go:117-121), and the agent sees its sudo
 		// user (auth/handler.go:777-791).
 		Usage:          "The settings the UI needs before and after sign-in, of every scope, as a settings snapshot with runtime limited to the frontend telemetry flags and never a secret. On environment 0 a caller without a session (anonymous, or signed with an API key, which Arcane does not read on this route) gets the public keys only: which login methods are on, the OIDC provider's name and logo, auto-redirect, feature flags, branding hashes and a few limits. A session also gets the non-admin keys (password policy, OIDC client ID, issuer and scopes, Gravatar, build and Git sync limits, dockerHost...). A remote environmentId needs a credential (401 without one) and answers with that agent's public and non-admin keys.",
-		RelatedActions: []string{ActionGet, "oidc.status"},
+		RelatedActions: []string{ActionGet, actionOidcStatus},
 		Example:        map[string]any{"environmentId": exampleEnvironmentID},
 		NoNextSteps:    "The answer is a short list of flags to read, such as which login methods are on, and holds no ID or handle to act on.",
 	},

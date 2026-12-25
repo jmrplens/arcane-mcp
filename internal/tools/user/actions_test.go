@@ -70,7 +70,7 @@ func TestDestructiveClassification(t *testing.T) {
 		if spec.Destructive != destructive[spec.ID] {
 			t.Errorf("%s destructive = %v, want %v", spec.ID, spec.Destructive, destructive[spec.ID])
 		}
-		if conditional := len(spec.DestructiveWhen) > 0; conditional != (spec.ID == user.ActionUpdate) {
+		if (len(spec.DestructiveWhen) > 0) != (spec.ID == user.ActionUpdate) {
 			t.Errorf("%s DestructiveWhen = %v", spec.ID, spec.DestructiveWhen)
 		}
 		if spec.Destructive && (spec.ConfirmNote == nil || spec.ConfirmNote.Text == "") {

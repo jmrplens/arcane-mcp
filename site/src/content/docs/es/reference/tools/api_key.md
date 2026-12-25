@@ -87,7 +87,7 @@ Delete an API key by ID
 - **Credenciales:** clave de API de usuario, sesión iniciada
 - **Uso:** Revokes any key by id (from api_key.list, needs apikeys:delete) at once: anything authenticating with it starts failing. The static admin key (isStatic, from ARCANE_ADMIN_STATIC_API_KEY) and keys an environment uses as its pairing key (isBootstrap) are refused with 403, and an unknown id answers 404. The SCIM token (no userId, id in the token of scim.config) is not refused: deleting it cuts the identity provider off, as scim.token_revoke does.
 - **Acciones relacionadas:** `api_key.list`, `api_key.my_delete`, `scim.token_revoke`
-- **Ejemplo:** `{"id":"b7e2c4d1-6a3f-4f8e-9c21-5d0a7e3b9f46"}`
+- **Ejemplo:** `{"id":"11111111-1111-4111-8111-111111111111"}`
 
 **Parámetros:**
 
@@ -110,7 +110,7 @@ Get details of a specific API key by ID
 - **Credenciales:** clave de API de usuario, sesión iniciada
 - **Uso:** One key by id (from api_key.list, api_key.my_list or the create answer). Needs apikeys:read. Returns name, description, keyPrefix, owner userId, kind (scoped, or personal which carries no grants and inherits the owner's roles), expiresAt, lastUsedAt (written at most once every 5 minutes), permissions, and isStatic/isBootstrap (true means api_key.update and api_key.delete refuse it). The secret is never shown again after creation, and an unknown id answers 404.
 - **Acciones relacionadas:** `api_key.list`, `api_key.update`, `api_key.delete`
-- **Ejemplo:** `{"id":"b7e2c4d1-6a3f-4f8e-9c21-5d0a7e3b9f46"}`
+- **Ejemplo:** `{"id":"11111111-1111-4111-8111-111111111111"}`
 - **Siguientes pasos:**
   - To change the key's grants, call `api_key.update` with this id and the whole list shown here, edited, since a list replaces the stored one. Leave permissions out when changing only the name, description or expiry.
 
@@ -196,7 +196,7 @@ Delete one of the current user's own API keys
 - **Credenciales:** sesión iniciada
 - **Uso:** Deletes one of the caller's own keys, personal or scoped (IDs from api_key.my_list), session-only like api_key.my_create (an API key gets 401). The key of another user answers 404 as if it did not exist, and the caller's static admin key 403. api_key.delete removes any user's key (needs apikeys:delete).
 - **Acciones relacionadas:** `api_key.my_list`, `api_key.delete`
-- **Ejemplo:** `{"id":"b7e2c4d1-6a3f-4f8e-9c21-5d0a7e3b9f46"}`
+- **Ejemplo:** `{"id":"11111111-1111-4111-8111-111111111111"}`
 
 **Parámetros:**
 
@@ -238,7 +238,7 @@ Update an existing API key's details
 - **Nota de acceso:** Each permission granted to the key must be held by the calling credential and by the key's owner, at the grant's scope.
 - **Uso:** Changes only the fields sent: name, description, expiry, or the whole permissions list (omit permissions to keep the grants). A null expiresAt removes the expiry. Grants cannot exceed your own nor the owner's role permissions (403). A personal key refuses a permissions list (400), and the static admin key or an environment pairing key (isStatic/isBootstrap in api_key.get) cannot be updated at all (403), nor can a key with no owner (no userId) take a list (403). The SCIM token (id in scim.config) has no owner but takes a name, description and expiry: once expired, the identity provider is refused. An unknown id answers 404. Changes apply to the key's next request. Sending permissions asks for confirmation, since the list replaces every stored grant.
 - **Acciones relacionadas:** `api_key.get`, `role.permissions`
-- **Ejemplo:** `{"expiresAt":"2027-06-30T23:59:59Z","id":"b7e2c4d1-6a3f-4f8e-9c21-5d0a7e3b9f46","permissions":[{"permission":"containers:list"},{"environmentId":"e1a9d6c3-2b7f-4d50-8e4a-93c6f1b20d7e","permission":"projects:deploy"}]}`
+- **Ejemplo:** `{"expiresAt":"2027-06-30T23:59:59Z","id":"11111111-1111-4111-8111-111111111111","permissions":[{"permission":"containers:list"},{"environmentId":"e1a9d6c3-2b7f-4d50-8e4a-93c6f1b20d7e","permission":"projects:deploy"}]}`
 
 **Parámetros:**
 

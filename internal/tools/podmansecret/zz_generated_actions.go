@@ -19,6 +19,11 @@ const (
 	ActionUpdate = "podman_secret.update"
 )
 
+// Values that several actions share.
+const (
+	pathAgentsIdPodmanSecretsSecretId = "/agents/{id}/podman/secrets/{secretId}"
+)
+
 // generatedSpecs returns the declarations derived from the Arcane spec
 // and api/actions.yaml. Operation and InputSchema are attached when the
 // catalog is built.
@@ -33,14 +38,14 @@ func generatedSpecs() []toolutil.ActionSpec {
 		},
 		{
 			ID: ActionDelete, Domain: Domain, Action: "delete",
-			OperationID: "delete-podman-secret", Method: "DELETE", Path: "/agents/{id}/podman/secrets/{secretId}",
+			OperationID: "delete-podman-secret", Method: "DELETE", Path: pathAgentsIdPodmanSecretsSecretId,
 			Title:       "Remove Podman secret",
 			Description: "Remove Podman secret",
 			Mutating:    true, Destructive: true, Idempotent: true,
 		},
 		{
 			ID: ActionGet, Domain: Domain, Action: "get",
-			OperationID: "get-podman-secret", Method: "GET", Path: "/agents/{id}/podman/secrets/{secretId}",
+			OperationID: "get-podman-secret", Method: "GET", Path: pathAgentsIdPodmanSecretsSecretId,
 			Title:       "Inspect Podman secret",
 			Description: "Returns secret metadata. The value is never included",
 			Mutating:    false, Destructive: false, Idempotent: true,
@@ -54,7 +59,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		},
 		{
 			ID: ActionUpdate, Domain: Domain, Action: "update",
-			OperationID: "update-podman-secret", Method: "PUT", Path: "/agents/{id}/podman/secrets/{secretId}",
+			OperationID: "update-podman-secret", Method: "PUT", Path: pathAgentsIdPodmanSecretsSecretId,
 			Title:       "Replace Podman secret",
 			Description: "Replace the value, driver, and labels of an existing secret",
 			Mutating:    true, Destructive: true, Idempotent: true,

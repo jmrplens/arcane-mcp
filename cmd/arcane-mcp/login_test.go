@@ -203,7 +203,7 @@ func TestHTTPHandler_APIKeyMode_PooledServersNeverGetTheLogin(t *testing.T) {
 			}) {
 				t.Fatalf("a pooled server used the operator's login: %q", got)
 			}
-			if n := len(got); n != len(order) {
+			if len(got) != len(order) {
 				t.Fatalf("Arcane saw %q, want %d anonymous logouts", got, len(order))
 			}
 		})
@@ -219,10 +219,10 @@ func TestHTTPHandler_TokenMode_PoolSharesTheOperatorsServerOnly(t *testing.T) {
 	cfg := &config.Config{ArcaneURL: arcane.srv.URL, APIKey: "operator", Username: "admin", Password: "pw", EnvironmentID: "0", Timeout: 5 * time.Second}
 	srv := writableHTTPServer(t, cfg)
 	for _, h := range []http.Header{
-		{wiring.APIKeyHeader: {"alice"}},
-		{wiring.APIKeyHeader: {"operator"}},
+		{wiring.CallerHeader: {"alice"}},
+		{wiring.CallerHeader: {"operator"}},
 		{},
-		{wiring.APIKeyHeader: {"bob"}},
+		{wiring.CallerHeader: {"bob"}},
 	} {
 		cs, err := connectHTTP(t, srv.URL, h)
 		if err != nil {
@@ -359,7 +359,7 @@ func TestHTTPHandler_Unauthorized_HintNamesTheClientsCredential(t *testing.T) {
 		want    string
 		notWant string
 	}{
-		{"token mode, the client's key", token, http.Header{wiring.APIKeyHeader: {"alice"}}, "X-Arcane-API-Key header", "Check ARCANE_API_KEY"},
+		{"token mode, the client's key", token, http.Header{wiring.CallerHeader: {"alice"}}, "X-Arcane-API-Key header", "Check ARCANE_API_KEY"},
 		{"token mode, no key", token, http.Header{}, "Check ARCANE_API_KEY", "X-Arcane-API-Key"},
 		{"apikey mode", apikeyConfig(arcane.URL), http.Header{"Authorization": {"Bearer alice"}}, "Authorization Bearer token", "Check ARCANE_API_KEY"},
 	}

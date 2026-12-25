@@ -167,28 +167,8 @@ func attachOutputSchemas(specs []toolutil.ActionSpec, built, adds map[string]fun
 	var errs []error
 	seen := make(map[string]bool, len(specs))
 	for i := range specs {
-		s := &specs[i]
-		seen[s.ID] = true
-		var fromOp map[string]any
-		if s.Operation != nil {
-			fromOp = s.Operation.OutputSchema()
-		}
-		build, ok := built[s.ID]
-		switch {
-		case ok:
-			s.OutputSchema = build()
-			if s.OutputSchema == nil {
-				s.OutputSchema = withAdds(fromOp, adds[s.ID])
-			}
-		case s.Handler != nil:
-			errs = append(errs, fmt.Errorf("%s has a handler: name its output schema in builtOutputs (internal/tools/output_schemas.go)", s.ID))
-			continue
-		default:
-			s.OutputSchema = fromOp
-		}
-		if s.OutputSchema == nil {
-			errs = append(errs, fmt.Errorf("%s declares no output schema: Arcane's document gives none, so name one in builtOutputs (internal/tools/output_schemas.go)", s.ID))
-		}
+		seen[specs[i].ID] = true
+		errs = append(errs, attachOutputSchema(&specs[i], built[specs[i].ID], adds[specs[i].ID]))
 	}
 	for _, id := range slices.Sorted(maps.Keys(built)) {
 		if !seen[id] {
@@ -201,6 +181,31 @@ func attachOutputSchemas(specs []toolutil.ActionSpec, built, adds map[string]fun
 		}
 	}
 	return errors.Join(errs...)
+}
+
+// attachOutputSchema sets the OutputSchema of one action: build is its
+// builtOutputs entry and add its operationAdds one, each nil when it has
+// none.
+func attachOutputSchema(s *toolutil.ActionSpec, build, add func() map[string]any) error {
+	var fromOp map[string]any
+	if s.Operation != nil {
+		fromOp = s.Operation.OutputSchema()
+	}
+	switch {
+	case build != nil:
+		s.OutputSchema = build()
+		if s.OutputSchema == nil {
+			s.OutputSchema = withAdds(fromOp, add)
+		}
+	case s.Handler != nil:
+		return fmt.Errorf("%s has a handler: name its output schema in builtOutputs (internal/tools/output_schemas.go)", s.ID)
+	default:
+		s.OutputSchema = fromOp
+	}
+	if s.OutputSchema == nil {
+		return fmt.Errorf("%s declares no output schema: Arcane's document gives none, so name one in builtOutputs (internal/tools/output_schemas.go)", s.ID)
+	}
+	return nil
 }
 
 // withAdds returns schema with the properties add returns joined to its

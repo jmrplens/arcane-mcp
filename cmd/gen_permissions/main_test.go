@@ -466,8 +466,8 @@ func TestRealMain_WritesThenChecksAgainstACheckout(t *testing.T) {
 	if !strings.Contains(stdout, tablePath+": 8 actions, 1 notes") {
 		t.Errorf("stdout %q", stdout)
 	}
-	if table := readTable(t, root); !strings.Contains(table, `{ID: "thing.logs", Class: toolutil.AccessPermission, Permissions: []string{"things:read"}, Credentials: []string{toolutil.CredentialAPIKey, toolutil.CredentialEnvironmentToken, toolutil.CredentialSession}},`) ||
-		!strings.Contains(table, `{ID: "thing.identity", Class: toolutil.AccessPermission, Permissions: []string{"things:read"}, Global: []string{"things:read"}, Credentials: []string{toolutil.CredentialAPIKey, toolutil.CredentialSession}},`) ||
+	if table := readTable(t, root); !strings.Contains(table, `{ID: "thing.logs", Class: toolutil.AccessPermission, Permissions: []string{permThingsRead}, Credentials: []string{toolutil.CredentialAPIKey, toolutil.CredentialEnvironmentToken, toolutil.CredentialSession}},`) ||
+		!strings.Contains(table, `{ID: "thing.identity", Class: toolutil.AccessPermission, Permissions: []string{permThingsRead}, Global: []string{permThingsRead}, Credentials: []string{toolutil.CredentialAPIKey, toolutil.CredentialSession}},`) ||
 		!strings.Contains(table, `{Action: "thing.list", Note: "Also checks things:read itself."},`) {
 		t.Errorf("table\n%s", table)
 	}
@@ -683,7 +683,7 @@ func TestRenderTable_APermissionNoRoleHolds(t *testing.T) {
 	}
 	good.Vocabulary["things:orphan"] = inventory.PermissionInfo{Scope: inventory.ScopeGlobal}
 	src, err := renderTable(good, testNotesParsed(t))
-	if err != nil || !strings.Contains(string(src), `{Name: "things:orphan", Scope: "global", Roles: nil},`) {
+	if err != nil || !strings.Contains(string(src), `{Name: permThingsOrphan, Scope: "global", Roles: nil},`) {
 		t.Errorf("err %v\n%s", err, src)
 	}
 }

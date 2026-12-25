@@ -23,6 +23,11 @@ const (
 	ActionUpdate   = "swarm_service.update"
 )
 
+// Values that several actions share.
+const (
+	pathAgentsIdSwarmServicesServiceId = "/agents/{id}/swarm/services/{serviceId}"
+)
+
 // handWritten lists the actions this package must give a Handler and
 // InputSchema in its overlay: their routes are outside the OpenAPI document.
 var handWritten = []string{
@@ -43,14 +48,14 @@ func generatedSpecs() []toolutil.ActionSpec {
 		},
 		{
 			ID: ActionDelete, Domain: Domain, Action: "delete",
-			OperationID: "delete-swarm-service", Method: "DELETE", Path: "/agents/{id}/swarm/services/{serviceId}",
+			OperationID: "delete-swarm-service", Method: "DELETE", Path: pathAgentsIdSwarmServicesServiceId,
 			Title:       "Delete swarm service",
 			Description: "Delete swarm service",
 			Mutating:    true, Destructive: true, Idempotent: true,
 		},
 		{
 			ID: ActionGet, Domain: Domain, Action: "get",
-			OperationID: "get-swarm-service", Method: "GET", Path: "/agents/{id}/swarm/services/{serviceId}",
+			OperationID: "get-swarm-service", Method: "GET", Path: pathAgentsIdSwarmServicesServiceId,
 			Title:       "Get swarm service",
 			Description: "Get swarm service",
 			Mutating:    false, Destructive: false, Idempotent: true,
@@ -68,14 +73,14 @@ func generatedSpecs() []toolutil.ActionSpec {
 		},
 		{
 			ID: ActionRedeploy, Domain: Domain, Action: "redeploy",
-			OperationID: "swarm-service-action", Method: "POST", Path: "/agents/{id}/swarm/services/{serviceId}",
+			OperationID: "swarm-service-action", Method: "POST", Path: pathAgentsIdSwarmServicesServiceId,
 			Title:       "Roll back or force update a swarm service",
 			Description: "Roll back or force update a swarm service",
 			Mutating:    true, Destructive: true, Idempotent: false,
 		},
 		{
 			ID: ActionScale, Domain: Domain, Action: "scale",
-			OperationID: "scale-swarm-service", Method: "PATCH", Path: "/agents/{id}/swarm/services/{serviceId}",
+			OperationID: "scale-swarm-service", Method: "PATCH", Path: pathAgentsIdSwarmServicesServiceId,
 			Title:       "Scale a swarm service",
 			Description: "Scale a swarm service",
 			Mutating:    true, Destructive: true, Idempotent: false,
@@ -89,7 +94,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		},
 		{
 			ID: ActionUpdate, Domain: Domain, Action: "update",
-			OperationID: "update-swarm-service", Method: "PUT", Path: "/agents/{id}/swarm/services/{serviceId}",
+			OperationID: "update-swarm-service", Method: "PUT", Path: pathAgentsIdSwarmServicesServiceId,
 			Title:       "Update swarm service",
 			Description: "Update swarm service",
 			Mutating:    true, Destructive: true, Idempotent: true,

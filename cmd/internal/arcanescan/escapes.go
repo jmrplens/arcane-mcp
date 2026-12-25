@@ -60,32 +60,44 @@ func (ix *index) capable(e ast.Expr, sc *scope, sigs, seen map[string]bool) bool
 			return ix.capable(arg, sc, sigs, seen)
 		}
 	case *ast.SelectorExpr:
-		key := ix.helperCallKey(&ast.CallExpr{Fun: x}, sc)
-		if len(ix.helpers[key]) > 0 {
-			return true
-		}
-		// A field of a helper's signature, even one named like a method
-		// (valueCallSignatures reads its calls the same way); a function
-		// or variable of an import is no field.
-		return !ix.importQualified(x, sc) && anySignature(ix.funcFieldSignatures()[x.Sel.Name], sigs)
+		return ix.selectorCapable(x, sc, sigs)
 	case *ast.Ident:
-		if t, isParam := sc.ptypes[x.Name]; isParam && anySignature(ix.typeSignatures(t), sigs) {
-			return true
-		}
-		if !seen[x.Name] {
-			seen[x.Name] = true
-			for _, a := range sc.locals[x.Name] {
-				if ix.capable(a.rhs, sc.with(a.pos), sigs, seen) {
-					return true
-				}
-			}
-		}
-		if sc.isLocalName(x.Name) {
-			return false
-		}
-		return len(ix.helpers[sc.file.pkg+"."+x.Name]) > 0
+		return ix.identCapable(x, sc, sigs, seen)
 	}
 	return false
+}
+
+// selectorCapable reports a selector whose value can be a checking helper:
+// the helper itself, or a field of a helper's signature, even one named like
+// a method (valueCallSignatures reads its calls the same way); a function or
+// variable of an import is no field.
+func (ix *index) selectorCapable(x *ast.SelectorExpr, sc *scope, sigs map[string]bool) bool {
+	key := ix.helperCallKey(&ast.CallExpr{Fun: x}, sc)
+	if len(ix.helpers[key]) > 0 {
+		return true
+	}
+	return !ix.importQualified(x, sc) && anySignature(ix.funcFieldSignatures()[x.Sel.Name], sigs)
+}
+
+// identCapable reports a name whose value can be a checking helper: a
+// parameter of a helper's signature, a local assigned such a value (seen
+// stops a cycle of locals), or a helper of the package.
+func (ix *index) identCapable(x *ast.Ident, sc *scope, sigs, seen map[string]bool) bool {
+	if t, isParam := sc.ptypes[x.Name]; isParam && anySignature(ix.typeSignatures(t), sigs) {
+		return true
+	}
+	if !seen[x.Name] {
+		seen[x.Name] = true
+		for _, a := range sc.locals[x.Name] {
+			if ix.capable(a.rhs, sc.with(a.pos), sigs, seen) {
+				return true
+			}
+		}
+	}
+	if sc.isLocalName(x.Name) {
+		return false
+	}
+	return len(ix.helpers[sc.file.pkg+"."+x.Name]) > 0
 }
 
 // importQualified reports a selector on an import (pkg.Name), not a field
@@ -134,32 +146,46 @@ func (ix *index) escapeErrors() []error {
 		if !strings.HasPrefix(pf.rel, "backend/") {
 			continue
 		}
-		for _, im := range pf.f.Imports {
-			// A dot import puts another package's names in this one,
-			// and the scan resolves a bare name to the caller's package.
-			if ip, _ := strconv.Unquote(im.Path.Value); im.Name != nil && im.Name.Name == "." && strings.HasPrefix(ip, ix.backendModule+"/") {
-				errs = append(errs, fmt.Errorf("arcanescan: %s: %s is dot-imported, and the scan resolves a bare name to the file's own package: a check named through it would be hidden", ix.source(pf, im.Pos()), ip))
-			}
-		}
+		errs = append(errs, ix.dotImports(pf)...)
 		for _, d := range pf.f.Decls {
-			if fn, isFunc := d.(*ast.FuncDecl); isFunc {
-				if fn.Body != nil {
-					sc := newScope(pf, funcName(fn), fn.Type.Params.List, fn.Body)
-					errs = append(errs, ix.escapesIn(pf, fn, fn.Body, sc, sigs)...)
-				}
-				continue
+			if root, sc := declScope(pf, d); root != nil {
+				errs = append(errs, ix.escapesIn(pf, d, root, sc, sigs)...)
 			}
-			// A package-level declaration: its variables' values, and the
-			// function literals among them.
-			sc := newScope(pf, "", nil, nil)
-			ast.Inspect(d, func(n ast.Node) bool {
-				sc.record(n)
-				return true
-			})
-			errs = append(errs, ix.escapesIn(pf, d, d, sc, sigs)...)
 		}
 	}
 	return errs
+}
+
+// dotImports refuses the dot imports of the backend's packages in pf: one
+// puts another package's names in this one, and the scan resolves a bare
+// name to the caller's package.
+func (ix *index) dotImports(pf *pkgFile) []error {
+	var errs []error
+	for _, im := range pf.f.Imports {
+		if ip, _ := strconv.Unquote(im.Path.Value); im.Name != nil && im.Name.Name == "." && strings.HasPrefix(ip, ix.backendModule+"/") {
+			errs = append(errs, fmt.Errorf("arcanescan: %s: %s is dot-imported, and the scan resolves a bare name to the file's own package: a check named through it would be hidden", ix.source(pf, im.Pos()), ip))
+		}
+	}
+	return errs
+}
+
+// declScope is what a declaration of pf holds to look at, and the scope its
+// names are read in: a function's body, or a whole package-level
+// declaration (its variables' values, and the function literals among
+// them). The node is nil for a function without a body.
+func declScope(pf *pkgFile, d ast.Decl) (ast.Node, *scope) {
+	if fn, isFunc := d.(*ast.FuncDecl); isFunc {
+		if fn.Body == nil {
+			return nil, nil
+		}
+		return fn.Body, newScope(pf, funcName(fn), fn.Type.Params.List, fn.Body)
+	}
+	sc := newScope(pf, "", nil, nil)
+	ast.Inspect(d, func(n ast.Node) bool {
+		sc.record(n)
+		return true
+	})
+	return d, sc
 }
 
 // escapesIn walks root (fn's body, or a package-level declaration, then fn
@@ -183,34 +209,45 @@ func (ix *index) escapesIn(pf *pkgFile, fn, root ast.Node, sc *scope, sigs map[s
 		default:
 			return true
 		}
-		at := sc.with(e.Pos())
-		if !calledAt(stack) && ix.outsideRunner(e, at, sigs) {
-			errs = append(errs, fmt.Errorf("arcanescan: %s: %s takes a checking helper's signature and is declared where the scan looks for no check (pkg/authz, a module beside the backend): used as a value, a helper it is given would be hidden", ix.source(pf, e.Pos()), exprText(ix.fset, e)))
-		}
-		switch {
-		case ix.isCheckValue(e, at):
-			if !calledAt(stack) {
-				errs = append(errs, fmt.Errorf("arcanescan: %s: the permission check %s is used as a value, where the scan cannot follow it: its checks would be hidden", ix.source(pf, e.Pos()), exprText(ix.fset, e)))
-			}
-		case ix.helperCapable(e, at, sigs):
-			why := ix.escapeContext(stack, at, sigs, fn)
-			if ix.isMethodExpr(e, at) {
-				why = "it is a method expression (its receiver shifts the parameters the scan reads)"
-			}
-			if why != "" {
-				errs = append(errs, fmt.Errorf("arcanescan: %s: %s can hold a checking helper, and %s, where the scan cannot follow it: its checks would be hidden", ix.source(pf, e.Pos()), exprText(ix.fset, e), why))
-			}
-		default:
-			return true
-		}
+		found, isCheck := ix.escapesAt(pf, fn, stack, e, sc.with(e.Pos()), sigs)
+		errs = append(errs, found...)
 		// The parts of a selector read as a whole are no value of their own.
-		if _, isSel := e.(*ast.SelectorExpr); isSel {
+		if _, isSel := e.(*ast.SelectorExpr); isSel && isCheck {
 			stack = stack[:len(stack)-1]
 			return false
 		}
 		return true
 	})
 	return errs
+}
+
+// escapesAt refuses what is wrong with the use of e, the innermost node of
+// stack, and reports whether e is a check or can hold a checking helper: a
+// function of a file without sites that would run a helper it is given, a
+// check used as a value, and a helper-capable expression whose use
+// escapeContext does not accept.
+func (ix *index) escapesAt(pf *pkgFile, fn ast.Node, stack []ast.Node, e ast.Expr, at *scope, sigs map[string]bool) (errs []error, isCheck bool) {
+	called := calledAt(stack)
+	if !called && ix.outsideRunner(e, at, sigs) {
+		errs = append(errs, fmt.Errorf("arcanescan: %s: %s takes a checking helper's signature and is declared where the scan looks for no check (pkg/authz, a module beside the backend): used as a value, a helper it is given would be hidden", ix.source(pf, e.Pos()), exprText(ix.fset, e)))
+	}
+	switch {
+	case ix.isCheckValue(e, at):
+		if !called {
+			errs = append(errs, fmt.Errorf("arcanescan: %s: the permission check %s is used as a value, where the scan cannot follow it: its checks would be hidden", ix.source(pf, e.Pos()), exprText(ix.fset, e)))
+		}
+	case ix.helperCapable(e, at, sigs):
+		why := ix.escapeContext(stack, at, sigs, fn)
+		if ix.isMethodExpr(e, at) {
+			why = "it is a method expression (its receiver shifts the parameters the scan reads)"
+		}
+		if why != "" {
+			errs = append(errs, fmt.Errorf("arcanescan: %s: %s can hold a checking helper, and %s, where the scan cannot follow it: its checks would be hidden", ix.source(pf, e.Pos()), exprText(ix.fset, e), why))
+		}
+	default:
+		return errs, false
+	}
+	return errs, true
 }
 
 // climb is the innermost node of stack seen through what keeps its value
@@ -381,22 +418,31 @@ func (ix *index) outsideNames() map[string]bool {
 			continue
 		}
 		ast.Inspect(pf.f, func(n ast.Node) bool {
-			switch x := n.(type) {
-			case *ast.FuncDecl:
-				if x.Recv != nil {
-					ix.outside[x.Name.Name] = true
-				}
-			case *ast.StructType:
-				for _, fl := range x.Fields.List {
-					for _, nm := range fl.Names {
-						ix.outside[nm.Name] = true
-					}
-				}
+			for _, nm := range memberNames(n) {
+				ix.outside[nm.Name] = true
 			}
 			return true
 		})
 	}
 	return ix.outside
+}
+
+// memberNames are the names of the method, or of the struct's fields, that
+// node n declares; none for any other node.
+func memberNames(n ast.Node) []*ast.Ident {
+	switch x := n.(type) {
+	case *ast.FuncDecl:
+		if x.Recv != nil {
+			return []*ast.Ident{x.Name}
+		}
+	case *ast.StructType:
+		var names []*ast.Ident
+		for _, fl := range x.Fields.List {
+			names = append(names, fl.Names...)
+		}
+		return names
+	}
+	return nil
 }
 
 // outsideRunner reports a function or method declared where no check is

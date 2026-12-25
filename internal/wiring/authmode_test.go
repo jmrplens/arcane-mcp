@@ -246,7 +246,7 @@ func TestAuthGate_APIKeyMode_ValidKeyCheckedOncePerTTL(t *testing.T) {
 func TestAuthGate_APIKeyMode_MissingCredentialNotCounted(t *testing.T) {
 	v := newFakeVerifier("arc_good")
 	g, _ := newAPIKeyGate(t, v)
-	for _, h := range []map[string]string{nil, {"Authorization": "Bearer "}, {"Authorization": "Basic x"}, {APIKeyHeader: "arc_good"}} {
+	for _, h := range []map[string]string{nil, {"Authorization": "Bearer "}, {"Authorization": "Basic x"}, {CallerHeader: "arc_good"}} {
 		checkRefusal(t, call(t, g, gateAddr, h), http.StatusUnauthorized, "WWW-Authenticate", "Bearer")
 	}
 	if g.budget.size() != 0 {
@@ -262,12 +262,12 @@ func TestAuthGate_APIKeyMode_RefusedKeysCountedThenBlocked(t *testing.T) {
 	call(t, g, gateAddr, bearer("arc_good"))
 	checkRefusal(t, call(t, g, gateAddr, bearer("arc_bad1")), http.StatusUnauthorized, "WWW-Authenticate", `Bearer error="invalid_token"`)
 	checkRefusal(t, call(t, g, gateAddr, bearer(strings.Repeat("k", maxBearerBytes+1))), http.StatusUnauthorized, "", "")
-	if n := v.callsOf(strings.Repeat("k", maxBearerBytes+1)); n != 0 {
+	if v.callsOf(strings.Repeat("k", maxBearerBytes+1)) != 0 {
 		t.Fatal("an over-long key was sent to Arcane")
 	}
 	clock.advance(time.Second)
 	checkRefusal(t, call(t, g, gateAddr, bearer("arc_bad2")), http.StatusTooManyRequests, "Retry-After", "59")
-	if n := v.callsOf("arc_bad2"); n != 0 {
+	if v.callsOf("arc_bad2") != 0 {
 		t.Fatal("a blocked address reached Arcane")
 	}
 	if w := call(t, g, gateAddr, bearer("arc_good")); w.Code != http.StatusOK {
@@ -299,11 +299,11 @@ func TestAuthGate_APIKeyMode_ArcaneUnreachable(t *testing.T) {
 func TestAuthGate_APIKeyMode_HeaderMustAgreeWithBearer(t *testing.T) {
 	v := newFakeVerifier("arc_good")
 	g, _ := newAPIKeyGate(t, v)
-	checkRefusal(t, call(t, g, gateAddr, map[string]string{"Authorization": "Bearer arc_good", APIKeyHeader: "arc_other"}), http.StatusBadRequest, "", "")
+	checkRefusal(t, call(t, g, gateAddr, map[string]string{"Authorization": "Bearer arc_good", CallerHeader: "arc_other"}), http.StatusBadRequest, "", "")
 	if v.callsOf("arc_good") != 0 {
 		t.Fatal("checked a request with two identities")
 	}
-	if w := call(t, g, gateAddr, map[string]string{"Authorization": "Bearer arc_good", APIKeyHeader: " arc_good "}); w.Code != http.StatusOK || w.Body.String() != "arc_good" {
+	if w := call(t, g, gateAddr, map[string]string{"Authorization": "Bearer arc_good", CallerHeader: " arc_good "}); w.Code != http.StatusOK || w.Body.String() != "arc_good" {
 		t.Fatalf("the same key twice: %d %q", w.Code, w.Body.String())
 	}
 }
@@ -471,7 +471,7 @@ func TestAuthGate_CheckOutlivesTheClientThatStartedIt(t *testing.T) {
 }
 
 func TestSessionOtherKeyMessage_NamesWhereTheKeyTravels(t *testing.T) {
-	if m := sessionOtherKeyMessage(false, false); !strings.Contains(m, "send the "+APIKeyHeader+" it was opened with") {
+	if m := sessionOtherKeyMessage(false, false); !strings.Contains(m, "send the "+CallerHeader+" it was opened with") {
 		t.Errorf("token mode: %q", m)
 	}
 	if m := sessionOtherKeyMessage(true, false); !strings.Contains(m, "send the Authorization: Bearer key it was opened with") {

@@ -169,7 +169,7 @@ func TestParse_RefRootReadOnly_LeavesNoReadOnlyInput(t *testing.T) {
 		t.Run(tt.id+"/"+tt.prop, func(t *testing.T) {
 			op, _ := s.Operation(tt.id)
 			sch := op.InputSchema()
-			if b := bindingOf(op, tt.prop); b == nil {
+			if bindingOf(op, tt.prop) == nil {
 				t.Fatalf("%s not bound", tt.prop)
 			}
 			if servedMarked(t, sch, tt.prop, "readOnly") {

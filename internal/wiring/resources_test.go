@@ -126,7 +126,7 @@ type addHeader struct {
 func (a addHeader) RoundTrip(r *http.Request) (*http.Response, error) {
 	r = r.Clone(r.Context())
 	if a.key != "" {
-		r.Header.Set(wiring.APIKeyHeader, a.key)
+		r.Header.Set(wiring.CallerHeader, a.key)
 	}
 	return a.next.RoundTrip(r)
 }

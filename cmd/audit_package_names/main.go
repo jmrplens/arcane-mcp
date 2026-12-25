@@ -288,28 +288,10 @@ func readOwned(root string) (owned, []string, error) {
 	var problems []string
 	own := owned{pypi: {}, nuget: {}, npm: {}, oci: {}, brew: {tapFormula: true}, winget: {wingetID: true}}
 	for _, p := range sj.Packages {
-		if want, ok := ownerPrefix[p.RegistryType]; ok && !strings.HasPrefix(strings.ToLower(p.Identifier), want) {
-			problems = append(problems, fmt.Sprintf("server.json: the %s package %q is outside the owner's namespace: its name must start with %q", p.RegistryType, p.Identifier, want))
+		if problem := namespaceProblem(p.RegistryType, p.Identifier); problem != "" {
+			problems = append(problems, problem)
 		}
-		switch p.RegistryType {
-		case "pypi":
-			own[pypi][normalize(pypi, p.Identifier)] = true
-		case "nuget":
-			own[nuget][normalize(nuget, p.Identifier)] = true
-			for _, rid := range nugetRIDs {
-				own[nuget][normalize(nuget, p.Identifier+"."+rid)] = true
-			}
-		case "npm":
-			own[npm][p.Identifier] = true
-			for _, platform := range npmPlatforms {
-				own[npm][p.Identifier+"-"+platform] = true
-			}
-		case "oci":
-			if !strings.Contains(p.Identifier, "/jmrplens/") {
-				problems = append(problems, fmt.Sprintf("server.json: the image %q is outside the owner's namespace jmrplens", p.Identifier))
-			}
-			own[oci][imageRepo(p.Identifier)] = true
-		}
+		own.add(p.RegistryType, p.Identifier)
 	}
 	for _, ch := range []string{pypi, nuget, npm, oci} {
 		if len(own[ch]) == 0 {
@@ -317,6 +299,39 @@ func readOwned(root string) (owned, []string, error) {
 		}
 	}
 	return own, problems, nil
+}
+
+// namespaceProblem says how a package of server.json is outside the owner's
+// namespace in its registry, or "" when it is inside.
+func namespaceProblem(registryType, identifier string) string {
+	if want, ok := ownerPrefix[registryType]; ok && !strings.HasPrefix(strings.ToLower(identifier), want) {
+		return fmt.Sprintf("server.json: the %s package %q is outside the owner's namespace: its name must start with %q", registryType, identifier, want)
+	}
+	if registryType == "oci" && !strings.Contains(identifier, "/jmrplens/") {
+		return fmt.Sprintf("server.json: the image %q is outside the owner's namespace jmrplens", identifier)
+	}
+	return ""
+}
+
+// add records the names a package of server.json is published under: its
+// own, and on NuGet and npm those of its runtime packages.
+func (own owned) add(registryType, identifier string) {
+	switch registryType {
+	case "pypi":
+		own[pypi][normalize(pypi, identifier)] = true
+	case "nuget":
+		own[nuget][normalize(nuget, identifier)] = true
+		for _, rid := range nugetRIDs {
+			own[nuget][normalize(nuget, identifier+"."+rid)] = true
+		}
+	case "npm":
+		own[npm][identifier] = true
+		for _, platform := range npmPlatforms {
+			own[npm][identifier+"-"+platform] = true
+		}
+	case "oci":
+		own[oci][imageRepo(identifier)] = true
+	}
 }
 
 // ownerPrefix is the start every package name of server.json's registries
@@ -561,42 +576,59 @@ func scanCommands(line string) []ref {
 // value, so it does not stand for the first positional argument. A local
 // option takes no name back that came before it.
 func packages(c command, args []string) []string {
-	var out []string
-	byOption, maybeValue, named := c.pos == none, false, false
+	r := argReader{pos: c.pos, byOption: c.pos == none}
 	for i := 0; i < len(args); i++ {
 		word, last := clean(args[i])
-		if word == "" {
-			if last {
-				break
-			}
-			continue
-		}
 		if stopWords[word] {
 			break
 		}
-		if strings.HasPrefix(word, "-") {
+		done := false
+		switch {
+		case word == "":
+		case strings.HasPrefix(word, "-"):
 			o := readOption(c.ch, word, args[i+1:])
-			if o.local && !named {
-				return nil
-			}
-			byOption = byOption || o.pkg
-			out = append(out, o.values...)
 			i += o.skip
-			if last || o.last {
-				break
-			}
-			maybeValue = o.unknown
-			continue
+			done = r.option(o)
+		default:
+			done = r.positional(word)
 		}
-		if !byOption {
-			out, named = append(out, word), true
-		}
-		if last || (c.pos != every && !maybeValue) {
+		if last || done {
 			break
 		}
-		maybeValue = false
 	}
-	return out
+	return r.names
+}
+
+// argReader is what packages has read of a command's arguments so far.
+type argReader struct {
+	pos        positionals
+	names      []string // the packages named
+	byOption   bool     // the positional argument is no package
+	named      bool     // a positional argument was one
+	maybeValue bool     // the next word may be the value of an unknown option
+}
+
+// option reads one option; done reports that no package can follow it.
+func (r *argReader) option(o option) (done bool) {
+	if o.local && !r.named {
+		r.names = nil
+		return true
+	}
+	r.byOption = r.byOption || o.pkg
+	r.names = append(r.names, o.values...)
+	r.maybeValue = o.unknown
+	return o.last
+}
+
+// positional reads one positional argument; done reports that no package can
+// follow it.
+func (r *argReader) positional(word string) (done bool) {
+	if !r.byOption {
+		r.names, r.named = append(r.names, word), true
+	}
+	done = r.pos != every && !r.maybeValue
+	r.maybeValue = false
+	return done
 }
 
 // option is what an option of a command line gives.

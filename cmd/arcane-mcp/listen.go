@@ -30,7 +30,7 @@ func listenHTTP(ctx context.Context, cfg *config.Config) (net.Listener, func(), 
 		if err != nil {
 			return nil, nil, fmt.Errorf("serve HTTP: %w", err)
 		}
-		return ln, func() {}, nil
+		return ln, func() { /* a TCP listener leaves no file behind */ }, nil
 	}
 	return listenUnix(ctx, path, cfg.HTTPSocketMode)
 }

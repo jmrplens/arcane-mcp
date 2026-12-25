@@ -11,19 +11,21 @@ import "github.com/jmrplens/arcane-mcp/v3/internal/toolutil"
 // returns it), references are Docker references ([registry/]repository:tag,
 // parsed with distribution/reference) on a registry under example.com, and
 // a credential has the four fields of types.ContainerRegistryCredential
-// (types/containerregistry.go) with a made-up token.
-//
-//nolint:gosec // G101: example values, not credentials
+// (types/containerregistry.go) with a token that says what it is: its
+// format is the registry's own, not Arcane's.
 const (
 	exampleImageID       = "sha256:7c67776c20afc0f8778cedc01936e5559dfcbf0c1ea95f5ee46f122cec214128"
 	exampleImageRef      = "registry.example.com/acme/web:1.4.2"
 	exampleHubRef        = "nginx:1.27-alpine"
 	exampleRegistryHost  = "registry.example.com"
 	exampleRegistryUser  = "ci-bot"
-	exampleRegistryToken = "rk_4Tq9Wz2Lm7Hc1Vb8Np3Sd6Fg"
+	exampleRegistryToken = "example-registry-token"
 	exampleTargetDigest  = "sha256:3f57d9401f8d42f986df300f0c69192fc41da28ccc8d797829467780db3dd741"
 	exampleTargetVersion = "1.5.0"
 )
+
+// actionUpdaterContainerUpdate applies the update a check found.
+const actionUpdaterContainerUpdate = "updater.container_update"
 
 // exampleCredential is one entry of credentials, as Arcane's
 // containerregistry.Credential takes it.
@@ -68,7 +70,7 @@ var overlay = toolutil.Overlay{
 	ActionCheckRef: {
 		Usage:          "Asks the registry now whether one image reference has a newer version, logging in with the saved enabled registry logins of registry.list (Amazon ECR ones with a refreshed token, each login for the image's registry tried in turn, then anonymous access except on Docker Hub). This action takes no per-call credentials, image_update.check_images does. imageRef (e.g. nginx:1.27, from image.list or container.list) is required although the schema marks it optional. The result (hasUpdate, updateType digest, local or not_pulled (the ref resolves remotely but is not pulled locally, so nothing is compared), currentDigest/latestDigest, currentVersion/latestVersion from the org.opencontainers.image.version label, authMethod/authUsername/usedCredential, activityId, containerUpdates keyed by container ID for containers with their own tag policy) is stored, logged as an activity and may trigger update notifications. Digest-pinned refs (name@sha256:...) and locally built images are answered without asking the registry. Since Arcane v3.3.0 an image Arcane built from a Git repository (`image.build` with a Git context) that still carries a tag of that build answers updateType source: Arcane asks the repository instead, currentVersion and latestVersion are the built and the newest commit of its ref (12 characters), hasUpdate is true when the ref moved on, and an update (`updater.run`) rebuilds the image from that source instead of pulling it. An unparsable reference is refused with 400 (since Arcane v3.1.0, getarcaneapp/arcane#4815), and a registry lookup failure (tag missing, login rejected, registry unreachable) fails the call with 500 (Failed to check image update). For a local image ID use image_update.check_by_id, for several refs or per-call logins image_update.check_images, for stored results without a registry call image_update.info_by_refs.",
 		Aliases:        []string{"is there a newer image", "is my image outdated"},
-		RelatedActions: []string{ActionCheckById, ActionCheckImages, ActionInfoByRefs, "image.pull", "updater.container_update"},
+		RelatedActions: []string{ActionCheckById, ActionCheckImages, ActionInfoByRefs, "image.pull", actionUpdaterContainerUpdate},
 		Params: map[string]toolutil.ParamNote{
 			"imageRef": {Description: "Image reference to check, [registry/]repository[:tag] or name@sha256:digest, as repoTags in `image.list` or the image of a container in `container.list` show it. Without a tag Arcane checks :latest, without a registry Docker Hub. Required: an empty value is refused with 400.", Example: exampleImageRef},
 		},
@@ -143,7 +145,7 @@ var overlay = toolutil.Overlay{
 			"status says what came back: found (releaseName, notes in Markdown, releaseUrl, publishedAt), not_found or unavailable (a GitHub source, or since Arcane v3.3.1 a repository the search found, with no matching release, or the API failed or hit its rate limit, releaseUrl is the releases page), link (a source outside GitHub and no release found by the search, given as sourceUrl and releaseUrl) or no_source (no source and no repository found, or unavailable when the search failed). " +
 			"Read only: nothing is stored. A reference or digest that does not parse is refused with 400.",
 		Aliases:        []string{"changelog of image update", "what changed in the new image"},
-		RelatedActions: []string{ActionCheckRef, ActionInfoByRefs, "updater.container_update"},
+		RelatedActions: []string{ActionCheckRef, ActionInfoByRefs, actionUpdaterContainerUpdate},
 		Params: map[string]toolutil.ParamNote{
 			"imageRef": {Description: "Image reference the update is for, such as repoTags in `image.list` show it or imageRef in a check's result. Arcane reads the source and version labels of the local image of that name when there is one. A value that does not parse as a Docker reference is refused with 400.", Example: exampleImageRef},
 			"version":  {Description: "Version the update moves to, such as latestVersion in the result of `image_update.check_ref` or a release tag (1.5.0 and v1.5.0 match the same release). Takes precedence over every label. Left out, Arcane uses the target's version label (with digest) or the local image's label or tag.", Example: exampleTargetVersion},
@@ -158,7 +160,7 @@ var overlay = toolutil.Overlay{
 	ActionSummary: {
 		Usage:          "Totals for the environment: totalImages counts the current local images, imagesWithUpdates, digestUpdates and errorsCount come from stored check results for those images. No registry is contacted, so run image_update.check_images with action all first for fresh numbers. To apply updates use updater.run (all) or updater.container_update (one container).",
 		Aliases:        []string{"how many images need updates"},
-		RelatedActions: []string{ActionCheckImages, ActionInfoByRefs, "updater.run", "updater.container_update"},
+		RelatedActions: []string{ActionCheckImages, ActionInfoByRefs, "updater.run", actionUpdaterContainerUpdate},
 		Example:        map[string]any{},
 		NextSteps: []string{
 			"When imagesWithUpdates is above 0, `image.list` with updates has_update shows which images, and `updater.run` applies the pending updates.",

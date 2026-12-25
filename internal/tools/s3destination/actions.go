@@ -5,6 +5,13 @@ package s3destination
 
 import "github.com/jmrplens/arcane-mcp/v3/internal/toolutil"
 
+// Actions of other domains that put a destination to use in a backup policy.
+// A domain package imports no other one, so their IDs are written here.
+const (
+	actionBackupPoliciesUpdate     = "backup.policies_update"
+	actionVolumeBackupPolicyUpdate = "volume_backup.policy_update"
+)
+
 // Example values the examples share, with the shapes Arcane v3.2.1 uses
 // (backend/internal/s3, backend/pkg/s3/s3.go, types/backup.go): a
 // destination ID is a random version 4 UUID (database.BaseModel
@@ -96,7 +103,7 @@ var overlay = toolutil.Overlay{
 	ActionOptions: {
 		Usage: "Returns every saved S3 destination as a plain array sorted by name, with no search or paging: use it to pick an " +
 			"s3DestinationId for a backup or a backup policy. Secrets are never returned, only secretConfigured. Use s3_destination.list to search or page.",
-		RelatedActions: []string{ActionList, "backup.policies_update", "volume_backup.policy_update", "project_backup.policies_update"},
+		RelatedActions: []string{ActionList, actionBackupPoliciesUpdate, actionVolumeBackupPolicyUpdate, "project_backup.policies_update"},
 		NextSteps:      []string{"Pass an item's id as s3DestinationId to `backup.create`, `volume_backup.create` or `project_backup.create`, or to a policy (`backup.policies_update`, `backup.volume_config_update`, `backup.project_config_update`, `volume_backup.policy_update`, `project_backup.policies_update`) to store backups on that destination."},
 	},
 	ActionGet: {
@@ -117,7 +124,7 @@ var overlay = toolutil.Overlay{
 			"Omit endpoint for AWS S3, set it with forcePathStyle true for MinIO-style servers. useSsl and forcePathStyle are false when left out. " +
 			"Returns the destination with its id and secretConfigured (never the secret), and the change is then pushed to remote environments in the background.",
 		Aliases:        []string{"add s3 bucket", "configure s3 backup storage"},
-		RelatedActions: []string{ActionTestConfiguration, ActionList, "backup.policies_update", "volume_backup.policy_update"},
+		RelatedActions: []string{ActionTestConfiguration, ActionList, actionBackupPoliciesUpdate, actionVolumeBackupPolicyUpdate},
 		Params: map[string]toolutil.ParamNote{
 			"name":            {Description: nameNote, Example: exampleName},
 			"bucket":          {Description: bucketNote, Example: exampleBucket},
@@ -218,7 +225,7 @@ var overlay = toolutil.Overlay{
 			"Since Arcane v3.3.0, localOnly true removes a destination whose bucket is gone without contacting it: the backups stored there need not be removed first, and instead every backup record with no local copy is deleted, here and on every remote environment, and the others keep only their local copy. " +
 			"It is still refused with 409 while a backup policy uses the destination or a backup to it is running, and when a remote environment cannot be asked (environments asked before it have already dropped their records). An Arcane older than v3.3.0 ignores localOnly and deletes as without it.",
 		Aliases:        []string{"remove s3 bucket"},
-		RelatedActions: []string{ActionUsage, ActionList, "backup.policies_update", "volume_backup.policy_update"},
+		RelatedActions: []string{ActionUsage, ActionList, actionBackupPoliciesUpdate, actionVolumeBackupPolicyUpdate},
 		// ForgetS3Destination (backend/internal/s3/service.go at Arcane
 		// v3.3.1, #5281): with localOnly the S3-only rows of
 		// system_backup_runs, volume_backups and project_backups are

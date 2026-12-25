@@ -120,7 +120,7 @@ func TestOverlayApply_UnknownID_ReturnsError(t *testing.T) {
 		t.Fatalf("err = %v", err)
 	}
 	defer func() {
-		if r := recover(); r == nil {
+		if recover() == nil {
 			t.Fatal("MustApply did not panic")
 		}
 	}()
@@ -439,7 +439,7 @@ func TestSchemaProperties_PresentOrMissing_ReturnsLiveMap(t *testing.T) {
 
 func TestSchemaFor_Unreflectable_Panics(t *testing.T) {
 	defer func() {
-		if r := recover(); r == nil {
+		if recover() == nil {
 			t.Fatal("SchemaFor[chan int] did not panic")
 		}
 	}()

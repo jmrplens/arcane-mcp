@@ -141,15 +141,15 @@ func TestExchange_LatencyInMilliseconds(t *testing.T) {
 // TestExchange_DetailBound: a failure's detail is kept whole up to the
 // bound and cut past it.
 func TestExchange_DetailBound(t *testing.T) {
-	for _, tt := range []struct {
-		size int
-		cut  bool
-	}{{maxDetail, false}, {maxDetail + 1, true}} {
-		body := strings.Repeat("x", tt.size)
-		p, _ := New(Config{Spec: mustSpec(t, "anthropic:claude-x"), APIKey: "k", BaseURL: server(t, 400, body, nil, nil)})
+	whole, over := strings.Repeat("x", maxDetail), strings.Repeat("x", maxDetail+1)
+	for _, tt := range []struct{ body, want string }{
+		{whole, whole},
+		{over, whole + "…(truncated)"},
+	} {
+		p, _ := New(Config{Spec: mustSpec(t, "anthropic:claude-x"), APIKey: "k", BaseURL: server(t, 400, tt.body, nil, nil)})
 		resp, _ := p.Call(context.Background(), Request{Messages: []Message{{Role: RoleUser, Text: "hi"}}})
-		if want := map[bool]string{false: body, true: body[:maxDetail] + "…(truncated)"}[tt.cut]; resp.Detail != want {
-			t.Errorf("a detail of %d bytes became %d bytes", tt.size, len(resp.Detail))
+		if resp.Detail != tt.want {
+			t.Errorf("a detail of %d bytes became %d bytes", len(tt.body), len(resp.Detail))
 		}
 	}
 }

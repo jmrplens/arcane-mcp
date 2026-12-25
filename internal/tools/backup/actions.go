@@ -30,6 +30,26 @@ const (
 	exampleProjectDirectory = "my-app"
 )
 
+// Actions of other domains that several actions here relate to.
+const (
+	actionS3DestinationList = "s3_destination.list"
+	actionProjectBackupList = "project_backup.list"
+)
+
+// Paths of the policy fields that the system, the project and the volume
+// backup configurations share.
+const (
+	paramPolicyID             = "policies[].id"
+	paramPolicyEnabled        = "policies[].enabled"
+	paramPolicySchedule       = "policies[].schedule"
+	paramPolicyRetention      = "policies[].retentionCount"
+	paramPolicyLocal          = "policies[].localEnabled"
+	paramPolicyS3             = "policies[].s3Enabled"
+	paramPolicyS3Destination  = "policies[].s3DestinationId"
+	paramPolicyStopContainers = "policies[].stopContainers"
+	paramPolicySelectionMode  = "policies[].selectionMode"
+)
+
 // Parameter notes several actions share. Arcane resolves a recovery key in
 // Service.recoveryKey: a non-blank value must match RecoveryKeyFormat, a
 // blank one falls back to the stored key and is refused when none is stored.
@@ -73,7 +93,7 @@ var overlay = toolutil.Overlay{
 		// v3.5.0).
 		Usage:          "Backs up Arcane itself (its data directory with the SQLite database or, since Arcane v3.3.0, a dump of its PostgreSQL database, encrypted with the recovery key), then asks each selected remote environment's agent to back up its own Arcane data under the same run id, with a key derived from the recovery key for that environment (the agent stores it as its own). Since Arcane v3.2.1 selectionMode and environmentIds choose the environments (backup.options lists them, 0 is this manager), all of them by default. Since Arcane v3.2.0 it holds no project files (project_backup.create or backup.project_run back up projects) and no Docker volume data (volume_backup.create or backup.volume_run). destination is local (default), s3 or local_s3, the S3 ones with s3DestinationId from s3_destination.list. policyId runs a saved policy's targets and environment selection instead. recoveryKey may be omitted once one is stored (backup.recovery_key_set). Needs system-backups:create. Accepted in the background, it returns the run (id system-..., status running, activityId): when the selection includes environment 0, poll backup.list until status is succeeded or failed. The agents are asked only once this manager's own backup succeeded, and their backups are not waited for: read each in backup.environment_history with that environment's ID. When the selection leaves out environment 0 nothing is backed up on this manager and the run is never listed in backup.list: follow activityId with activity.get. That activity ends failed when an agent could not be asked (since Arcane v3.5.0 also when the selection includes environment 0 and this manager's own run in backup.list is succeeded). A selection that matches no environment backs up nothing and ends success (since Arcane v3.5.0 with the message No environment matched the backup selection). Only one system backup operation or system-managed volume run at a time. Refused unless Arcane uses the SQLite database provider (or since Arcane v3.3.0 PostgreSQL), and when the selection includes environment 0 while this manager's local Docker is disabled. A containerised Arcane must also find its own container on the Docker host it manages, otherwise the accepted run fails (error could not detect Arcane container).",
 		Aliases:        []string{"backup arcane", "disaster recovery backup"},
-		RelatedActions: []string{ActionList, ActionOptions, ActionRecoveryKeySet, "s3_destination.list", ActionUploadToS3, "volume_backup.create"},
+		RelatedActions: []string{ActionList, ActionOptions, ActionRecoveryKeySet, actionS3DestinationList, ActionUploadToS3, "volume_backup.create"},
 		Params: map[string]toolutil.ParamNote{
 			"destination":     {Description: "Where the backup goes: local (the default when empty), s3, or local_s3 (local, then copied to S3). s3 and local_s3 need s3DestinationId. Any other value is refused, and the field is ignored when policyId is set.", Example: "local_s3"},
 			"environmentIds":  {Description: envIDsNote + " Ignored with selectionMode all and with policyId.", Example: []any{"0", exampleRemoteEnvID}},
@@ -139,7 +159,7 @@ var overlay = toolutil.Overlay{
 		// v3.2.0 only safetyBackup(..., true) of RestoreBackupFiles
 		// (service.go:799-806) captures projects.
 		Usage:          "Lists the project files inside a succeeded system backup (backupId from backup.list) one folder at a time: path is the folder relative to the backup root (empty for the top, where each project is a directory), search switches to a case-insensitive search over all paths, start/limit page. Only a backup that holds project files can be browsed: one taken before Arcane v3.2.0, or the safety backup a restorefiles takes. Any other is refused with 400 this system backup covers Arcane only, restore project files from the project's backups (project_backup.list). The recoveryKey field must be sent, but an empty string falls back to the stored key. Entries carry path, name and isDirectory, and the paths feed backup.restore with action restorefiles. Running and failed backups are refused." + envBackupNote,
-		RelatedActions: []string{ActionList, ActionRestore, "project_backup.list"},
+		RelatedActions: []string{ActionList, ActionRestore, actionProjectBackupList},
 		Params: map[string]toolutil.ParamNote{
 			"backupId":    {Description: "ID of a succeeded system backup that holds project files, from `backup.list`. Running and failed backups are refused, and so is a backup taken since Arcane v3.2.0 other than a restorefiles safety backup.", Example: exampleBackupID},
 			"recoveryKey": {Description: requiredRecoveryKeyNote, Example: exampleRecoveryKey},
@@ -180,7 +200,7 @@ var overlay = toolutil.Overlay{
 		// UploadBackup (service.go:1088-1147): 400 without a succeeded local
 		// snapshot, 409 when already uploaded (common/errors.go:120-121).
 		Usage:          "Copies a succeeded system backup that has a local snapshot (backupId from backup.list) to an S3 destination (s3DestinationId from s3_destination.list). recoveryKey must be sent (empty uses the stored key). Waits for the copy and returns the run with remoteSnapshotId, s3DestinationId and destination local_s3. A backup without a local snapshot is refused with 400, one already uploaded with 409, and so is a call while another system backup operation runs." + envBackupNote,
-		RelatedActions: []string{ActionList, "s3_destination.list", ActionDiscover},
+		RelatedActions: []string{ActionList, actionS3DestinationList, ActionDiscover},
 		Params: map[string]toolutil.ParamNote{
 			"backupId":        {Description: "ID of a succeeded system backup with a local snapshot and no S3 copy yet, from `backup.list`.", Example: exampleBackupID},
 			"recoveryKey":     {Description: requiredRecoveryKeyNote, Example: exampleRecoveryKey},
@@ -195,7 +215,7 @@ var overlay = toolutil.Overlay{
 		// gives 409 while another system operation runs, and a missing
 		// repository counts 0.
 		Usage:          "Imports the system backups found in a repository that this manager has no record of, after a reinstall or a database restore for example, and returns how many were added (0 when all are known or the repository does not exist). destination s3 (the default) scans the S3 destination in s3DestinationId (from s3_destination.list) and records remote-<s3DestinationId>-<snapshot> entries, destination local scans this manager's local backup storage and records each under its original run id (local-<snapshot> when the snapshot has none). They appear in backup.list as succeeded with trigger manual. recoveryKey must be the key they were made with (empty uses the stored key). Global admin only, and refused with 409 while another system backup operation runs. Volume backups are discovered with volume_backup.discover, project backups with backup.project_discover.",
-		RelatedActions: []string{"s3_destination.list", ActionList, ActionRestore, "volume_backup.discover", ActionProjectDiscover},
+		RelatedActions: []string{actionS3DestinationList, ActionList, ActionRestore, "volume_backup.discover", ActionProjectDiscover},
 		Params: map[string]toolutil.ParamNote{
 			"destination":     {Description: "Repository to scan: s3 (the default when empty) for the S3 destination in s3DestinationId, or local for this manager's local backup storage.", Example: "s3"},
 			"s3DestinationId": {Description: "ID of the S3 destination to scan for Arcane system backups, from `s3_destination.list`. The field is required: with destination local send an empty string, which is ignored.", Example: exampleS3DestinationID},
@@ -272,7 +292,7 @@ var overlay = toolutil.Overlay{
 		// own repositories.
 		Usage:          "Since Arcane v3.3.0, the saved size and snapshot count of each backup repository of an environment: repositories (kind system or volumes, destination local or s3 with s3DestinationId and s3DestinationName, snapshotCount, storedBytes the space it occupies, rawBytes its unique data uncompressed, logicalBytes every snapshot before deduplication, updatedAt when the figures were read) and lastBackup, the newest succeeded entry of `backup.history`. The figures are those of the last refresh and may be old or absent: `backup.storage_stats_refresh` reads the repositories again. Repositories of a deleted S3 destination or of another Arcane instance are left out. environmentId 0 is this manager, a remote environment's ID its agent's own repositories.",
 		Aliases:        []string{"backup storage usage", "backup repository size"},
-		RelatedActions: []string{ActionStorageStatsRefresh, ActionHistory, ActionList, "s3_destination.list"},
+		RelatedActions: []string{ActionStorageStatsRefresh, ActionHistory, ActionList, actionS3DestinationList},
 		Example:        map[string]any{"environmentId": "0"},
 		NextSteps:      []string{"When updatedAt is old or a repository is missing from the list, read the repositories again with `backup.storage_stats_refresh`."},
 	},
@@ -295,19 +315,19 @@ var overlay = toolutil.Overlay{
 	},
 	ActionPoliciesUpdate: {
 		Usage:          "Replaces the whole list of scheduled system backup policies: keep a policy by sending its id from backup.policies_get, add one by omitting id. Omitted policies are deleted ([] removes them all). Each needs enabled, schedule (five-field cron, e.g. 0 3 * * *), retentionCount (0-3650, the newest succeeded backups kept after each scheduled run, failed runs that left snapshots kept to the same count separately, 0 keeps all), localEnabled and/or s3Enabled, plus s3DestinationId when s3Enabled. Since Arcane v3.2.1 selectionMode and environmentIds (from backup.options) choose the environments a run covers, as in backup.create: a policy that leaves out environment 0 only asks the selected agents to back up and runs even while this manager's local Docker is off. Enabling needs a stored recovery key. An enabled policy becomes job system-backup:<policyId>, runnable now with job.run.",
-		RelatedActions: []string{ActionPoliciesGet, ActionOptions, ActionRecoveryKeySet, "s3_destination.list", "job.run"},
+		RelatedActions: []string{ActionPoliciesGet, ActionOptions, ActionRecoveryKeySet, actionS3DestinationList, "job.run"},
 		Params: map[string]toolutil.ParamNote{
-			"policies":                   {Description: "The complete new list of system backup policies. An entry with an id updates that policy, one without creates a policy, and stored policies left out are deleted, so an empty list removes them all."},
-			"policies[].id":              {Description: "ID of the stored policy this entry updates, from `backup.policies_get`. Omit it to create a policy. An unknown id, or the same id twice, is refused.", Example: examplePolicyID},
-			"policies[].enabled":         {Description: "Whether the policy runs on its schedule, as job system-backup: followed by the policy id. Enabling needs a recovery key stored with `backup.recovery_key_set` and Arcane on SQLite or, since Arcane v3.3.0, PostgreSQL."},
-			"policies[].schedule":        {Description: systemCronNote, Example: exampleSystemSchedule},
-			"policies[].retentionCount":  {Description: "How many of this policy's newest succeeded backups are kept, from 0 to 3650. Older ones are deleted with their snapshots after each scheduled run, and failed runs that left snapshots are kept to the same count separately. S3 copies are removed only while s3Enabled is true. 0 keeps every backup.", Example: exampleRetentionCount},
-			"policies[].localEnabled":    {Description: localEnabledNote},
-			"policies[].s3Enabled":       {Description: s3EnabledNote},
-			"policies[].s3DestinationId": {Description: policyS3DestinationNote, Example: exampleS3DestinationID},
-			"policies[].stopContainers":  {Description: "Has no effect here: system backup policies do not store it. It applies to volume backup policies only."},
-			"policies[].selectionMode":   {Description: envSelectionModeNote, Example: "blocklist"},
-			"policies[].environmentIds":  {Description: envIDsNote + " Stored empty with selectionMode all.", Example: []any{exampleRemoteEnvID}},
+			"policies":                  {Description: "The complete new list of system backup policies. An entry with an id updates that policy, one without creates a policy, and stored policies left out are deleted, so an empty list removes them all."},
+			paramPolicyID:               {Description: "ID of the stored policy this entry updates, from `backup.policies_get`. Omit it to create a policy. An unknown id, or the same id twice, is refused.", Example: examplePolicyID},
+			paramPolicyEnabled:          {Description: "Whether the policy runs on its schedule, as job system-backup: followed by the policy id. Enabling needs a recovery key stored with `backup.recovery_key_set` and Arcane on SQLite or, since Arcane v3.3.0, PostgreSQL."},
+			paramPolicySchedule:         {Description: systemCronNote, Example: exampleSystemSchedule},
+			paramPolicyRetention:        {Description: "How many of this policy's newest succeeded backups are kept, from 0 to 3650. Older ones are deleted with their snapshots after each scheduled run, and failed runs that left snapshots are kept to the same count separately. S3 copies are removed only while s3Enabled is true. 0 keeps every backup.", Example: exampleRetentionCount},
+			paramPolicyLocal:            {Description: localEnabledNote},
+			paramPolicyS3:               {Description: s3EnabledNote},
+			paramPolicyS3Destination:    {Description: policyS3DestinationNote, Example: exampleS3DestinationID},
+			paramPolicyStopContainers:   {Description: "Has no effect here: system backup policies do not store it. It applies to volume backup policies only."},
+			paramPolicySelectionMode:    {Description: envSelectionModeNote, Example: "blocklist"},
+			"policies[].environmentIds": {Description: envIDsNote + " Stored empty with selectionMode all.", Example: []any{exampleRemoteEnvID}},
 		},
 		Example: map[string]any{"policies": []any{
 			map[string]any{"id": examplePolicyID, "enabled": true, "schedule": exampleSystemSchedule, "retentionCount": exampleRetentionCount, "localEnabled": true, "s3Enabled": false},
@@ -325,21 +345,21 @@ var overlay = toolutil.Overlay{
 		RelatedActions: []string{ActionProjectConfigGet, ActionProjectOptions, ActionProjectRun, "project_backup.policies_update"},
 		Params: map[string]toolutil.ParamNote{
 			"policies":                           {Description: "The complete new list of global project backup policies. An entry with an id updates that policy, one without creates a policy, and stored policies left out are removed, so an empty list removes them all."},
-			"policies[].id":                      {Description: "ID of the stored policy this entry updates, from `backup.project_config_get`. Omit it to create a policy. An unknown id, or the same id twice, is refused.", Example: exampleVolumePolicyID},
-			"policies[].selectionMode":           {Description: "all backs up every project (this manager's and, since Arcane v3.2.1, those of every enabled remote environment), allowlist only the projects of projectIds, blocklist every project but those.", Example: "allowlist"},
+			paramPolicyID:                        {Description: "ID of the stored policy this entry updates, from `backup.project_config_get`. Omit it to create a policy. An unknown id, or the same id twice, is refused.", Example: exampleVolumePolicyID},
+			paramPolicySelectionMode:             {Description: "all backs up every project (this manager's and, since Arcane v3.2.1, those of every enabled remote environment), allowlist only the projects of projectIds, blocklist every project but those.", Example: "allowlist"},
 			"policies[].projectIds":              {Description: "Projects the allowlist includes or the blocklist excludes, from `backup.project_options`: a bare id is a project of this manager (environment 0), environmentId:projectId one of a remote environment (Arcane v3.2.1). An empty allowlist backs up nothing, and all ignores the list.", Example: []any{exampleProjectID, exampleRemoteEnvID + ":" + exampleProjectID}},
 			"policies[].volumeSelectionMode":     {Description: "Since Arcane v3.2.1, which volumes of each selected project are backed up with its files: all (the default when empty, also volumes added later), allowlist (only those in volumes) or blocklist (every one but those). Any other value is refused. A bind mount (kind bind, since Arcane v3.4.0) is backed up only when an allowlist names it.", Example: "blocklist"},
 			"policies[].volumes":                 {Description: "Volumes for volumeSelectionMode allowlist or blocklist, each a project's compose volume key as `backup.project_options` lists it under volumes. Stored empty with all. An empty allowlist backs up the project files only."},
 			"policies[].volumes[].environmentId": {Description: "Environment of the project, as `backup.project_options` gives it. Empty or 0 means this manager."},
 			"policies[].volumes[].projectId":     {Description: "ID of the project the volume belongs to, from `backup.project_options`.", Example: exampleProjectID},
 			"policies[].volumes[].key":           {Description: "The volume's key in the project's compose file, as listed under volumes in `backup.project_options`. Of a bind mount (since Arcane v3.4.0) it is the absolute host path.", Example: exampleVolumeName},
-			"policies[].stopContainers":          {Description: "Stops each project's running containers during its snapshot and starts them again, the default when left out. Needs projects:down and projects:deploy, in every remote environment it covers when the policy runs there."},
-			"policies[].enabled":                 {Description: "Whether the policy runs on its schedule. `backup.project_run` refuses a disabled one."},
-			"policies[].schedule":                {Description: volumeCronNote, Example: exampleVolumeSchedule},
-			"policies[].retentionCount":          {Description: "How many of the policy's backups each project keeps, from 0 to 3650: after a run the older ones beyond it are deleted with their snapshots, and 0 keeps every backup. While s3Enabled is false, the S3 copies stay (Arcane older than v3.5.0 deletes them too).", Example: 7},
-			"policies[].localEnabled":            {Description: "Keep each backup on this server. At least one of localEnabled and s3Enabled must be true."},
-			"policies[].s3Enabled":               {Description: "Also store each backup on the S3 destination s3DestinationId names."},
-			"policies[].s3DestinationId":         {Description: "ID of the S3 destination, from `s3_destination.list`. Required with s3Enabled.", Example: exampleS3DestinationID},
+			paramPolicyStopContainers:            {Description: "Stops each project's running containers during its snapshot and starts them again, the default when left out. Needs projects:down and projects:deploy, in every remote environment it covers when the policy runs there."},
+			paramPolicyEnabled:                   {Description: "Whether the policy runs on its schedule. `backup.project_run` refuses a disabled one."},
+			paramPolicySchedule:                  {Description: volumeCronNote, Example: exampleVolumeSchedule},
+			paramPolicyRetention:                 {Description: "How many of the policy's backups each project keeps, from 0 to 3650: after a run the older ones beyond it are deleted with their snapshots, and 0 keeps every backup. While s3Enabled is false, the S3 copies stay (Arcane older than v3.5.0 deletes them too).", Example: 7},
+			paramPolicyLocal:                     {Description: "Keep each backup on this server. At least one of localEnabled and s3Enabled must be true."},
+			paramPolicyS3:                        {Description: "Also store each backup on the S3 destination s3DestinationId names."},
+			paramPolicyS3Destination:             {Description: "ID of the S3 destination, from `s3_destination.list`. Required with s3Enabled.", Example: exampleS3DestinationID},
 		},
 		Example: map[string]any{"policies": []any{map[string]any{
 			"selectionMode": "all", "projectIds": []any{}, "schedule": exampleVolumeSchedule, "retentionCount": 7, "enabled": true, "localEnabled": true, "s3Enabled": false,
@@ -353,7 +373,7 @@ var overlay = toolutil.Overlay{
 	},
 	ActionProjectRun: {
 		Usage:          "Runs one enabled global project backup policy now (policyId from backup.project_config_get), backing up every project it selects as its schedule would, and returns an activity at once (202). Since Arcane v3.2.1 that includes the selected projects of every enabled remote environment, whose agents back them up. Each project then keeps its newest retentionCount backups of the policy, so older ones are deleted. Needs system-backups:create, and with stopContainers projects:down and projects:deploy in each remote environment it covers.",
-		RelatedActions: []string{ActionProjectConfigGet, "activity.get", "project_backup.list"},
+		RelatedActions: []string{ActionProjectConfigGet, "activity.get", actionProjectBackupList},
 		Params: map[string]toolutil.ParamNote{
 			"policyId": {Description: "ID of a global project backup policy, from `backup.project_config_get`. A disabled policy is refused (enable it first), and while the policy already runs the call fails.", Example: exampleVolumePolicyID},
 		},
@@ -371,7 +391,7 @@ var overlay = toolutil.Overlay{
 		// root that opens with this instance's key (RepositoryPassword,
 		// backup/service.go:1700-1716), skipping the others.
 		Usage:          "Records the project backups found on a destination whose rows are missing, as after a system restore (backup.restore), and adds a copy a recorded backup lacks: destination local, or s3 (the default) with s3DestinationId from s3_destination.list. On S3 it also reads the repositories other Arcane instances wrote there when they open with this instance's key, and skips the others. Nothing is deleted. Returns count (the backups recorded or completed) and errors (the sources it could not read). Needs system-backups:update.",
-		RelatedActions: []string{"project_backup.list", ActionRestore, "s3_destination.list", ActionDiscover},
+		RelatedActions: []string{actionProjectBackupList, ActionRestore, actionS3DestinationList, ActionDiscover},
 		Params: map[string]toolutil.ParamNote{
 			"destination":     {Description: "Repository to scan: s3 (the default when empty) for the S3 destination in s3DestinationId, or local for this instance's local backup storage.", Example: "local"},
 			"s3DestinationId": {Description: "ID of the S3 destination to scan, from `s3_destination.list`. Required with destination s3 (400 select an S3 destination to discover without it), unused with local.", Example: exampleS3DestinationID},
@@ -394,15 +414,15 @@ var overlay = toolutil.Overlay{
 		RelatedActions: []string{ActionVolumeConfigGet, ActionVolumeOptions, ActionVolumeRun, "volume_backup.policy_update"},
 		Params: map[string]toolutil.ParamNote{
 			"policies":                   {Description: "The complete new list of system-managed volume backup policies. An entry with an id updates that policy, one without creates a policy with a new ID, and stored policies left out are deleted, so an empty list removes them all."},
-			"policies[].id":              {Description: "ID of the stored policy this entry updates, from `backup.volume_config_get`. Omit it to create a policy. An unknown id, or the same id twice, is refused.", Example: exampleVolumePolicyID},
-			"policies[].enabled":         {Description: "Whether the policy runs on its schedule, as job system-backup:volumes: followed by the policy id. A disabled policy can still be run with `backup.volume_run`."},
-			"policies[].schedule":        {Description: volumeCronNote, Example: exampleVolumeSchedule},
-			"policies[].retentionCount":  {Description: "How many of the newest succeeded backups of each selected volume this policy keeps, from 0 to 3650. Older ones are deleted with their snapshots after each successful backup the policy makes, and failed runs that left snapshots are kept to the same count separately. 0 keeps every backup.", Example: exampleRetentionCount},
-			"policies[].localEnabled":    {Description: localEnabledNote},
-			"policies[].s3Enabled":       {Description: s3EnabledNote},
-			"policies[].s3DestinationId": {Description: policyS3DestinationNote, Example: exampleS3DestinationID},
-			"policies[].stopContainers":  {Description: stopContainersNote},
-			"policies[].selectionMode":   {Description: selectionModeNote, Example: "allowlist"},
+			paramPolicyID:                {Description: "ID of the stored policy this entry updates, from `backup.volume_config_get`. Omit it to create a policy. An unknown id, or the same id twice, is refused.", Example: exampleVolumePolicyID},
+			paramPolicyEnabled:           {Description: "Whether the policy runs on its schedule, as job system-backup:volumes: followed by the policy id. A disabled policy can still be run with `backup.volume_run`."},
+			paramPolicySchedule:          {Description: volumeCronNote, Example: exampleVolumeSchedule},
+			paramPolicyRetention:         {Description: "How many of the newest succeeded backups of each selected volume this policy keeps, from 0 to 3650. Older ones are deleted with their snapshots after each successful backup the policy makes, and failed runs that left snapshots are kept to the same count separately. 0 keeps every backup.", Example: exampleRetentionCount},
+			paramPolicyLocal:             {Description: localEnabledNote},
+			paramPolicyS3:                {Description: s3EnabledNote},
+			paramPolicyS3Destination:     {Description: policyS3DestinationNote, Example: exampleS3DestinationID},
+			paramPolicyStopContainers:    {Description: stopContainersNote},
+			paramPolicySelectionMode:     {Description: selectionModeNote, Example: "allowlist"},
 			"policies[].volumeNames":     {Description: "Volume names for allowlist or blocklist, from `backup.volume_options`. Blank and repeated names are dropped, and the list is stored empty with selectionMode all. A named volume that no longer exists is kept in the list but skipped by runs.", Example: []any{exampleVolumeName}},
 			"policies[].ignoreAnonymous": {Description: ignoreAnonymousNote},
 		},

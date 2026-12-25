@@ -96,7 +96,7 @@ func TestDestinationPolicy_Classes(t *testing.T) {
 		p := policy(t, kw)
 		for i, tt := range tests {
 			err := p.Permits(netip.MustParseAddr(tt.addr))
-			if got := err == nil; got != want(i) {
+			if (err == nil) != want(i) {
 				t.Errorf("%s: Permits(%s) = %v, want permitted %v", kw, tt.addr, err, want(i))
 			}
 			if err != nil && !errors.Is(err, ErrDestinationRefused) {

@@ -4,6 +4,7 @@
 package toolutil
 
 import (
+	"cmp"
 	"fmt"
 	"maps"
 	"sort"
@@ -91,15 +92,13 @@ func (o Overlay) Apply(specs []ActionSpec) ([]ActionSpec, error) {
 // applyTo writes the refinement's non-empty fields over s: strings, flags
 // and the rendering hint replace, lists are appended to.
 func (r Refinement) applyTo(s *ActionSpec) {
-	if r.Title != "" {
-		s.Title = r.Title
-	}
-	if r.Description != "" {
-		s.Description = r.Description
-	}
-	if r.Usage != "" {
-		s.Usage = r.Usage
-	}
+	s.Title = cmp.Or(r.Title, s.Title)
+	s.Description = cmp.Or(r.Description, s.Description)
+	s.Usage = cmp.Or(r.Usage, s.Usage)
+	s.NoNextSteps = cmp.Or(r.NoNextSteps, s.NoNextSteps)
+	s.ConfirmCheck = cmp.Or(r.ConfirmCheck, s.ConfirmCheck)
+	s.ConfirmNote = cmp.Or(r.ConfirmNote, s.ConfirmNote)
+	s.Rendering.Empty = cmp.Or(r.Rendering.Empty, s.Rendering.Empty)
 	s.Aliases = append(s.Aliases, r.Aliases...)
 	s.Tags = append(s.Tags, r.Tags...)
 	s.RelatedActions = append(s.RelatedActions, r.RelatedActions...)
@@ -111,9 +110,6 @@ func (r Refinement) applyTo(s *ActionSpec) {
 	if r.Example != nil {
 		s.Example = r.Example
 	}
-	if r.NoNextSteps != "" {
-		s.NoNextSteps = r.NoNextSteps
-	}
 	if r.Mutating != nil {
 		s.Mutating = *r.Mutating
 	}
@@ -122,12 +118,6 @@ func (r Refinement) applyTo(s *ActionSpec) {
 	}
 	if len(r.DestructiveWhen) > 0 {
 		s.DestructiveWhen = r.DestructiveWhen
-	}
-	if r.ConfirmCheck != nil {
-		s.ConfirmCheck = r.ConfirmCheck
-	}
-	if r.ConfirmNote != nil {
-		s.ConfirmNote = r.ConfirmNote
 	}
 	if r.Idempotent != nil {
 		s.Idempotent = *r.Idempotent
@@ -141,9 +131,6 @@ func (r Refinement) applyTo(s *ActionSpec) {
 	}
 	if len(r.Rendering.KeyFields) > 0 {
 		s.Rendering.KeyFields = r.Rendering.KeyFields
-	}
-	if r.Rendering.Empty != "" {
-		s.Rendering.Empty = r.Rendering.Empty
 	}
 	if r.InputSchema != nil {
 		s.InputSchema = r.InputSchema

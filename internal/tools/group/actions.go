@@ -17,6 +17,7 @@ const (
 	exampleProjectID     = "6a1d9e43-2b7c-4f85-a0e3-9c5b8d17f246"
 	exampleBuiltInRoleID = "role_viewer"
 	exampleGroupName     = "Platform team"
+	exampleDescription   = "Owns the production environments"
 	exampleClaimValue    = "arcane-platform"
 )
 
@@ -84,7 +85,7 @@ var overlay = toolutil.Overlay{
 		RelatedActions: []string{ActionMembersSet, ActionRoleAssignmentsSet, ActionIdpMappingCreate, "user.list", "role.list"},
 		Params: map[string]toolutil.ParamNote{
 			"name":                            {Description: "Display name of the group, up to 100 characters, trimmed. Arcane needs it although the schema marks it optional: a call without it answers 400, and one of only spaces 422 (Arcane trims it before checking its length).", Example: exampleGroupName},
-			"description":                     {Description: "Free text about the group, up to 500 characters, shown by `group.list` and `group.get`.", Example: "Owns the production environments"},
+			"description":                     {Description: "Free text about the group, up to 500 characters, shown by `group.list` and `group.get`.", Example: exampleDescription},
 			"memberUserIds":                   {Description: "Manual members to start with. " + memberIDsNote, Example: []any{exampleUserID}},
 			"roleAssignments":                 {Description: "Role assignments the group grants its members from the start, one item per role and scope (repeats are dropped)."},
 			"roleAssignments[].roleId":        {Description: roleIDNote, Example: exampleBuiltInRoleID},
@@ -102,7 +103,7 @@ var overlay = toolutil.Overlay{
 		Params: map[string]toolutil.ParamNote{
 			"id":                              {Description: groupIDNote, Example: exampleGroupID},
 			"name":                            {Description: "New display name, up to 100 characters, trimmed. Left out, the name stays, and one of only spaces answers 422.", Example: exampleGroupName},
-			"description":                     {Description: "New description, up to 500 characters. Left out, it stays, and an empty string clears it.", Example: "Owns the production environments"},
+			"description":                     {Description: "New description, up to 500 characters. Left out, it stays, and an empty string clears it.", Example: exampleDescription},
 			"memberUserIds":                   {Description: "Every manual member the group should have after the call: a manual member left out leaves it, an empty or null list removes them all. " + memberIDsNote, Example: []any{exampleUserID}},
 			"roleAssignments":                 {Description: "Every role assignment the group should grant after the call, one item per role and scope (repeats are dropped): an assignment left out is removed, an empty or null list removes them all. Start from `group.role_assignments_get` to keep them."},
 			"roleAssignments[].roleId":        {Description: roleIDNote, Example: exampleBuiltInRoleID},
@@ -110,7 +111,7 @@ var overlay = toolutil.Overlay{
 			"roleAssignments[].resourceType":  {Description: resTypeNote, Example: "project"},
 			"roleAssignments[].resourceId":    {Description: resIDNote, Example: exampleProjectID},
 		},
-		Example:     map[string]any{"id": exampleGroupID, "description": "Owns the production environments"},
+		Example:     map[string]any{"id": exampleGroupID, "description": exampleDescription},
 		NoNextSteps: "The answer is the updated group, and its members' permissions change from their next request because Arcane drops their cached permissions.",
 		DestructiveWhen: []toolutil.DestructiveCondition{
 			{Param: "memberUserIds", Present: true},

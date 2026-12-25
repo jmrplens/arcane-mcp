@@ -25,6 +25,11 @@ const (
 	ActionUpdate                = "swarm_node.update"
 )
 
+// Values that several actions share.
+const (
+	pathAgentsIdSwarmNodesNodeId = "/agents/{id}/swarm/nodes/{nodeId}"
+)
+
 // generatedSpecs returns the declarations derived from the Arcane spec
 // and api/actions.yaml. Operation and InputSchema are attached when the
 // catalog is built.
@@ -67,14 +72,14 @@ func generatedSpecs() []toolutil.ActionSpec {
 		},
 		{
 			ID: ActionDelete, Domain: Domain, Action: "delete",
-			OperationID: "delete-swarm-node", Method: "DELETE", Path: "/agents/{id}/swarm/nodes/{nodeId}",
+			OperationID: "delete-swarm-node", Method: "DELETE", Path: pathAgentsIdSwarmNodesNodeId,
 			Title:       "Delete swarm node",
 			Description: "Delete swarm node",
 			Mutating:    true, Destructive: true, Idempotent: true,
 		},
 		{
 			ID: ActionGet, Domain: Domain, Action: "get",
-			OperationID: "get-swarm-node", Method: "GET", Path: "/agents/{id}/swarm/nodes/{nodeId}",
+			OperationID: "get-swarm-node", Method: "GET", Path: pathAgentsIdSwarmNodesNodeId,
 			Title:       "Get swarm node",
 			Description: "Get swarm node",
 			Mutating:    false, Destructive: false, Idempotent: true,
@@ -88,7 +93,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		},
 		{
 			ID: ActionRoleChange, Domain: Domain, Action: "role_change",
-			OperationID: "swarm-node-action", Method: "POST", Path: "/agents/{id}/swarm/nodes/{nodeId}",
+			OperationID: "swarm-node-action", Method: "POST", Path: pathAgentsIdSwarmNodesNodeId,
 			Title:       "Promote or demote swarm node",
 			Description: "Promote or demote swarm node",
 			Mutating:    true, Destructive: true, Idempotent: false,
@@ -102,7 +107,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		},
 		{
 			ID: ActionUpdate, Domain: Domain, Action: "update",
-			OperationID: "update-swarm-node", Method: "PATCH", Path: "/agents/{id}/swarm/nodes/{nodeId}",
+			OperationID: "update-swarm-node", Method: "PATCH", Path: pathAgentsIdSwarmNodesNodeId,
 			Title:       "Update swarm node",
 			Description: "Update swarm node",
 			Mutating:    true, Destructive: true, Idempotent: false,

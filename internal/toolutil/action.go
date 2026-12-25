@@ -702,6 +702,10 @@ func (s *ActionSpec) destructiveWhenProblem() string {
 	return ""
 }
 
+// destructiveWhenPrefix opens the problem of a condition that conditionProblem
+// checks: the declaration's field, before what is wrong with it.
+const destructiveWhenPrefix = "DestructiveWhen "
+
 // conditionProblem checks one condition of DestructiveWhen, or of a
 // ConfirmCheck's When, against the input schema.
 func (s *ActionSpec) conditionProblem(c DestructiveCondition) string {
@@ -709,11 +713,11 @@ func (s *ActionSpec) conditionProblem(c DestructiveCondition) string {
 		return fmt.Sprintf("DestructiveWhen names %q, which is not a parameter", c.Param)
 	}
 	if p := c.shapeProblem(); p != "" {
-		return "DestructiveWhen " + p
+		return destructiveWhenPrefix + p
 	}
 	propMap, kp := c.keyProblem(s.InputSchema)
 	if kp != "" {
-		return "DestructiveWhen " + kp
+		return destructiveWhenPrefix + kp
 	}
 	if c.Present || c.Holds != nil {
 		return ""
@@ -722,7 +726,7 @@ func (s *ActionSpec) conditionProblem(c DestructiveCondition) string {
 		return p
 	}
 	if p := c.prefixProblem(propMap); p != "" {
-		return "DestructiveWhen " + p
+		return destructiveWhenPrefix + p
 	}
 	// An optional argument Arcane gives a value when it is absent must
 	// say which (Default, or the schema's default), so absence is judged

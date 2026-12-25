@@ -72,7 +72,7 @@ func TestJudgeModesRecord(t *testing.T) {
 			if !slices.Equal(v.Findings, tt.findings) {
 				t.Errorf("findings = %q, want %q", v.Findings, tt.findings)
 			}
-			if got := len(v.Notes) == 1 && strings.HasPrefix(v.Notes[0], "modes: the record credits no call of the HTTP mode scenarios (3)"); got != tt.note {
+			if (len(v.Notes) == 1 && strings.HasPrefix(v.Notes[0], "modes: the record credits no call of the HTTP mode scenarios (3)")) != tt.note {
 				t.Errorf("notes = %q", v.Notes)
 			}
 		})

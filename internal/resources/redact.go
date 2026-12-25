@@ -99,6 +99,17 @@ func compileRules(rules []rule) *ruleNode {
 	return root
 }
 
+// Pieces of the rules' paths that several shapes share.
+const (
+	// listItems is every item of a list's answer (toolutil.Unwrap).
+	listItems = "/items/*"
+	// commandMember is the command line of a container, a Compose service or
+	// a hook, a member of the object that runs it.
+	commandMember = "/command"
+	// labelsMember is the labels of the object it is a member of.
+	labelsMember = "/labels"
+)
+
 // redactionRules are the redacted positions of each data resource's action,
 // in the shape the action returns (toolutil.Unwrap: a list under "items",
 // an object's fields at the top). Field names are those of the vendored
@@ -106,14 +117,14 @@ func compileRules(rules []rule) *ruleNode {
 // what happens to every string field those schemas declare. Every rule also
 // holds under environments[].data (withEnvironmentData).
 var redactionRules = map[string]*ruleNode{
-	"environment.list":   compileRules(withEnvironmentData(environmentRules("/items/*"))),
+	"environment.list":   compileRules(withEnvironmentData(environmentRules(listItems))),
 	"environment.get":    compileRules(withEnvironmentData(environmentRules(""))),
 	"server.app_version": compileRules(nil),
-	"container.list":     compileRules(withEnvironmentData(slices.Concat(containerSummaryRules("/items/*"), containerSummaryRules("/groups/*/items/*")))),
+	"container.list":     compileRules(withEnvironmentData(slices.Concat(containerSummaryRules(listItems), containerSummaryRules("/groups/*"+listItems)))),
 	"container.get":      compileRules(withEnvironmentData(containerDetailsRules())),
-	"project.list":       compileRules(withEnvironmentData(projectRules("/items/*"))),
+	"project.list":       compileRules(withEnvironmentData(projectRules(listItems))),
 	"project.get":        compileRules(withEnvironmentData(projectRules(""))),
-	"image.list":         compileRules(withEnvironmentData([]rule{{"/items/*/labels", kindLabels}})),
+	"image.list":         compileRules(withEnvironmentData([]rule{{listItems + labelsMember, kindLabels}})),
 }
 
 // actionNotes are the top-level members this server adds to an action's
@@ -143,8 +154,8 @@ func withEnvironmentData(rules []rule) []rule {
 	out := slices.Clone(rules)
 	for _, r := range rules {
 		switch {
-		case strings.HasPrefix(r.path, "/items/*"):
-			out = append(out, rule{environmentData + "/*" + strings.TrimPrefix(r.path, "/items/*"), r.kind})
+		case strings.HasPrefix(r.path, listItems):
+			out = append(out, rule{environmentData + "/*" + strings.TrimPrefix(r.path, listItems), r.kind})
 		case strings.HasPrefix(r.path, "/groups/"):
 		default:
 			out = append(out, rule{environmentData + r.path, r.kind})
@@ -163,7 +174,7 @@ func environmentRules(p string) []rule {
 
 // containerSummaryRules: ContainerSummary (container.list).
 func containerSummaryRules(p string) []rule {
-	return []rule{{p + "/command", kindWhole}, {p + "/labels", kindLabels}}
+	return []rule{{p + commandMember, kindWhole}, {p + labelsMember, kindLabels}}
 }
 
 // containerDetailsRules: ContainerDetails (container.get).
@@ -174,7 +185,7 @@ func containerDetailsRules() []rule {
 		{"/config/entrypoint", kindWhole},
 		{"/config/healthcheck/test", kindWhole},
 		{"/state/health/log/*/output", kindWhole},
-		{"/labels", kindLabels},
+		{labelsMember, kindLabels},
 	}
 }
 
@@ -194,9 +205,9 @@ func projectRules(p string) []rule {
 	// (o: username=...,password=...), and labels may carry anything.
 	rules = append(rules,
 		rule{p + "/volumes/*/driver_opts", kindValues},
-		rule{p + "/volumes/*/labels", kindLabels},
+		rule{p + "/volumes/*" + labelsMember, kindLabels},
 		rule{p + "/networks/*/driver_opts", kindValues},
-		rule{p + "/networks/*/labels", kindLabels},
+		rule{p + "/networks/*" + labelsMember, kindLabels},
 	)
 	rules = append(rules, serviceRules(p+"/services/*", true)...)
 	return append(rules, serviceRules(p+"/runtimeServices/*/serviceConfig", true)...)
@@ -208,16 +219,16 @@ func projectRules(p string) []rule {
 func serviceRules(p string, withHooks bool) []rule {
 	rules := []rule{
 		{p + "/environment", kindEnv},
-		{p + "/command", kindWhole},
+		{p + commandMember, kindWhole},
 		{p + "/entrypoint", kindWhole},
 		{p + "/healthcheck/test", kindWhole},
 		{p + "/build/args", kindEnv},
 		{p + "/build/dockerfile_inline", kindWhole},
-		{p + "/build/labels", kindLabels},
-		{p + "/labels", kindLabels},
+		{p + "/build" + labelsMember, kindLabels},
+		{p + labelsMember, kindLabels},
 		{p + "/annotations", kindLabels},
-		{p + "/deploy/labels", kindLabels},
-		{p + "/volumes/*/volume/labels", kindLabels},
+		{p + "/deploy" + labelsMember, kindLabels},
+		{p + "/volumes/*/volume" + labelsMember, kindLabels},
 		{p + "/logging/options", kindLogOpts},
 		{p + "/log_opt", kindLogOpts},
 		// A provider service's options are whatever its plugin takes.
@@ -228,7 +239,7 @@ func serviceRules(p string, withHooks bool) []rule {
 	}
 	rules = append(rules, serviceRules(p+"/pre_start/*", false)...)
 	for _, hook := range []string{"/post_start/*", "/pre_stop/*", "/develop/watch/*/exec"} {
-		rules = append(rules, rule{p + hook + "/command", kindWhole}, rule{p + hook + "/environment", kindEnv})
+		rules = append(rules, rule{p + hook + commandMember, kindWhole}, rule{p + hook + "/environment", kindEnv})
 	}
 	return rules
 }

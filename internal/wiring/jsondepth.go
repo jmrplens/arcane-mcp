@@ -37,21 +37,11 @@ func (d *jsonDepth) scan(chunk []byte) bool {
 	}
 	for _, c := range chunk {
 		if d.inString {
-			switch {
-			case d.escaped:
-				d.escaped = false
-			case c == '\\':
-				d.escaped = true
-			case c == '"':
-				d.inString = false
-			}
+			d.scanString(c)
 			continue
 		}
-		if !d.started && c != ' ' && c != '\t' && c != '\r' && c != '\n' {
-			d.started = true
-			if c == '[' {
-				d.limit++ // the batch's array
-			}
+		if !d.started {
+			d.start(c)
 		}
 		switch c {
 		case '"':
@@ -69,6 +59,31 @@ func (d *jsonDepth) scan(chunk []byte) bool {
 		}
 	}
 	return false
+}
+
+// scanString takes a byte inside a string literal: only the quote that ends
+// it matters, and a backslash hides the byte after it.
+func (d *jsonDepth) scanString(c byte) {
+	switch {
+	case d.escaped:
+		d.escaped = false
+	case c == '\\':
+		d.escaped = true
+	case c == '"':
+		d.inString = false
+	}
+}
+
+// start takes a byte before the text has begun: the first that is not white
+// space begins it, and allows one level more for a batch's array.
+func (d *jsonDepth) start(c byte) {
+	switch c {
+	case ' ', '\t', '\r', '\n':
+		return
+	case '[':
+		d.limit++
+	}
+	d.started = true
 }
 
 // exceedsJSONDepth reports whether raw nests objects and arrays deeper than

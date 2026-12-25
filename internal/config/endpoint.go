@@ -121,21 +121,13 @@ func (c *Config) resolveEndpoint(fs *flag.FlagSet) {
 // let a client-chosen Arcane receive something of the operator's (a key, a
 // login, a shared token whose holders would all reach any Arcane), turn off
 // certificate checks for every client's host, or that names configured
-// instances. Outside endpoint mode, an HTTP server refuses the network
-// list it would ignore.
+// instances. Outside endpoint mode it is validateNoEndpoint.
 func (c *Config) validateEndpoint() []error {
 	if c.HTTPMaxAPIKeysPerClient < 0 {
 		return []error{errors.New("ARCANE_MCP_HTTP_MAX_API_KEYS_PER_CLIENT must not be negative (0: no bound)")}
 	}
 	if !c.HTTPEndpoint {
-		var errs []error
-		if len(c.HTTPArcaneNetworks) > 0 {
-			errs = append(errs, errors.New("ARCANE_MCP_HTTP_ARCANE_NETWORKS applies only to endpoint mode (HTTP without ARCANE_URL), where each client names its Arcane: unset it, or unset ARCANE_URL"))
-		}
-		if c.HTTPMaxAPIKeysPerClient != DefaultHTTPMaxAPIKeysPerClient {
-			errs = append(errs, errors.New("ARCANE_MCP_HTTP_MAX_API_KEYS_PER_CLIENT applies only to endpoint mode (HTTP without ARCANE_URL): unset it, or unset ARCANE_URL"))
-		}
-		return errs
+		return c.validateNoEndpoint()
 	}
 	const why = " without ARCANE_URL (endpoint mode: each client names its own Arcane in X-Arcane-URL and brings its own key)"
 	var errs []error
@@ -163,6 +155,19 @@ func (c *Config) validateEndpoint() []error {
 	}
 	if _, err := c.NetworkPolicy(); err != nil {
 		errs = append(errs, fmt.Errorf("ARCANE_MCP_HTTP_ARCANE_NETWORKS: %w", err))
+	}
+	return errs
+}
+
+// validateNoEndpoint refuses, on an HTTP server with configured instances,
+// the endpoint mode settings it would ignore.
+func (c *Config) validateNoEndpoint() []error {
+	var errs []error
+	if len(c.HTTPArcaneNetworks) > 0 {
+		errs = append(errs, errors.New("ARCANE_MCP_HTTP_ARCANE_NETWORKS applies only to endpoint mode (HTTP without ARCANE_URL), where each client names its Arcane: unset it, or unset ARCANE_URL"))
+	}
+	if c.HTTPMaxAPIKeysPerClient != DefaultHTTPMaxAPIKeysPerClient {
+		errs = append(errs, errors.New("ARCANE_MCP_HTTP_MAX_API_KEYS_PER_CLIENT applies only to endpoint mode (HTTP without ARCANE_URL): unset it, or unset ARCANE_URL"))
 	}
 	return errs
 }

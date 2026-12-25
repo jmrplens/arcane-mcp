@@ -231,7 +231,7 @@ func TestReadResponse_Cookies_DeletionsAndCollisions(t *testing.T) {
 			for _, c := range tt.setCookies {
 				resp.Header.Add("Set-Cookie", c)
 			}
-			res, err := toolutil.ReadResponse(nil, resp)
+			res, err := toolutil.ReadResponse(context.Background(), nil, resp)
 			if err != nil {
 				t.Fatalf("ReadResponse: %v", err)
 			}

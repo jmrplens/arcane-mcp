@@ -40,19 +40,7 @@ func BuildRequest(deps *Deps, spec *ActionSpec, args map[string]any) (arcane.Req
 		flatBody: map[string]any{},
 	}
 	for _, b := range op.Bindings {
-		v, present := bindingValue(deps, b, args)
-		if s, isString := v.(string); isString && b.Property == openapi.EnvironmentProperty && b.In == openapi.InPath {
-			if err := EnvironmentIDError(s); err != nil {
-				return arcane.Request{}, err
-			}
-		}
-		if !present || (v == nil && b.In != openapi.InBody && b.In != openapi.InBodyWhole) {
-			if b.In == openapi.InPath {
-				return arcane.Request{}, fmt.Errorf("missing required parameter %q", b.Property)
-			}
-			continue
-		}
-		if err := p.bind(b, v); err != nil {
+		if err := p.bindArgument(deps, b, args); err != nil {
 			return arcane.Request{}, err
 		}
 	}
@@ -99,6 +87,25 @@ type requestParts struct {
 	form              []formField
 	raw               []byte
 	hasRaw            bool
+}
+
+// bindArgument finds the argument of binding b and places it. It refuses a
+// list of environments, and a path parameter with no value; any other binding
+// with none is left out, except that a body keeps an explicit null.
+func (p *requestParts) bindArgument(deps *Deps, b openapi.Binding, args map[string]any) error {
+	v, present := bindingValue(deps, b, args)
+	if s, isString := v.(string); isString && b.Property == openapi.EnvironmentProperty && b.In == openapi.InPath {
+		if err := EnvironmentIDError(s); err != nil {
+			return err
+		}
+	}
+	if !present || (v == nil && b.In != openapi.InBody && b.In != openapi.InBodyWhole) {
+		if b.In == openapi.InPath {
+			return fmt.Errorf("missing required parameter %q", b.Property)
+		}
+		return nil
+	}
+	return p.bind(b, v)
 }
 
 // bind places one argument where its binding says.
@@ -230,7 +237,7 @@ func ExecuteREST(ctx context.Context, deps *Deps, spec *ActionSpec, args map[str
 	if err != nil {
 		return nil, err
 	}
-	return ReadResponse(deps, resp)
+	return ReadResponse(ctx, deps, resp)
 }
 
 func scalarString(v any) string {

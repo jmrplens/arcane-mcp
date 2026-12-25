@@ -138,8 +138,8 @@ func (c *serverCard) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if c.rates != nil {
 		if wait, ok := c.rates.reserve(c.addr.of(r), 1); !ok {
 			retry := max(1, int(math.Ceil(wait.Seconds())))
-			h.Set("Retry-After", strconv.Itoa(retry))
-			h.Set("Access-Control-Expose-Headers", "Retry-After")
+			h.Set(retryAfterHeader, strconv.Itoa(retry))
+			h.Set("Access-Control-Expose-Headers", retryAfterHeader)
 			slog.Warn("HTTP request refused: too many server card requests from one address (ARCANE_MCP_HTTP_DISCOVERY_RATE_LIMIT_RPS)")
 			Refuse(w, r, http.StatusTooManyRequests, "Too many requests for the server card from this address (ARCANE_MCP_HTTP_DISCOVERY_RATE_LIMIT_RPS). Retry later.")
 			return
@@ -260,7 +260,7 @@ func serverCardHeaders(opts ServerCardOptions) []any {
 			desc = "Your own Arcane API key: calls run as its user. This server has no Arcane credential of its own, so it is required."
 		}
 		headers = append(headers, map[string]any{
-			"name":        "X-Arcane-API-Key",
+			"name":        CallerHeader,
 			"description": desc,
 			"isRequired":  required,
 			"isSecret":    true,
@@ -271,13 +271,13 @@ func serverCardHeaders(opts ServerCardOptions) []any {
 		// Behind a token, /mcp asks for the token before the instance, so
 		// the card does not tell how many instances there are either.
 		headers = append(headers, map[string]any{
-			"name":        "X-Arcane-URL",
+			"name":        InstanceHeader,
 			"description": "The Arcane instance this connection uses, needed when the operator of this server lists several: one of the names or URLs it gives you.",
 			"isRequired":  false,
 		})
 	case opts.SeveralInstances:
 		headers = append(headers, map[string]any{
-			"name":        "X-Arcane-URL",
+			"name":        InstanceHeader,
 			"description": "The Arcane instance this connection uses: one of the names or URLs the operator of this server lists.",
 			"isRequired":  true,
 		})
@@ -290,13 +290,13 @@ func serverCardHeaders(opts ServerCardOptions) []any {
 func endpointCardHeaders() []any {
 	return []any{
 		map[string]any{
-			"name":        "X-Arcane-URL",
+			"name":        InstanceHeader,
 			"description": "The base URL of your own Arcane, such as https://arcane.example.com. This server connects to it for you.",
 			"isRequired":  true,
 			"placeholder": "https://arcane.example.com",
 		},
 		map[string]any{
-			"name":        "X-Arcane-API-Key",
+			"name":        CallerHeader,
 			"description": "Your own Arcane API key, checked against your Arcane before anything runs. Every call runs as that key's user. It may be sent as the Authorization Bearer instead.",
 			"isRequired":  true,
 			"isSecret":    true,

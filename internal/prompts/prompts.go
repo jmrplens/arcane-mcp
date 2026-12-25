@@ -250,15 +250,11 @@ func (a Arg) check(v string) (string, error) {
 			if item == "" {
 				continue
 			}
-			if a.Kind == KindSeverity {
-				item = strings.ToUpper(item)
-				if !severities[item] {
-					return "", fmt.Errorf("argument %s takes CRITICAL, HIGH, MEDIUM, LOW or UNKNOWN, comma-separated", a.Name)
-				}
-			} else if err := checkIdentifier(a.Name, item); err != nil {
+			checked, err := a.checkItem(item)
+			if err != nil {
 				return "", err
 			}
-			items = append(items, item)
+			items = append(items, checked)
 		}
 		if len(items) == 0 {
 			return "", fmt.Errorf("argument %s has no item", a.Name)
@@ -267,6 +263,19 @@ func (a Arg) check(v string) (string, error) {
 	default:
 		return v, nil
 	}
+}
+
+// checkItem validates one item of a's list and returns it normalized: a
+// severity in upper case, an identifier as it is.
+func (a Arg) checkItem(item string) (string, error) {
+	if a.Kind != KindSeverity {
+		return item, checkIdentifier(a.Name, item)
+	}
+	item = strings.ToUpper(item)
+	if !severities[item] {
+		return "", fmt.Errorf("argument %s takes CRITICAL, HIGH, MEDIUM, LOW or UNKNOWN, comma-separated", a.Name)
+	}
+	return item, nil
 }
 
 // renderer writes a prompt's message for one server.

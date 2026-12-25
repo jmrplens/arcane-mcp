@@ -234,7 +234,7 @@ func TestTextProblemFor_ANSILeftover_NeedsAnEscape(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			problem := textProblemFor(tt.text, tt.input)
-			if got := strings.HasPrefix(problem, "ANSI leftover"); got != tt.leftover {
+			if strings.HasPrefix(problem, "ANSI leftover") != tt.leftover {
 				t.Fatalf("textProblemFor(%q, %q) = %q, want a leftover: %v", tt.text, tt.input, problem, tt.leftover)
 			}
 		})

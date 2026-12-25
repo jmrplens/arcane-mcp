@@ -206,7 +206,7 @@ func TestStdinFilter_BatchReusingAnUnansweredID_Refused(t *testing.T) {
 	if got := <-next; got != "["+ping+"]\n" {
 		t.Fatalf("the batch after the answer passed as %q", got)
 	}
-	if n := strings.Count(out.String(), "\n"); n != 2 { // the refusal and the answer written
+	if strings.Count(out.String(), "\n") != 2 { // the refusal and the answer written
 		t.Fatalf("stdout %q", out.String())
 	}
 }

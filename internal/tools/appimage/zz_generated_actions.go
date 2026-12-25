@@ -24,6 +24,11 @@ const (
 	ActionUploadPwaIcon     = "app_image.upload_pwa_icon"
 )
 
+// Values that several actions share.
+const (
+	pathAppImagesFavicon = "/app/images/favicon"
+)
+
 // generatedSpecs returns the declarations derived from the Arcane spec
 // and api/actions.yaml. Operation and InputSchema are attached when the
 // catalog is built.
@@ -31,7 +36,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 	return []toolutil.ActionSpec{
 		{
 			ID: ActionDeleteFavicon, Domain: Domain, Action: "delete_favicon",
-			OperationID: "delete-favicon", Method: "DELETE", Path: "/app/images/favicon",
+			OperationID: "delete-favicon", Method: "DELETE", Path: pathAppImagesFavicon,
 			Title:       "Delete custom favicon",
 			Description: "Remove the custom favicon, reverting to the built-in artwork.",
 			Mutating:    true, Destructive: true, Idempotent: true,
@@ -59,7 +64,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		},
 		{
 			ID: ActionGetFavicon, Domain: Domain, Action: "get_favicon",
-			OperationID: "get-favicon", Method: "GET", Path: "/app/images/favicon",
+			OperationID: "get-favicon", Method: "GET", Path: pathAppImagesFavicon,
 			Title:       "Get application favicon",
 			Description: "Get the application favicon image",
 			Mutating:    false, Destructive: false, Idempotent: true,
@@ -80,7 +85,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		},
 		{
 			ID: ActionUploadFavicon, Domain: Domain, Action: "upload_favicon",
-			OperationID: "upload-favicon", Method: "PUT", Path: "/app/images/favicon",
+			OperationID: "upload-favicon", Method: "PUT", Path: pathAppImagesFavicon,
 			Title:       "Upload custom favicon",
 			Description: "Upload a custom favicon (PNG, SVG or ICO, up to 2 MB). Replaces any existing upload.",
 			Mutating:    true, Destructive: false, Idempotent: true,

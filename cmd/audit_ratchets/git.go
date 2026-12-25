@@ -37,7 +37,6 @@ func runGit(ctx context.Context, dir string, args ...string) (string, error) {
 
 // tree reads the files of one commit.
 type tree struct {
-	ctx  context.Context
 	dir  string
 	hash string
 }
@@ -61,15 +60,15 @@ func mergeBase(ctx context.Context, dir, a, b string) (string, error) {
 }
 
 // file returns the content of path in the tree, or errNoPath.
-func (t tree) file(path string) ([]byte, error) {
-	names, err := runGit(t.ctx, t.dir, "ls-tree", "--name-only", t.hash, "--", path)
+func (t tree) file(ctx context.Context, path string) ([]byte, error) {
+	names, err := runGit(ctx, t.dir, "ls-tree", "--name-only", t.hash, "--", path)
 	if err != nil {
 		return nil, err
 	}
 	if strings.TrimSpace(names) != path {
 		return nil, fmt.Errorf("%s: %w", path, errNoPath)
 	}
-	out, err := runGit(t.ctx, t.dir, "cat-file", "blob", t.hash+":"+path)
+	out, err := runGit(ctx, t.dir, "cat-file", "blob", t.hash+":"+path)
 	if err != nil {
 		return nil, err
 	}
@@ -78,8 +77,8 @@ func (t tree) file(path string) ([]byte, error) {
 
 // list returns the names of the files directly in dir in the tree, or
 // errNoPath when the tree has no such directory.
-func (t tree) list(dir string) ([]string, error) {
-	out, err := runGit(t.ctx, t.dir, "ls-tree", "--name-only", t.hash, "--", dir+"/")
+func (t tree) list(ctx context.Context, dir string) ([]string, error) {
+	out, err := runGit(ctx, t.dir, "ls-tree", "--name-only", t.hash, "--", dir+"/")
 	if err != nil {
 		return nil, err
 	}

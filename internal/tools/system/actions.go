@@ -28,6 +28,11 @@ var stats = livestream.SamplesSpec{
 	},
 }
 
+// actionServerAppVersion reads which version the manager runs and which is
+// the newest, what an upgrade starts from. A domain package imports no other
+// one, so the ID is written here.
+const actionServerAppVersion = "server.app_version"
+
 // Example values the examples share. Arcane v3.2.1 gives the manager's
 // own environment the ID "0" (backend/internal/environment,
 // LocalEnvironmentID) and every other environment a random version 4 UUID,
@@ -129,7 +134,7 @@ var overlay = toolutil.Overlay{
 			"When Arcane runs outside a container (an LXC guest, say), NCPU and MemTotal are capped at its cgroup limits. A daemon that does not answer fails the call with 500. " +
 			"Use system.stats for live CPU/memory usage and server.app_version for Arcane's own version. Needs system:read.",
 		Aliases:        []string{"docker info", "docker version", "daemon info"},
-		RelatedActions: []string{ActionStats, ActionDiskUsage, "server.app_version", "swarm.info"},
+		RelatedActions: []string{ActionStats, ActionDiskUsage, actionServerAppVersion, "swarm.info"},
 		Example:        map[string]any{"environmentId": exampleEnvironmentID},
 		NoNextSteps:    "The answer is a read-only report of the daemon and its host, and nothing in it hands an ID or a task on.",
 	},
@@ -156,7 +161,7 @@ var overlay = toolutil.Overlay{
 		Usage: "Only checks whether the Arcane instance serving environmentId can upgrade itself: canUpgrade true means it found its own container on the Docker it manages, not that a newer version exists. " +
 			"Use server.app_version (updateAvailable, newestVersion) for that, or environment.version for an agent. A failed check comes back as canUpgrade false with error true and the reason in message, not as an HTTP error: " +
 			"Arcane not running in a container on that Docker (arcane is not running in a Docker container), local Docker disabled, Arcane run from a Podman Quadlet unit (update it with podman auto-update instead), or, since Arcane v3.5.0, Arcane run as a Docker Swarm service (redeploy its stack or update the service's image instead). An older Arcane or agent run as a Swarm service answers canUpgrade true: do not call system.upgrade there. Needs system:read.",
-		RelatedActions: []string{"server.app_version", "environment.version", ActionUpgrade},
+		RelatedActions: []string{actionServerAppVersion, "environment.version", ActionUpgrade},
 		Example:        map[string]any{"environmentId": exampleEnvironmentID},
 		NextSteps:      []string{"When canUpgrade is true and a newer release exists (updateAvailable of `server.app_version`, or of `environment.version` for an agent), `system.upgrade` performs the upgrade."},
 	},
@@ -168,7 +173,7 @@ var overlay = toolutil.Overlay{
 			"upToDate true means the instance's own version check finds it on the newest image (targetVersion does not change it): the image is pulled again and the container stays. One upgrade at a time: another call answers 409 while an upgrade or an upgrader container runs, " +
 			"and so does an Arcane run from a Podman Quadlet unit or, since Arcane v3.5.0, as a Docker Swarm service. An older Arcane or agent does not refuse as a Swarm service and would replace the container of its task, so do not call it there: redeploy the stack instead. Arcane not running in a container answers 500 (system.upgrade_check tells beforehand). Needs system:upgrade.",
 		Aliases:        []string{"update arcane", "self update"},
-		RelatedActions: []string{ActionUpgradeCheck, "server.app_version", ActionUpgradeProgress, ActionUpgradeJobStart},
+		RelatedActions: []string{ActionUpgradeCheck, actionServerAppVersion, ActionUpgradeProgress, ActionUpgradeJobStart},
 		ConfirmNote:    &toolutil.ConfirmNote{Text: "Arcane's container on that environment is replaced by one from the target image, so the instance and every call through it drop until the new one is up."},
 		Params: map[string]toolutil.ParamNote{
 			"targetVersion": {

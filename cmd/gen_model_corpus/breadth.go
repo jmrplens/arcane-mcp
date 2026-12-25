@@ -57,17 +57,7 @@ func newBreadth(cat *actioncatalog.Catalog) (*breadth, error) {
 		k := b.byKind[s.Kind]
 		k.cases++
 		for _, step := range key.Steps {
-			for _, id := range step.Actions() {
-				spec, ok := cat.Lookup(string(id))
-				if !ok || spec.ID != string(id) {
-					unknown = append(unknown, fmt.Sprintf("%s names %s", s.ID, id))
-					continue
-				}
-				b.actions[spec.ID] = true
-				d := b.domain(cat, spec.Domain)
-				d.cases[s.ID] = true
-				d.actions[spec.ID] = true
-			}
+			unknown = append(unknown, b.countActions(cat, s.ID, step.Actions())...)
 			b.steps++
 			k.steps++
 			spec, ok := cat.Lookup(string(step.Action))
@@ -84,6 +74,23 @@ func newBreadth(cat *actioncatalog.Catalog) (*breadth, error) {
 		return nil, fmt.Errorf("the catalog has no such action: %s", strings.Join(unknown, "; "))
 	}
 	return b, nil
+}
+
+// countActions counts the actions one step of a case names, by action and
+// by domain, and returns the ones the catalog does not have.
+func (b *breadth) countActions(cat *actioncatalog.Catalog, caseID string, ids []modelcorpus.Action) (unknown []string) {
+	for _, id := range ids {
+		spec, ok := cat.Lookup(string(id))
+		if !ok || spec.ID != string(id) {
+			unknown = append(unknown, fmt.Sprintf("%s names %s", caseID, id))
+			continue
+		}
+		b.actions[spec.ID] = true
+		d := b.domain(cat, spec.Domain)
+		d.cases[caseID] = true
+		d.actions[spec.ID] = true
+	}
+	return unknown
 }
 
 func (b *breadth) domain(cat *actioncatalog.Catalog, name string) *domainCount {

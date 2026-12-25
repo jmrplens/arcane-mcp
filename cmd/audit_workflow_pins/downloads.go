@@ -127,35 +127,53 @@ func auditFetches(file, jobID string, s *step) []finding {
 		}
 	}
 	var findings []finding
-	add := func(l logicalLine, msg, check string) {
-		findings = append(findings, finding{file: file, line: s.runLine + l.offset, rule: ruleDownload, msg: "job " + jobID + ": " + msg, check: check})
-	}
 	for _, l := range lines {
-		for _, f := range fetches(l.text) {
-			if unpinnedURL.MatchString(l.text) {
-				add(l, "the download names the newest release, not a version", "")
-			}
-			switch {
-			case f.kind == fetchPipe:
-				add(l, "a download piped into "+f.into+" is used before anything can check it: save it, check it against a pinned SHA-256/SHA-512 or a signature, then use it", "")
-			case f.file == "" || !names(checks, f.file):
-				add(l, "the downloaded file "+f.file+" must be named by a check in the same step against a pinned SHA-256/SHA-512 (sha256sum -c) or a signature (cosign verify-blob)", "")
-			}
-		}
-		if npmGlobalUnverified(l.text, checks) {
-			add(l, "a global npm/pnpm install resolves from the registry at run time: download the tarball, check its pinned SHA-256, install the file", "")
-		}
-		if pipUnhashed(l.text) {
-			add(l, "pip install without --require-hashes resolves at run time (pip-install)", "pip-install")
-		}
-		if otherSource.MatchString(l.text) {
-			add(l, "this installer fetches a tool no pinned hash covers: download a release asset and check its SHA-256", "")
-		}
-		if goUnpinned(l.text) {
-			add(l, "go install or go run at anything but an exact version (or a full commit) resolves at run time (go-install)", "go-install")
+		for _, p := range append(downloadProblems(l.text, checks), installProblems(l.text, checks)...) {
+			findings = append(findings, finding{file: file, line: s.runLine + l.offset, rule: ruleDownload, msg: "job " + jobID + ": " + p.msg, check: p.check})
 		}
 	}
 	return findings
+}
+
+// lineProblem is what is wrong with one line of a run: block; check is the
+// name an exemption of it goes by, where it has one.
+type lineProblem struct{ msg, check string }
+
+// downloadProblems is what is wrong with the files a line downloads; checks
+// are the lines of its step that verify something.
+func downloadProblems(line string, checks []string) []lineProblem {
+	var problems []lineProblem
+	for _, f := range fetches(line) {
+		if unpinnedURL.MatchString(line) {
+			problems = append(problems, lineProblem{msg: "the download names the newest release, not a version"})
+		}
+		switch {
+		case f.kind == fetchPipe:
+			problems = append(problems, lineProblem{msg: "a download piped into " + f.into + " is used before anything can check it: save it, check it against a pinned SHA-256/SHA-512 or a signature, then use it"})
+		case f.file == "" || !names(checks, f.file):
+			problems = append(problems, lineProblem{msg: "the downloaded file " + f.file + " must be named by a check in the same step against a pinned SHA-256/SHA-512 (sha256sum -c) or a signature (cosign verify-blob)"})
+		}
+	}
+	return problems
+}
+
+// installProblems is what is wrong with the package managers a line runs;
+// checks are the lines of its step that verify something.
+func installProblems(line string, checks []string) []lineProblem {
+	var problems []lineProblem
+	if npmGlobalUnverified(line, checks) {
+		problems = append(problems, lineProblem{msg: "a global npm/pnpm install resolves from the registry at run time: download the tarball, check its pinned SHA-256, install the file"})
+	}
+	if pipUnhashed(line) {
+		problems = append(problems, lineProblem{msg: "pip install without --require-hashes resolves at run time (pip-install)", check: "pip-install"})
+	}
+	if otherSource.MatchString(line) {
+		problems = append(problems, lineProblem{msg: "this installer fetches a tool no pinned hash covers: download a release asset and check its SHA-256"})
+	}
+	if goUnpinned(line) {
+		problems = append(problems, lineProblem{msg: "go install or go run at anything but an exact version (or a full commit) resolves at run time (go-install)", check: "go-install"})
+	}
+	return problems
 }
 
 // npmGlobalUnverified reports a global npm/pnpm install of anything but a

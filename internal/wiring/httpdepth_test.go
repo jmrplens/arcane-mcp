@@ -31,6 +31,7 @@ func TestJSONDepth_BatchesAndChunks(t *testing.T) {
 		{"a message past it", msg(MaxJSONDepth + 1), true},
 		{"a batch of messages at the limit", "[" + msg(MaxJSONDepth) + "," + msg(MaxJSONDepth) + "]", false},
 		{"a batch with one past it", " \n[" + msg(MaxJSONDepth) + "," + msg(MaxJSONDepth+1) + "]", true},
+		{"a batch after every kind of blank", " \t\r\n[" + msg(MaxJSONDepth) + "]", false},
 		{"a leading array counts as a batch", strings.Repeat("[", MaxJSONDepth+1), false},
 		{"one level more", strings.Repeat("[", MaxJSONDepth+2), true},
 		{"brackets in strings", `{"a":"` + strings.Repeat("[", 500) + `"}`, false},

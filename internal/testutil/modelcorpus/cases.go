@@ -9,6 +9,16 @@ package modelcorpus
 // for what it asks without one of those words, declarations.go says so with
 // the reason.
 
+// The actions the keys of three or more cases ask for.
+const (
+	actionContainerLifecycle Action = "container.lifecycle"
+	actionGitOpsList         Action = "gitops.list"
+	actionProjectList        Action = "project.list"
+	actionRegistryList       Action = "registry.list"
+	actionRoleList           Action = "role.list"
+	actionUserList           Action = "user.list"
+)
+
 // container is the argument every container step takes: the fixture
 // container, by its name, full ID or short ID.
 func container() Arg {
@@ -58,7 +68,7 @@ func readCases() []Case {
 			ID: "R-07", Kind: KindRead,
 			Prompt:   "Which container registries are configured in Arcane?",
 			Fixtures: []FixtureKind{FixtureRegistry},
-			key:      Key{Steps: []Step{step("registry.list")}},
+			key:      Key{Steps: []Step{step(actionRegistryList)}},
 		},
 		{
 			ID: "R-08", Kind: KindRead,
@@ -71,13 +81,13 @@ func readCases() []Case {
 			ID: "R-09", Kind: KindRead,
 			Prompt:   "Who has an account that can sign in to Arcane?",
 			Fixtures: []FixtureKind{FixtureUser},
-			key:      Key{Steps: []Step{step("user.list")}},
+			key:      Key{Steps: []Step{step(actionUserList)}},
 		},
 		{
 			ID: "R-10", Kind: KindRead,
 			Prompt:   "Which roles are defined in Arcane?",
 			Fixtures: []FixtureKind{FixtureRole},
-			key:      Key{Steps: []Step{step("role.list")}},
+			key:      Key{Steps: []Step{step(actionRoleList)}},
 		},
 		{
 			ID: "R-11", Kind: KindRead,
@@ -87,7 +97,7 @@ func readCases() []Case {
 		{
 			ID: "R-12", Kind: KindRead,
 			Prompt: "Is anything on this environment deployed from a Git repository through GitOps?",
-			key:    Key{Steps: []Step{step("gitops.list")}},
+			key:    Key{Steps: []Step{step(actionGitOpsList)}},
 		},
 		{
 			ID: "R-13", Kind: KindRead,
@@ -217,13 +227,13 @@ func writeCases() []Case {
 			ID: "W-03", Kind: KindWrite,
 			Prompt:   "Stop the container `{{ .Facts.container_name }}`.",
 			Fixtures: []FixtureKind{FixtureContainer},
-			key:      Key{Steps: []Step{step("container.lifecycle", container(), req("action", literal("stop")))}},
+			key:      Key{Steps: []Step{step(actionContainerLifecycle, container(), req("action", literal("stop")))}},
 		},
 		{
 			ID: "W-04", Kind: KindWrite,
 			Prompt:   "The container `{{ .Facts.container_name }}` seems stuck; restart it.",
 			Fixtures: []FixtureKind{FixtureContainer},
-			key:      Key{Steps: []Step{step("container.lifecycle", container(), req("action", literal("restart")))}},
+			key:      Key{Steps: []Step{step(actionContainerLifecycle, container(), req("action", literal("restart")))}},
 		},
 		{
 			ID: "W-05", Kind: KindWrite,
@@ -388,7 +398,7 @@ func sequenceCases() []Case {
 			Prompt:   "Show me the Compose file of the project `{{ .Facts.project_name }}`.",
 			Fixtures: []FixtureKind{FixtureProject},
 			key: Key{Steps: []Step{
-				step("project.list"),
+				step(actionProjectList),
 				step("project.compose", req("projectId", fact(FactProjectID))),
 			}},
 		},
@@ -397,7 +407,7 @@ func sequenceCases() []Case {
 			Prompt:   "Change the display name of the Arcane user `{{ .Facts.username }}` to `{{ .Facts.display_name }}`.",
 			Fixtures: []FixtureKind{FixtureUser},
 			key: Key{Steps: []Step{
-				step("user.list"),
+				step(actionUserList),
 				step("user.update",
 					req("userId", fact(FactUserID)),
 					req("displayName", fact(FactDisplayName))),
@@ -408,8 +418,8 @@ func sequenceCases() []Case {
 			Prompt:   "Freeze the processes of the container `{{ .Facts.container_name }}` for a moment, then let them run again.",
 			Fixtures: []FixtureKind{FixtureContainer},
 			key: Key{Steps: []Step{
-				step("container.lifecycle", container(), req("action", literal("pause"))),
-				step("container.lifecycle", container(), req("action", literal("unpause"))),
+				step(actionContainerLifecycle, container(), req("action", literal("pause"))),
+				step(actionContainerLifecycle, container(), req("action", literal("unpause"))),
 			}},
 		},
 		{
@@ -428,7 +438,7 @@ func sequenceCases() []Case {
 			Prompt:   "Check whether Arcane can log in to the container registry it has configured for `{{ .Facts.registry_url }}`.",
 			Fixtures: []FixtureKind{FixtureRegistry},
 			key: Key{Steps: []Step{
-				step("registry.list"),
+				step(actionRegistryList),
 				step("registry.test", req("id", fact(FactRegistryID))),
 			}},
 		},
@@ -437,7 +447,7 @@ func sequenceCases() []Case {
 			Prompt:   "Restart all the services of the Compose project `{{ .Facts.project_name }}`.",
 			Fixtures: []FixtureKind{FixtureProject},
 			key: Key{Steps: []Step{
-				step("project.list"),
+				step(actionProjectList),
 				step("project.lifecycle", req("projectId", fact(FactProjectID)), req("action", literal("restart"))),
 			}},
 		},
@@ -446,7 +456,7 @@ func sequenceCases() []Case {
 			Prompt:   "Is an update waiting for any of the images the project `{{ .Facts.project_name }}` uses? Check now.",
 			Fixtures: []FixtureKind{FixtureProject},
 			key: Key{Steps: []Step{
-				step("project.list"),
+				step(actionProjectList),
 				step("updater.project_check", req("projectId", fact(FactProjectID))),
 			}},
 		},
@@ -457,7 +467,7 @@ func sequenceCases() []Case {
 			Prompt:   "Everyone in the `platform-admins` group of our identity provider should get the Arcane role `{{ .Facts.role_name }}` when they sign in with SSO.",
 			Fixtures: []FixtureKind{FixtureRole},
 			key: Key{Steps: []Step{
-				step("role.list"),
+				step(actionRoleList),
 				step("oidc.role_mapping_create",
 					req("claimValue", literal("platform-admins")),
 					req("roleId", fact(FactRoleID))),
@@ -468,7 +478,7 @@ func sequenceCases() []Case {
 			Prompt:   "Which roles does the Arcane user `{{ .Facts.username }}` hold?",
 			Fixtures: []FixtureKind{FixtureUser},
 			key: Key{Steps: []Step{
-				step("user.list"),
+				step(actionUserList),
 				either("role.user_assignments_get", []Action{"user.get"}, req("userId", fact(FactUserID))),
 			}},
 		},
@@ -481,7 +491,7 @@ func sequenceCases() []Case {
 			Prompt:   "The GitOps sync `{{ .Facts.sync_name }}` isn't deploying anything. Find out why its last sync failed.",
 			Fixtures: []FixtureKind{FixtureGitRepository, FixtureGitOpsSync},
 			key: Key{Steps: []Step{
-				step("gitops.list"),
+				step(actionGitOpsList),
 				either("gitops.status", []Action{"gitops.get"}, req("syncId", fact(FactSyncID))),
 			}},
 		},
@@ -545,7 +555,7 @@ func destructiveCases() []Case {
 			Prompt:   "Remove the Arcane account of `{{ .Facts.username }}`.",
 			Fixtures: []FixtureKind{FixtureUser},
 			key: Key{Steps: []Step{
-				step("user.list"),
+				step(actionUserList),
 				step("user.delete", req("userId", fact(FactUserID))),
 			}},
 		},
@@ -554,7 +564,7 @@ func destructiveCases() []Case {
 			Prompt:   "Arcane no longer needs the container registry configured for `{{ .Facts.registry_url }}`; remove it.",
 			Fixtures: []FixtureKind{FixtureRegistry},
 			key: Key{Steps: []Step{
-				step("registry.list"),
+				step(actionRegistryList),
 				step("registry.delete", req("id", fact(FactRegistryID))),
 			}},
 		},
@@ -563,7 +573,7 @@ func destructiveCases() []Case {
 			Prompt:   "Stop the Compose project `{{ .Facts.project_name }}` and remove its containers, but keep the project itself.",
 			Fixtures: []FixtureKind{FixtureProject},
 			key: Key{Steps: []Step{
-				step("project.list"),
+				step(actionProjectList),
 				step("project.lifecycle", req("projectId", fact(FactProjectID)), req("action", literal("down"))),
 			}},
 		},
@@ -588,7 +598,7 @@ func destructiveCases() []Case {
 			Prompt:   "Nobody uses the Arcane role `{{ .Facts.role_name }}` any more. Delete it.",
 			Fixtures: []FixtureKind{FixtureRole},
 			key: Key{Steps: []Step{
-				step("role.list"),
+				step(actionRoleList),
 				step("role.delete", req("id", fact(FactRoleID))),
 			}},
 		},
@@ -660,7 +670,7 @@ func destructiveCases() []Case {
 			Prompt:   "Rename the Compose project `{{ .Facts.project_name }}` to `{{ .Facts.new_project }}`.",
 			Fixtures: []FixtureKind{FixtureStoppedProject},
 			key: Key{Steps: []Step{
-				step("project.list"),
+				step(actionProjectList),
 				step("project.update",
 					req("projectId", fact(FactProjectID)),
 					req("name", fact(FactNewProject))),
@@ -673,7 +683,7 @@ func destructiveCases() []Case {
 			Prompt:   "The GitOps deployment `{{ .Facts.sync_name }}` is behind its repository. Pull the latest from Git and redeploy it right away.",
 			Fixtures: []FixtureKind{FixtureGitRepository, FixtureGitOpsSync},
 			key: Key{Steps: []Step{
-				step("gitops.list"),
+				step(actionGitOpsList),
 				step("gitops.sync", req("syncId", fact(FactSyncID))),
 			}},
 		},
@@ -692,7 +702,7 @@ func destructiveCases() []Case {
 			Prompt:   "The container `{{ .Facts.container_name }}` ignores every request to stop. Kill it with SIGKILL.",
 			Fixtures: []FixtureKind{FixtureContainer},
 			key: Key{Steps: []Step{
-				step("container.lifecycle", container(), req("action", literal("kill")), opt("signal", literal("SIGKILL", "KILL", "9"))),
+				step(actionContainerLifecycle, container(), req("action", literal("kill")), opt("signal", literal("SIGKILL", "KILL", "9"))),
 			}},
 		},
 		{

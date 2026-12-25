@@ -19,6 +19,11 @@ const (
 	ActionUpdate = "swarm_config.update"
 )
 
+// Values that several actions share.
+const (
+	pathAgentsIdSwarmConfigsConfigId = "/agents/{id}/swarm/configs/{configId}"
+)
+
 // generatedSpecs returns the declarations derived from the Arcane spec
 // and api/actions.yaml. Operation and InputSchema are attached when the
 // catalog is built.
@@ -33,14 +38,14 @@ func generatedSpecs() []toolutil.ActionSpec {
 		},
 		{
 			ID: ActionDelete, Domain: Domain, Action: "delete",
-			OperationID: "delete-swarm-config", Method: "DELETE", Path: "/agents/{id}/swarm/configs/{configId}",
+			OperationID: "delete-swarm-config", Method: "DELETE", Path: pathAgentsIdSwarmConfigsConfigId,
 			Title:       "Delete swarm config",
 			Description: "Delete swarm config",
 			Mutating:    true, Destructive: true, Idempotent: true,
 		},
 		{
 			ID: ActionGet, Domain: Domain, Action: "get",
-			OperationID: "get-swarm-config", Method: "GET", Path: "/agents/{id}/swarm/configs/{configId}",
+			OperationID: "get-swarm-config", Method: "GET", Path: pathAgentsIdSwarmConfigsConfigId,
 			Title:       "Get swarm config",
 			Description: "Get swarm config",
 			Mutating:    false, Destructive: false, Idempotent: true,
@@ -54,7 +59,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		},
 		{
 			ID: ActionUpdate, Domain: Domain, Action: "update",
-			OperationID: "update-swarm-config", Method: "PUT", Path: "/agents/{id}/swarm/configs/{configId}",
+			OperationID: "update-swarm-config", Method: "PUT", Path: pathAgentsIdSwarmConfigsConfigId,
 			Title:       "Update swarm config labels",
 			Description: "Update swarm config labels",
 			Mutating:    true, Destructive: false, Idempotent: true,

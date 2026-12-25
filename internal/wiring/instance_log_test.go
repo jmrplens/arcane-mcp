@@ -62,7 +62,7 @@ func TestEndpointMode_RefusedURL_LogsNoSecret(t *testing.T) {
 	check := func(err error) func(string) {
 		g := newEndpointGate(t, func(context.Context, string, string) error { return err })
 		return func(url string) {
-			call(t, g, gateAddr, map[string]string{InstanceHeader: url, APIKeyHeader: "arc_x"})
+			call(t, g, gateAddr, map[string]string{InstanceHeader: url, CallerHeader: "arc_x"})
 		}
 	}
 	for name, send := range map[string]func(url string){

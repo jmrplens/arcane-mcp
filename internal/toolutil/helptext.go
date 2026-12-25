@@ -35,37 +35,52 @@ var restatementWords = []string{
 	"this", "to", "value", "which", "with",
 }
 
+// Why an example string is refused, for the reasons more than one of
+// placeholderValues has.
+const (
+	isTypeName         = "is a type's name, not a value"
+	saysExample        = "says it is an example instead of being one"
+	isMetasyntactic    = "is a metasyntactic word, not a value of this parameter"
+	isTestingWord      = "is a word for testing, not a value of this parameter"
+	namesSlot          = "names the slot instead of filling it"
+	isStandIn          = "is a stand-in, not a value"
+	isUnfinishedNote   = "is an unfinished note"
+	isDefaultToReplace = "is a default to replace, not a value"
+	meansNoValue       = "is a word for no value"
+	isKeyboardFiller   = "is keyboard filler"
+)
+
 // placeholderValues are example strings that show no real value, compared
 // trimmed and case-insensitively, with the reason each one is refused.
 var placeholderValues = map[string]string{
 	"":            "is empty: an example shows a value",
-	"string":      "is a type's name, not a value",
-	"str":         "is a type's name, not a value",
-	"text":        "is a type's name, not a value",
-	"example":     "says it is an example instead of being one",
-	"sample":      "says it is an example instead of being one",
-	"foo":         "is a metasyntactic word, not a value of this parameter",
-	"bar":         "is a metasyntactic word, not a value of this parameter",
-	"baz":         "is a metasyntactic word, not a value of this parameter",
-	"qux":         "is a metasyntactic word, not a value of this parameter",
-	"test":        "is a word for testing, not a value of this parameter",
-	"testing":     "is a word for testing, not a value of this parameter",
-	"value":       "names the slot instead of filling it",
-	"id":          "names the slot instead of filling it",
-	"name":        "names the slot instead of filling it",
-	"dummy":       "is a stand-in, not a value",
-	"placeholder": "is a stand-in, not a value",
-	"todo":        "is an unfinished note",
-	"tbd":         "is an unfinished note",
-	"fixme":       "is an unfinished note",
-	"changeme":    "is a default to replace, not a value",
-	"change-me":   "is a default to replace, not a value",
-	"null":        "is a word for no value",
-	"undefined":   "is a word for no value",
-	"n/a":         "is a word for no value",
-	"abc":         "is keyboard filler",
-	"asdf":        "is keyboard filler",
-	"123":         "is keyboard filler",
+	"string":      isTypeName,
+	"str":         isTypeName,
+	"text":        isTypeName,
+	"example":     saysExample,
+	"sample":      saysExample,
+	"foo":         isMetasyntactic,
+	"bar":         isMetasyntactic,
+	"baz":         isMetasyntactic,
+	"qux":         isMetasyntactic,
+	"test":        isTestingWord,
+	"testing":     isTestingWord,
+	"value":       namesSlot,
+	"id":          namesSlot,
+	"name":        namesSlot,
+	"dummy":       isStandIn,
+	"placeholder": isStandIn,
+	"todo":        isUnfinishedNote,
+	"tbd":         isUnfinishedNote,
+	"fixme":       isUnfinishedNote,
+	"changeme":    isDefaultToReplace,
+	"change-me":   isDefaultToReplace,
+	"null":        meansNoValue,
+	"undefined":   meansNoValue,
+	"n/a":         meansNoValue,
+	"abc":         isKeyboardFiller,
+	"asdf":        isKeyboardFiller,
+	"123":         isKeyboardFiller,
 }
 
 // placeholderPatterns are example strings refused by shape, with why.
@@ -81,8 +96,9 @@ var placeholderPatterns = []struct {
 	{regexp.MustCompile("`"), "holds a backtick, which the reference cannot quote (backticks are for action IDs in prose)"},
 }
 
-// unfinishedNote is TODO, FIXME or TBD as a word of its own (not inside
-// todo-list-app), changeme or lorem ipsum, as words.
+// unfinishedNote matches a marker people leave on unfinished text, or filler,
+// as a word of its own: the same letters inside a hyphenated name, such as an
+// app's, are part of that name.
 var unfinishedNote = regexp.MustCompile(`(?i)(?:^|[^\w-])(todo|fixme|tbd|changeme|lorem ipsum)(?:[^\w-]|$)`)
 
 // textPlaceholderPatterns (each with one group, the text an error quotes)
@@ -295,6 +311,16 @@ type emptyStrings struct {
 	allowed, seen map[string]bool
 }
 
+// allow reports whether the example may hold "" at path, and records that
+// it does. A nil e allows it nowhere.
+func (e *emptyStrings) allow(path string) bool {
+	if e == nil || !e.allowed[path] {
+		return false
+	}
+	e.seen[path] = true
+	return true
+}
+
 // placeholderIn says why an example value, or a value inside it, is a
 // placeholder, or "". node is the value's schema inside root, key the
 // name of the parameter that holds it and path its parameter path (see
@@ -308,8 +334,7 @@ func placeholderIn(root, node map[string]any, key, path string, v any, empty *em
 	}
 	switch t := v.(type) {
 	case string:
-		if t == "" && empty != nil && empty.allowed[path] {
-			empty.seen[path] = true
+		if t == "" && empty.allow(path) {
 			return ""
 		}
 		return stringPlaceholder(key, t)
@@ -325,19 +350,27 @@ func placeholderIn(root, node map[string]any, key, path string, v any, empty *em
 			}
 		}
 	case map[string]any:
-		props, _ := node["properties"].(map[string]any)
-		extra, _ := node["additionalProperties"].(map[string]any)
-		for _, k := range SortedKeys(t) {
-			child, ok := props[k].(map[string]any)
-			childPath := path + "{}"
-			if ok {
-				childPath = joinPath(path, k)
-			} else {
-				child = extra
-			}
-			if p := placeholderIn(root, child, k, childPath, t[k], empty); p != "" {
-				return p
-			}
+		return placeholderInObject(root, node, path, t, empty)
+	}
+	return ""
+}
+
+// placeholderInObject is placeholderIn for the values of an object, in the
+// order of their names: node is the object's schema and path its path. A
+// name node does not declare is judged by its additionalProperties.
+func placeholderInObject(root, node map[string]any, path string, obj map[string]any, empty *emptyStrings) string {
+	props, _ := node["properties"].(map[string]any)
+	extra, _ := node["additionalProperties"].(map[string]any)
+	for _, k := range SortedKeys(obj) {
+		child, ok := props[k].(map[string]any)
+		childPath := path + "{}"
+		if ok {
+			childPath = joinPath(path, k)
+		} else {
+			child = extra
+		}
+		if p := placeholderIn(root, child, k, childPath, obj[k], empty); p != "" {
+			return p
 		}
 	}
 	return ""

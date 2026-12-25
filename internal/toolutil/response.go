@@ -27,12 +27,13 @@ const DefaultMaxDownloadBytes = 4 << 20
 const progressTail = 20
 
 // ReadResponse turns an Arcane response into a Result and closes its body.
-func ReadResponse(deps *Deps, resp *http.Response) (*Result, error) {
+// ctx is the call's: a progress stream reports to the reporter it carries.
+func ReadResponse(ctx context.Context, deps *Deps, resp *http.Response) (*Result, error) {
 	defer func() { _ = resp.Body.Close() }()
 	mediaType, _, _ := mime.ParseMediaType(resp.Header.Get("Content-Type"))
 	switch {
 	case mediaType == "application/x-json-stream" || mediaType == "application/x-ndjson" || mediaType == "application/jsonl":
-		return readProgress(progressOf(resp.Request), resp.Body)
+		return readProgress(ctx, resp.Body)
 	case strings.HasSuffix(mediaType, "json") && !isAttachment(resp):
 		return readJSON(resp)
 	default:
@@ -243,38 +244,15 @@ func isTextual(mediaType string) bool {
 	return false
 }
 
-// streamProgress is the progress reporter of the tool call behind a
-// response, bound to that call's context.
-type streamProgress struct {
-	ctx context.Context
-	rep *Progress
-}
-
-// progressOf returns the reporter of the call that sent req (the request
-// behind a response, which carries the context the call passed to
-// arcane.Client.Do): nil when the call has no progress token, or there is
-// no request (a response not built by an HTTP client).
-//
-// @contextcheck(req_has_ctx)
-func progressOf(req *http.Request) *streamProgress {
-	if req == nil {
-		return nil
-	}
-	ctx := req.Context()
-	rep := ProgressFrom(ctx)
-	if rep == nil {
-		return nil
-	}
-	return &streamProgress{ctx: ctx, rep: rep}
-}
-
 // readProgress consumes a newline-delimited JSON progress stream (image
-// pull/build, project up/pull/build/redeploy) and summarizes it. With a
-// reporter, each line is also a (rate-limited) progress notification and
-// the summary ends with a final one. Lines may be raw build output; the
-// reporter normalizes every message it sends (progressLine). A handler
-// that reads two streams in one call reports them as consecutive stages.
-func readProgress(sp *streamProgress, body io.Reader) (*Result, error) {
+// pull/build, project up/pull/build/redeploy) and summarizes it. When ctx,
+// the call's, carries a reporter, each line is also a (rate-limited)
+// progress notification and the summary ends with a final one. Lines may be
+// raw build output; the reporter normalizes every message it sends
+// (progressLine). A handler that reads two streams in one call reports them
+// as consecutive stages.
+func readProgress(ctx context.Context, body io.Reader) (*Result, error) {
+	rep := ProgressFrom(ctx)
 	sc := bufio.NewScanner(body)
 	sc.Buffer(make([]byte, 64<<10), 4<<20)
 	var p progress
@@ -287,22 +265,20 @@ func readProgress(sp *streamProgress, body io.Reader) (*Result, error) {
 		var ev map[string]any
 		if json.Unmarshal(line, &ev) != nil {
 			p.push(string(line))
-			if sp != nil {
-				sp.rep.Update(sp.ctx, float64(p.lines), 0, string(line))
-			}
+			rep.Update(ctx, float64(p.lines), 0, string(line))
 			continue
 		}
 		p.add(ev)
-		if sp != nil {
-			sp.rep.Update(sp.ctx, float64(p.lines), 0, progressMessage(ev))
+		if rep.Active() {
+			rep.Update(ctx, float64(p.lines), 0, progressMessage(ev))
 		}
 	}
 	if err := sc.Err(); err != nil {
 		p.errs = append(p.errs, "stream interrupted: "+err.Error())
 	}
 	res, err := p.result()
-	if sp != nil {
-		sp.rep.Done(sp.ctx, float64(p.lines), 0, p.final())
+	if rep.Active() {
+		rep.Done(ctx, float64(p.lines), 0, p.final())
 	}
 	return res, err
 }

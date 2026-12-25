@@ -141,7 +141,7 @@ func (h *HTTPHandler) allowRate(w http.ResponseWriter, r *http.Request, entry *p
 		message = "rate limit: this batch holds more requests than this Arcane API key may make at once (ARCANE_MCP_HTTP_RATE_LIMIT_BURST), so send them in smaller batches"
 	}
 	slog.Warn("HTTP request refused: the Arcane key's rate limit is spent", "requests", n, "retryAfter", wait)
-	w.Header().Set("Retry-After", retryAfter(wait))
+	w.Header().Set(retryAfterHeader, retryAfter(wait))
 	// The body read ahead is put back, so this finds the request's id the
 	// way every other refusal does (and closes a connection whose body it
 	// does not read whole).

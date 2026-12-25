@@ -22,6 +22,11 @@ const (
 	ActionTopology            = "network.topology"
 )
 
+// Values that several actions share.
+const (
+	pathAgentsIdNetworksNetworkId = "/agents/{id}/networks/{networkId}"
+)
+
 // generatedSpecs returns the declarations derived from the Arcane spec
 // and api/actions.yaml. Operation and InputSchema are attached when the
 // catalog is built.
@@ -29,7 +34,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 	return []toolutil.ActionSpec{
 		{
 			ID: ActionContainerAttachment, Domain: Domain, Action: "container_attachment",
-			OperationID: "network-container-action", Method: "POST", Path: "/agents/{id}/networks/{networkId}",
+			OperationID: "network-container-action", Method: "POST", Path: pathAgentsIdNetworksNetworkId,
 			Title:       "Connect or disconnect a container",
 			Description: "Connect a container to the network or disconnect it. Aliases and static addresses apply to connect. Force applies to disconnect.",
 			Mutating:    true, Destructive: false, Idempotent: false,
@@ -50,14 +55,14 @@ func generatedSpecs() []toolutil.ActionSpec {
 		},
 		{
 			ID: ActionDelete, Domain: Domain, Action: "delete",
-			OperationID: "delete-network", Method: "DELETE", Path: "/agents/{id}/networks/{networkId}",
+			OperationID: "delete-network", Method: "DELETE", Path: pathAgentsIdNetworksNetworkId,
 			Title:       "Delete network",
 			Description: "Delete network",
 			Mutating:    true, Destructive: true, Idempotent: true,
 		},
 		{
 			ID: ActionGet, Domain: Domain, Action: "get",
-			OperationID: "get-network", Method: "GET", Path: "/agents/{id}/networks/{networkId}",
+			OperationID: "get-network", Method: "GET", Path: pathAgentsIdNetworksNetworkId,
 			Title:       "Get network",
 			Description: "Get network",
 			Mutating:    false, Destructive: false, Idempotent: true,

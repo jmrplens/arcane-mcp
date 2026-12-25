@@ -5,6 +5,10 @@ package user
 
 import "github.com/jmrplens/arcane-mcp/v3/internal/toolutil"
 
+// actionRoleUserAssignmentsSet grants roles to a user, who has none when
+// created. A domain package imports no other one, so the ID is written here.
+const actionRoleUserAssignmentsSet = "role.user_assignments_set"
+
 // Example values the examples share, in the shapes Arcane v3.2.1 accepts
 // (backend/internal/user, types/user.go): user IDs are version 4 UUIDs
 // (uuid.New in database.BaseModel), a username has no @, and the password
@@ -16,7 +20,7 @@ const (
 	exampleUsername    = "jdoe"
 	exampleDisplayName = "Jane Doe"
 	exampleEmail       = "jane.doe@example.com"
-	examplePassword    = "Harbor-Lantern-42!"
+	examplePassword    = "Example-Password-42!"
 	// exampleLocale is one of the web UI's translation codes (Arcane's own
 	// schema example, en-US, is not one).
 	exampleLocale = "de"
@@ -71,7 +75,7 @@ var overlay = toolutil.Overlay{
 		// timeFormat only, so preferences and fontSize are no input here.
 		Usage:          "Creates a local account (needs users:create). username (no @, trimmed, 409 when another user has it, compared case-insensitively since Arcane v3.5.0 and exactly before) and password are required, and the password must meet " + policyUsage + " displayName, email (trimmed and checked, 409 when another user has it, compared case-insensitively), locale and timeFormat (auto when left out) are optional. Preferences and the font size are each user's own, set with auth.profile_update. The account starts without any role and can do almost nothing until it is granted one with role.user_assignments_set (role IDs from role.list). The result's id is the userId for that call.",
 		Aliases:        []string{"add account", "new user"},
-		RelatedActions: []string{"role.list", "role.user_assignments_set", ActionGet},
+		RelatedActions: []string{"role.list", actionRoleUserAssignmentsSet, ActionGet},
 		InputSchema:    createSchema(),
 		Params: map[string]toolutil.ParamNote{
 			"username":    {Description: "Login name of the new account, without @. Arcane trims surrounding spaces and answers 409 when another user already has it, compared case-insensitively since Arcane v3.5.0 (Bob is taken when bob exists) and exactly before.", Example: exampleUsername},
@@ -94,7 +98,7 @@ var overlay = toolutil.Overlay{
 		// an LDAP user while LDAP is on.
 		Usage:          "Admin edit of any user by userId (from user.list), needs users:update. Only the fields you pass change among username, displayName, email, locale and timeFormat, and an empty displayName or email clears it. A password replaces the user's password (checked against the password policy of settings.authentication_get), clears requiresPasswordChange and revokes every session of the user, so a call with one needs confirm=true. Refused with 403: a password for your own user (since Arcane v3.2.1, use auth.change_password), another user's password or any edit of a global admin by a caller who is not a global admin, an email change while the oidcMergeAccounts setting is on, a change of username, displayName, email or password of a user synced from LDAP while LDAP is on, and a password for a service account (the user a federated credential logs in as), which never signs in with one. 409 when the username or email is taken, 404 for an unknown userId. An identity provider that provisions the user over SCIM may set username, displayName and email again on its next update. Roles change through role.user_assignments_set, your own profile and preferences through auth.profile_update.",
 		Aliases:        []string{"reset user password", "rename user", "edit account"},
-		RelatedActions: []string{ActionGet, "role.user_assignments_set", "auth.profile_update", "auth.change_password"},
+		RelatedActions: []string{ActionGet, actionRoleUserAssignmentsSet, "auth.profile_update", "auth.change_password"},
 		InputSchema:    updateSchema(),
 		// A password replaces a credential and ends every session of the
 		// user, as auth.change_password does (D10). The rule cannot tell
@@ -121,7 +125,7 @@ var overlay = toolutil.Overlay{
 		// 308, 337, 421, 452, 473, 529, 634, 00124_user_groups.go:20).
 		Usage:          "Permanently deletes the account by userId (from user.list), needs users:delete. Its sessions, API keys, passkeys, federated credentials, role assignments, group memberships and avatar go with it. Refused with 409 for the last global admin (canDelete=false in user.get), with 403 when a caller who is not a global admin targets a global admin, and with 403 for a user synced from LDAP that is not disabled while LDAP is on (user.ldap_sync disables or deletes those). 404 for an unknown userId.",
 		Aliases:        []string{"remove account"},
-		RelatedActions: []string{ActionList, ActionGet, "role.user_assignments_set"},
+		RelatedActions: []string{ActionList, ActionGet, actionRoleUserAssignmentsSet},
 		ConfirmNote: &toolutil.ConfirmNote{
 			Text: "The account is deleted for good with its sessions, API keys, passkeys, federated credentials, role assignments and group memberships, and nothing can restore them.",
 		},

@@ -409,57 +409,70 @@ func joinWords(words []string, conj string) string {
 // ref spells an action for the calling surface, "" when it is not served
 // (RenderOptions.Ref). "" for a spec built outside the catalog.
 func (a Access) ForbiddenHint(id string, ref func(string) string) string {
-	var b strings.Builder
+	need := a.needSentence(id)
+	if need == "" {
+		return ""
+	}
+	hint := []string{need}
+	for _, s := range []string{a.credentialsSentence(), a.resourceSentence(), a.Note, a.grantSentence(ref)} {
+		if s != "" {
+			hint = append(hint, s)
+		}
+	}
+	return strings.Join(hint, " ")
+}
+
+// needSentence says what the action id needs by its class, and for
+// permissions the built-in roles that hold them all. "" for a spec built
+// outside the catalog, which has no class.
+func (a Access) needSentence(id string) string {
 	switch a.Class {
 	case AccessPermission:
 		phrase := a.permissionsPhrase()
 		if a.Argument != "" {
 			phrase = a.byValuePhrase()
 		}
-		fmt.Fprintf(&b, "%s needs the Arcane %s.", id, phrase)
+		need := fmt.Sprintf("%s needs the Arcane %s.", id, phrase)
 		if roles := a.Roles(); len(roles) > 0 {
 			holds := "it"
 			if len(a.Permissions) > 1 {
 				holds = "them all"
 			}
-			fmt.Fprintf(&b, " Built-in roles that hold %s: %s.", holds, strings.Join(roles, ", "))
+			need += fmt.Sprintf(" Built-in roles that hold %s: %s.", holds, strings.Join(roles, ", "))
 		}
+		return need
 	case AccessAdmin:
-		fmt.Fprintf(&b, "%s needs an Arcane global administrator: a user holding every permission globally, as role_admin granted globally does.", id)
+		return id + " needs an Arcane global administrator: a user holding every permission globally, as role_admin granted globally does."
 	case AccessAuthenticated:
-		fmt.Fprintf(&b, "%s checks no permission on its route, so the refusal is its handler's.", id)
+		return id + " checks no permission on its route, so the refusal is its handler's."
 	case AccessPublic:
-		fmt.Fprintf(&b, "%s needs no authentication, so the refusal is about what the call passed.", id)
-	default:
-		return ""
+		return id + " needs no authentication, so the refusal is about what the call passed."
 	}
-	if c := a.credentialsSentence(); c != "" {
-		b.WriteString(" " + c)
-	}
-	if r := a.resourceSentence(); r != "" {
-		b.WriteString(" " + r)
-	}
-	if a.Note != "" {
-		b.WriteString(" " + a.Note)
-	}
+	return ""
+}
+
+// grantSentence says how an administrator grants what the action needs, or
+// is "" when it needs no permission. ref is ForbiddenHint's.
+func (a Access) grantSentence(ref func(string) string) string {
 	switch a.Class {
 	case AccessPermission:
 		it := "it"
 		if len(a.Permissions) > 1 {
 			it = "them"
 		}
-		b.WriteString(" An Arcane administrator grants " + it + " to the user with a role assignment" + inParens(ref(GrantAction)) +
+		grant := "An Arcane administrator grants " + it + " to the user with a role assignment" + inParens(ref(GrantAction)) +
 			" or to a group of the user" + inParens(ref(GroupGrantAction)) +
-			", and a scoped API key holds only its own list of permissions" + inParens(ref(KeyGrantAction)) + ", within its user's.")
+			", and a scoped API key holds only its own list of permissions" + inParens(ref(KeyGrantAction)) + ", within its user's."
 		if slices.Contains(a.Credentials, CredentialEnvironmentToken) {
-			b.WriteString(" An environment access token holds the permissions of its own environment only.")
+			grant += " An environment access token holds the permissions of its own environment only."
 		}
+		return grant
 	case AccessAdmin:
-		b.WriteString(" An Arcane administrator makes a user one by assigning role_admin globally, to the user" + inParens(ref(GrantAction)) +
+		return "An Arcane administrator makes a user one by assigning role_admin globally, to the user" + inParens(ref(GrantAction)) +
 			" or to a group of the user" + inParens(ref(GroupGrantAction)) +
-			", and a scoped API key passes only when its own list of permissions holds every permission globally too.")
+			", and a scoped API key passes only when its own list of permissions holds every permission globally too."
 	}
-	return b.String()
+	return ""
 }
 
 // resourceSentence says which of the permissions, resolved in the

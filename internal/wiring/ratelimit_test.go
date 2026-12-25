@@ -52,6 +52,23 @@ func TestHTTPHandler_RateLimit_PerKeyRequestsOnly(t *testing.T) {
 	}
 }
 
+// TestHTTPHandler_RateLimit_OpeningASession: initialize spends the budget
+// too, and one over it is refused without opening a session or keeping its
+// place.
+func TestHTTPHandler_RateLimit_OpeningASession(t *testing.T) {
+	b := newTestBackend()
+	_, url := newTestHandler(t, b, HTTPOptions{RateLimitRPS: slowRate, RateLimitBurst: 1, MaxSessions: 2})
+	open(t, url, keyHeader("alice"))
+	for range 2 {
+		a := send(t, http.MethodPost, url, initBody(2), keyHeader("alice"))
+		if a.status != http.StatusTooManyRequests || a.errorCode(t) != -42900 || a.header.Get("Mcp-Session-Id") != "" {
+			t.Fatalf("an initialize over the rate: %d %q", a.status, a.body)
+		}
+	}
+	// The second of the two sessions is still free.
+	open(t, url, keyHeader("bob"))
+}
+
 func TestHTTPHandler_RateLimit_Stateless(t *testing.T) {
 	b := newTestBackend()
 	_, url := newTestHandler(t, b, HTTPOptions{Stateless: true, RateLimitRPS: slowRate, RateLimitBurst: 1})
@@ -72,7 +89,7 @@ func TestHTTPHandler_RateLimit_RefillsAtTheRate(t *testing.T) {
 	_, url := newTestHandler(t, b, HTTPOptions{Stateless: true, RateLimitRPS: 20, RateLimitBurst: 1})
 	statelessCall(t, url, 1, "whoami", keyHeader("alice"))
 	time.Sleep(60 * time.Millisecond)
-	if text := resultText(t, statelessCall(t, url, 2, "whoami", keyHeader("alice"))); text != "alice" {
+	if resultText(t, statelessCall(t, url, 2, "whoami", keyHeader("alice"))) != "alice" {
 		t.Fatal("no token after the refill time")
 	}
 }
@@ -85,7 +102,7 @@ func TestHTTPHandler_RateLimit_LargeBody(t *testing.T) {
 	statelessCall(t, url, 1, "whoami", keyHeader("alice"))
 	big := `{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"whoami","arguments":{"pad":"` + strings.Repeat("x", 2*maxIDProbeBytes) + `"}}}`
 	r := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/mcp", strings.NewReader(big))
-	r.Header.Set(APIKeyHeader, "alice")
+	r.Header.Set(CallerHeader, "alice")
 	r.Header.Set("Content-Type", "application/json")
 	r.Header.Set("Accept", "application/json, text/event-stream")
 	r.Header.Set("MCP-Protocol-Version", protocolVersion)
@@ -104,7 +121,7 @@ func TestHTTPHandler_RateLimit_OffByDefault(t *testing.T) {
 	b := newTestBackend()
 	h, url := newTestHandler(t, b, HTTPOptions{Stateless: true})
 	for i := range 50 {
-		if text := resultText(t, statelessCall(t, url, i, "whoami", keyHeader("alice"))); text != "alice" {
+		if resultText(t, statelessCall(t, url, i, "whoami", keyHeader("alice"))) != "alice" {
 			t.Fatalf("call %d refused", i)
 		}
 	}
@@ -167,7 +184,7 @@ func TestPeekRequests_KeepsTheBodyAndCountsRequests(t *testing.T) {
 func TestHTTPHandler_RateLimit_BatchesCannotHideRequests(t *testing.T) {
 	b := newTestBackend()
 	_, url := newTestHandler(t, b, HTTPOptions{Stateless: true, RateLimitRPS: slowRate, RateLimitBurst: 1})
-	alice := map[string]string{APIKeyHeader: "alice", "MCP-Protocol-Version": "2025-03-26"}
+	alice := map[string]string{CallerHeader: "alice", "MCP-Protocol-Version": "2025-03-26"}
 	disguise := func(extra string) string {
 		calls := make([]string, 20)
 		for i := range calls {
@@ -205,7 +222,7 @@ func batchOf(n int) string {
 func TestHTTPHandler_RateLimit_BatchSpendsOnePerRequest(t *testing.T) {
 	b := newTestBackend()
 	_, url := newTestHandler(t, b, HTTPOptions{Stateless: true, RateLimitRPS: slowRate, RateLimitBurst: 3})
-	alice := map[string]string{APIKeyHeader: "alice", "MCP-Protocol-Version": "2025-03-26"}
+	alice := map[string]string{CallerHeader: "alice", "MCP-Protocol-Version": "2025-03-26"}
 	a := send(t, http.MethodPost, url, batchOf(20), alice)
 	if a.status != http.StatusTooManyRequests || !strings.Contains(a.body, "-42900") || !strings.Contains(a.body, "batch holds more requests") {
 		t.Fatalf("a batch past the burst: %d %q", a.status, a.body)

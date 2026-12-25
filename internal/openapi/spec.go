@@ -254,17 +254,20 @@ type rawMedia struct {
 	Schema map[string]any `json:"schema"`
 }
 
+// rawBody is an operation's request body, by media type.
+type rawBody struct {
+	Required bool                `json:"required"`
+	Content  map[string]rawMedia `json:"content"`
+}
+
 type rawOperation struct {
 	OperationID string     `json:"operationId"`
 	Summary     string     `json:"summary"`
 	Description string     `json:"description"`
 	Tags        []string   `json:"tags"`
 	Parameters  []rawParam `json:"parameters"`
-	RequestBody *struct {
-		Required bool                `json:"required"`
-		Content  map[string]rawMedia `json:"content"`
-	} `json:"requestBody"`
-	Responses map[string]struct {
+	RequestBody *rawBody   `json:"requestBody"`
+	Responses   map[string]struct {
 		Content map[string]rawMedia `json:"content"`
 	} `json:"responses"`
 	// Security is nil when the operation declares none (it inherits the
@@ -413,21 +416,30 @@ func (s *Spec) buildOperation(method, path string, data json.RawMessage) (*Opera
 	}
 
 	if ro.RequestBody != nil {
-		ct, media, ok := pickContent(ro.RequestBody.Content)
-		if !ok {
-			return nil, fmt.Errorf("openapi: %s: unsupported request body types %v", op.ID, keys(ro.RequestBody.Content))
-		}
-		op.BodyContentType = ct
-		op.BodyRequired = ro.RequestBody.Required
-		bindings, err := b.addBody(ct, media.Schema, ro.RequestBody.Required)
-		if err != nil {
+		if err := op.addRequestBody(b, ro.RequestBody); err != nil {
 			return nil, fmt.Errorf("openapi: %s: %w", op.ID, err)
 		}
-		op.Bindings = append(op.Bindings, bindings...)
 	}
 	op.schema = b.build()
 	op.output, op.responses = s.buildOutput(op), nil
 	return op, nil
+}
+
+// addRequestBody adds the request body to the input schema b builds, in the
+// media type the executor sends, and notes how each property is sent.
+func (o *Operation) addRequestBody(b *schemaBuilder, body *rawBody) error {
+	ct, media, ok := pickContent(body.Content)
+	if !ok {
+		return fmt.Errorf("unsupported request body types %v", keys(body.Content))
+	}
+	o.BodyContentType = ct
+	o.BodyRequired = body.Required
+	bindings, err := b.addBody(ct, media.Schema, body.Required)
+	if err != nil {
+		return err
+	}
+	o.Bindings = append(o.Bindings, bindings...)
+	return nil
 }
 
 // public reports whether a security requirement lets anyone in: it has no

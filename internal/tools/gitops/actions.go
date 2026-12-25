@@ -9,7 +9,10 @@ import "github.com/jmrplens/arcane-mcp/v3/internal/toolutil"
 // repositories and projects random version 4 UUIDs (database.BaseModel,
 // uuid.New), and commit hashes are 40 hexadecimal characters (SHA-1, as
 // gitops.backup_history lists them). None is a real instance's.
+// exampleSyncName is also the example of projectName, which defaults to the
+// sync's name.
 const (
+	exampleSyncName     = "web-stack"
 	exampleSyncID       = "3f8e2a71-5c4b-4d9e-a2f6-8b1c7d0e9a54"
 	exampleRepositoryID = "b7c2d9e4-1a6f-4e3b-9c85-2f0a7d6e1b39"
 	exampleProjectID    = "6d1e4b8a-93c7-4f2e-b5a0-c8e7f3d29164"
@@ -21,9 +24,15 @@ const (
 	exampleRepoName     = "infra-stacks"
 	exampleBackupDir    = "backups/web"
 	exampleRunnerImage  = "docker.io/library/alpine:3.20"
+	exampleScriptPath   = "scripts/pre-deploy.sh"
+	exampleExtraMount   = "/srv/secrets:/secrets:ro"
 
+	examplePreDeployEnv  = "MIGRATE=true"
 	exampleCommitMessage = "Back up {project} ({user})"
 )
+
+// actionGitRepositoryList lists the repositories a sync reads from.
+const actionGitRepositoryList = "git_repository.list"
 
 // Notes shared by several actions. syncIDNote and backupSyncIDNote describe
 // the path parameter, the others the fields create, update and import share
@@ -33,6 +42,11 @@ const (
 const (
 	syncIDNote       = "ID of the GitOps sync, from `gitops.list` (the id of each item) or the answer of `gitops.create`."
 	backupSyncIDNote = "ID of a backup or bidirectional sync, from `gitops.list` with mode backup or bidirectional. A deploy sync is refused with 400."
+
+	// Endings of the notes of syncDirectory, pullImageAfterSync and
+	// redeployAfterSync.
+	defaultFalseNote      = " Default false."
+	backupRefusesTrueNote = " A backup sync refuses true."
 
 	lifecycleGateImport = " Every pre-deploy field needs the gitops:lifecycle permission and the lifecycleEnabled setting on."
 	lifecycleGate       = " Every pre-deploy field needs the gitops:lifecycle permission and the lifecycleEnabled setting on, and a backup sync refuses them."
@@ -95,7 +109,7 @@ const (
 var overlay = toolutil.Overlay{
 	ActionList: {
 		Usage:          "The starting point for every syncId: returns a page of the environment's syncs (id, name, mode deploy, backup or bidirectional, repositoryId, branch, composePath, projectId, autoSync, syncInterval in minutes, lastSyncStatus) plus counts (totalSyncs, activeSyncs = autoSync on, successfulSyncs, deploySyncs, backupSyncs, bidirectionalSyncs). Since Arcane v3.4.0 each deploy or bidirectional item that has run carries drift, what its last drift check found (gitops.status with checkDrift=true checks again). search matches name, branch, composePath or backupDirectory. Filter with mode, projectId, repositoryId (from git_repository.list) or autoSync=true/false, and paginate with start and limit (default 20).",
-		RelatedActions: []string{ActionGet, ActionStatus, ActionCreate, "git_repository.list"},
+		RelatedActions: []string{ActionGet, ActionStatus, ActionCreate, actionGitRepositoryList},
 		Params: map[string]toolutil.ParamNote{
 			"mode":         {Description: "Only syncs of this mode: deploy, backup or bidirectional. Several modes separated by commas match any of them.", Example: "backup"},
 			"projectId":    {Description: "Only syncs linked to this project, ID from `project.list`. Several IDs separated by commas match any of them.", Example: exampleProjectID},
@@ -131,7 +145,7 @@ var overlay = toolutil.Overlay{
 	},
 	ActionCreate: {
 		Usage:           "repositoryId from git_repository.list, branch from git_repository.branches. The sync is created and its first run happens at once. The answer is the sync after that run, which may have failed (see lastSyncStatus and lastSyncError). mode deploy (the default) needs composePath and creates the project (projectName, default the sync name), started only when redeployAfterSync is true or redeployPolicy is always. With projectId a deploy sync adopts that existing project instead: its first run writes the repository's files over the project's and redeploys it if it is running, so a call with projectId needs confirmation. mode backup (gitops:backup) commits an existing project's files (projectId, backupDirectory, optional backupPaths) to the repository. mode bidirectional (gitops:bidirectional) does both on every run, with backupDirectory as the project's folder in the repository: it pulls the repository's changes into the project, then commits the project's. Without projectId its first run creates the project from backupDirectory but records no baseline, so run gitops.sync once more before editing either side or the first edit reads as a conflict. With projectId (any mode) a project outside every configured projects directory is refused with 400. Backup and bidirectional syncs default autoSync to true and syncInterval to 5. A repository disabled with git_repository.update (enabled false) is refused with 400 repository is disabled, and scheduled runs of its syncs are skipped. Explicit 0 limits and backupOnSave false are stored as sent, but a saved gitSyncMax setting of the environment overrides the limits. A remote environment needs the repository first: the manager pushes it there when it is saved, and environment.sync pushes it again.",
-		RelatedActions:  []string{"git_repository.list", "git_repository.branches", ActionSync, ActionStatus, "environment.sync"},
+		RelatedActions:  []string{actionGitRepositoryList, "git_repository.branches", ActionSync, ActionStatus, "environment.sync"},
 		Destructive:     new(true),
 		DestructiveWhen: []toolutil.DestructiveCondition{{Param: "projectId", Present: true}},
 		ConfirmNote: &toolutil.ConfirmNote{
@@ -140,7 +154,7 @@ var overlay = toolutil.Overlay{
 			Values: []string{"mode", "repositoryId", "branch"},
 		},
 		Params: map[string]toolutil.ParamNote{
-			"name":                 {Description: "Display name of the sync, also the default projectName of a deploy sync. A swarm_stack target needs a name Swarm accepts as a stack name.", Example: "web-stack"},
+			"name":                 {Description: "Display name of the sync, also the default projectName of a deploy sync. A swarm_stack target needs a name Swarm accepts as a stack name.", Example: exampleSyncName},
 			"repositoryId":         {Description: "ID of the Git repository to deploy from or back up to, from `git_repository.list` or `git_repository.create`. An unknown ID fails the call." + disabledRepoNote, Example: exampleRepositoryID},
 			"branch":               {Description: "Branch to deploy from or back up to, from `git_repository.branches`.", Example: exampleBranch},
 			"composePath":          {Description: "Path of the compose file from the repository root, such as stack/compose.yaml (`git_repository.browse_files` lists the tree), not escaping the repository. Required in deploy mode. Backup and bidirectional syncs set it themselves to backupDirectory joined with the compose file's name: the project's, or for a bidirectional sync without projectId the file name of the value sent (default compose.yaml).", Example: exampleComposePath},
@@ -153,25 +167,25 @@ var overlay = toolutil.Overlay{
 			"backupOnSave":         {Description: "Run the sync about 10 seconds after the project's files are saved in Arcane. Default true. Backup and bidirectional mode only, a deploy sync refuses it."},
 			"commitMessage":        {Description: commitMessageNote, Example: exampleCommitMessage},
 			"targetType":           {Description: "What a deploy sync deploys: swarm_stack deploys the compose file as a Swarm stack named projectName (no pre-deploy script, no projectId), project or none a project. Backup and bidirectional syncs take only project.", Example: "project"},
-			"projectName":          {Description: "Name of the project, or Swarm stack, the first run creates. Defaults to the sync name. In backup mode, and when projectId adopts a project, that project's name is used instead.", Example: "web-stack"},
+			"projectName":          {Description: "Name of the project, or Swarm stack, the first run creates. Defaults to the sync name. In backup mode, and when projectId adopts a project, that project's name is used instead.", Example: exampleSyncName},
 			"autoSync":             {Description: "Run the sync on a schedule every syncInterval minutes. A scheduled run of a deploy sync whose last run succeeded is skipped while the branch head is still that run's commit (backup and bidirectional syncs run every time). Default false for a deploy sync, true for a backup or bidirectional sync. The first run happens at creation either way."},
 			"syncInterval":         {Description: "Minutes between scheduled runs while autoSync is on. Default 60 for a deploy sync, 5 for a backup or bidirectional sync. Values under 1 run every minute.", Example: 60},
-			"syncDirectory":        {Description: syncDirectoryNote + " Default false. A backup sync refuses true."},
-			"pullImageAfterSync":   {Description: pullImageNote + " Default false. A backup sync refuses true."},
-			"redeployAfterSync":    {Description: redeployNote + " Default false. A backup sync refuses true."},
+			"syncDirectory":        {Description: syncDirectoryNote + defaultFalseNote + backupRefusesTrueNote},
+			"pullImageAfterSync":   {Description: pullImageNote + defaultFalseNote + backupRefusesTrueNote},
+			"redeployAfterSync":    {Description: redeployNote + defaultFalseNote + backupRefusesTrueNote},
 			"redeployPolicy":       {Description: redeployPolicyNote, Example: "never"},
 			"maxSyncFiles":         {Description: maxFilesNote + " Default: the gitSyncMaxFiles setting (500 unless changed)."},
 			"maxSyncTotalSize":     {Description: maxTotalSizeNote + " Default: the gitSyncMaxTotalSizeMb setting in bytes (50 MiB unless changed)."},
 			"maxSyncBinarySize":    {Description: maxBinarySizeNote + " Default: the gitSyncMaxBinarySizeMb setting in bytes (10 MiB unless changed)." + " A bidirectional sync takes 0 even when the field is left out."},
-			"preDeployScriptPath":  {Description: scriptPathNote + lifecycleGate, Example: "scripts/pre-deploy.sh"},
+			"preDeployScriptPath":  {Description: scriptPathNote + lifecycleGate, Example: exampleScriptPath},
 			"preDeployRunnerImage": {Description: runnerImageNote + lifecycleGate, Example: exampleRunnerImage},
-			"preDeployEnv":         {Description: envNote + lifecycleGate, Example: "MIGRATE=true"},
-			"preDeployExtraMounts": {Description: extraMountsNote + lifecycleGate, Example: "/srv/secrets:/secrets:ro"},
+			"preDeployEnv":         {Description: envNote + lifecycleGate, Example: examplePreDeployEnv},
+			"preDeployExtraMounts": {Description: extraMountsNote + lifecycleGate, Example: exampleExtraMount},
 			"preDeployTimeoutSec":  {Description: timeoutNote + " Default 60." + lifecycleGate, Example: 120},
 			"preDeployNetworkMode": {Description: networkModeNote + lifecycleGate, Example: "bridge"},
 		},
 		Example: map[string]any{
-			"name": "web-stack", "repositoryId": exampleRepositoryID, "branch": exampleBranch,
+			"name": exampleSyncName, "repositoryId": exampleRepositoryID, "branch": exampleBranch,
 			"composePath": exampleComposePath, "syncDirectory": true, "autoSync": true, "syncInterval": 15,
 		},
 		NextSteps: []string{
@@ -181,32 +195,32 @@ var overlay = toolutil.Overlay{
 	},
 	ActionImport: {
 		Usage:          "Creates syncs in bulk. Each item names its repository by git_repository name (gitRepo), not by URL or ID. Returns successCount, failedCount and errors (one message per failed item). The body is the array of items (syncName, gitRepo, branch, dockerComposePath, autoSync, syncInterval required). Every item becomes a deploy-mode project sync and runs its first sync at once, like gitops.create without projectId. An item counts as a success even when that first sync fails, so check lastSyncStatus with gitops.list or gitops.status. Items cannot set envContent, composeOverridePath or targetType: change those with gitops.update.",
-		RelatedActions: []string{"git_repository.list", ActionList, ActionCreate, ActionStatus},
+		RelatedActions: []string{actionGitRepositoryList, ActionList, ActionCreate, ActionStatus},
 		Params: map[string]toolutil.ParamNote{
 			"body":                        {Description: "The syncs to create, one object per sync. Each becomes a deploy-mode project sync made as `gitops.create` would, with its first run at once. An item that fails is reported in errors without stopping the others, but a pre-deploy field without the gitops:lifecycle permission refuses the whole import."},
-			"body[].syncName":             {Description: "Display name of the new sync, also the default projectName.", Example: "web-stack"},
+			"body[].syncName":             {Description: "Display name of the new sync, also the default projectName.", Example: exampleSyncName},
 			"body[].gitRepo":              {Description: "Exact name of a Git repository already in Arcane (the name field of `git_repository.list`), not its URL or ID. An unknown name, or a disabled repository, fails that item only.", Example: exampleRepoName},
 			"body[].branch":               {Description: "Branch to deploy from, from `git_repository.branches`.", Example: exampleBranch},
 			"body[].dockerComposePath":    {Description: "Path of the compose file from the repository root, such as stack/compose.yaml.", Example: exampleComposePath},
-			"body[].projectName":          {Description: "Name of the project the first run creates. Defaults to syncName.", Example: "web-stack"},
+			"body[].projectName":          {Description: "Name of the project the first run creates. Defaults to syncName.", Example: exampleSyncName},
 			"body[].autoSync":             {Description: "Run the sync on a schedule every syncInterval minutes. The first run happens at import either way."},
 			"body[].syncInterval":         {Description: "Minutes between scheduled runs while autoSync is on. Values under 1 run every minute.", Example: 60},
-			"body[].syncDirectory":        {Description: syncDirectoryNote + " Default false."},
-			"body[].pullImageAfterSync":   {Description: pullImageNote + " Default false."},
-			"body[].redeployAfterSync":    {Description: redeployNote + " Default false."},
+			"body[].syncDirectory":        {Description: syncDirectoryNote + defaultFalseNote},
+			"body[].pullImageAfterSync":   {Description: pullImageNote + defaultFalseNote},
+			"body[].redeployAfterSync":    {Description: redeployNote + defaultFalseNote},
 			"body[].redeployPolicy":       {Description: redeployPolicyNote, Example: "always"},
 			"body[].maxSyncFiles":         {Description: maxFilesNote + " Default: the gitSyncMaxFiles setting (500 unless changed)."},
 			"body[].maxSyncTotalSize":     {Description: maxTotalSizeNote + " Default: the gitSyncMaxTotalSizeMb setting in bytes (50 MiB unless changed)."},
 			"body[].maxSyncBinarySize":    {Description: maxBinarySizeNote + " Default: the gitSyncMaxBinarySizeMb setting in bytes (10 MiB unless changed)."},
-			"body[].preDeployScriptPath":  {Description: scriptPathNote + lifecycleGateImport, Example: "scripts/pre-deploy.sh"},
+			"body[].preDeployScriptPath":  {Description: scriptPathNote + lifecycleGateImport, Example: exampleScriptPath},
 			"body[].preDeployRunnerImage": {Description: runnerImageNote + lifecycleGateImport, Example: exampleRunnerImage},
-			"body[].preDeployEnv":         {Description: envNote + lifecycleGateImport, Example: "MIGRATE=true"},
-			"body[].preDeployExtraMounts": {Description: extraMountsNote + lifecycleGateImport, Example: "/srv/secrets:/secrets:ro"},
+			"body[].preDeployEnv":         {Description: envNote + lifecycleGateImport, Example: examplePreDeployEnv},
+			"body[].preDeployExtraMounts": {Description: extraMountsNote + lifecycleGateImport, Example: exampleExtraMount},
 			"body[].preDeployTimeoutSec":  {Description: timeoutNote + " Default 60." + lifecycleGateImport, Example: 120},
 			"body[].preDeployNetworkMode": {Description: networkModeNote + lifecycleGateImport, Example: "bridge"},
 		},
 		Example: map[string]any{"body": []any{map[string]any{
-			"syncName": "web-stack", "gitRepo": exampleRepoName, "branch": exampleBranch,
+			"syncName": exampleSyncName, "gitRepo": exampleRepoName, "branch": exampleBranch,
 			"dockerComposePath": exampleComposePath, "autoSync": true, "syncInterval": 60,
 		}}},
 		NextSteps: []string{"Every imported sync already ran once, and a failed first run still counts as a success: find the new syncs with `gitops.list` and check each lastSyncStatus with `gitops.status`."},
@@ -216,14 +230,14 @@ var overlay = toolutil.Overlay{
 		RelatedActions: []string{ActionGet, ActionSync, ActionList},
 		Params: map[string]toolutil.ParamNote{
 			"syncId":               {Description: syncIDNote, Example: exampleSyncID},
-			"name":                 {Description: "New display name of the sync. The project keeps its own name.", Example: "web-stack"},
+			"name":                 {Description: "New display name of the sync. The project keeps its own name.", Example: exampleSyncName},
 			"repositoryId":         {Description: "ID of another Git repository, from `git_repository.list`. On a backup or bidirectional sync its backupDirectory must not overlap another backup on that repository and branch, and the last-backup baseline is reset.", Example: exampleRepositoryID},
 			"branch":               {Description: "New branch, from `git_repository.branches`. It takes effect at the next run (`gitops.sync` runs one now). On a backup or bidirectional sync the same overlap check and baseline reset as for repositoryId apply.", Example: exampleBranch},
 			"composePath":          {Description: "New path of the compose file from the repository root, such as stack/compose.yaml. It takes effect at the next run. A backup sync refuses it, and a bidirectional one any value other than its own.", Example: exampleComposePath},
 			"composeOverridePath":  {Description: overrideNoteBase + " Empty goes back to detecting it.", Example: exampleOverridePath},
 			"envContent":           {Description: envContentNote + " Empty clears them, and the next run removes them from the project.", Example: exampleEnvContent},
 			"targetType":           {Description: "What the sync deploys: swarm_stack deploys the compose file as a Swarm stack named projectName (no pre-deploy script), project a project. Backup and bidirectional syncs take only project.", Example: "project"},
-			"projectName":          {Description: "Name used when the sync creates its project, and the stack name of a swarm_stack sync. A backup sync refuses it, and a bidirectional one any value other than its own.", Example: "web-stack"},
+			"projectName":          {Description: "Name used when the sync creates its project, and the stack name of a swarm_stack sync. A backup sync refuses it, and a bidirectional one any value other than its own.", Example: exampleSyncName},
 			"projectId":            {Description: "Ignored on update: a sync stays linked to its project (from `project.list`). To link another project, delete the sync and create a new one."},
 			"mode":                 {Description: "Ignored on update: a sync keeps the mode it was created with. To change it, delete the sync and create a new one."},
 			"backupDirectory":      {Description: "Ignored on update: a backup or bidirectional sync keeps the directory it was created with."},
@@ -232,17 +246,17 @@ var overlay = toolutil.Overlay{
 			"commitMessage":        {Description: commitMessageNote + " An empty string goes back to that default, leaving it out keeps the stored one.", Example: exampleCommitMessage},
 			"autoSync":             {Description: "Turn scheduled runs every syncInterval minutes on or off. Turning it on from off queues a run at once."},
 			"syncInterval":         {Description: "Minutes between scheduled runs while autoSync is on. Values under 1 run every minute.", Example: 30},
-			"syncDirectory":        {Description: syncDirectoryNote + " A backup sync refuses true."},
-			"pullImageAfterSync":   {Description: pullImageNote + " A backup sync refuses true."},
-			"redeployAfterSync":    {Description: redeployNote + " A backup sync refuses true."},
+			"syncDirectory":        {Description: syncDirectoryNote + backupRefusesTrueNote},
+			"pullImageAfterSync":   {Description: pullImageNote + backupRefusesTrueNote},
+			"redeployAfterSync":    {Description: redeployNote + backupRefusesTrueNote},
 			"redeployPolicy":       {Description: redeployPolicyNote + " Left out it keeps its value, and redeployAfterSync false sent alone sets running (never stays never).", Example: "running"},
 			"maxSyncFiles":         {Description: maxFilesNote},
 			"maxSyncTotalSize":     {Description: maxTotalSizeNote},
 			"maxSyncBinarySize":    {Description: maxBinarySizeNote},
-			"preDeployScriptPath":  {Description: scriptPathNote + " Empty removes the hook." + lifecycleGate, Example: "scripts/pre-deploy.sh"},
+			"preDeployScriptPath":  {Description: scriptPathNote + " Empty removes the hook." + lifecycleGate, Example: exampleScriptPath},
 			"preDeployRunnerImage": {Description: runnerImageNote + " Empty falls back to that setting." + lifecycleGate, Example: exampleRunnerImage},
-			"preDeployEnv":         {Description: envNote + " Empty clears it." + lifecycleGate, Example: "MIGRATE=true"},
-			"preDeployExtraMounts": {Description: extraMountsNote + " Empty clears them." + lifecycleGate, Example: "/srv/secrets:/secrets:ro"},
+			"preDeployEnv":         {Description: envNote + " Empty clears it." + lifecycleGate, Example: examplePreDeployEnv},
+			"preDeployExtraMounts": {Description: extraMountsNote + " Empty clears them." + lifecycleGate, Example: exampleExtraMount},
 			"preDeployTimeoutSec":  {Description: timeoutNote + lifecycleGate, Example: 120},
 			"preDeployNetworkMode": {Description: networkModeNote + " Empty resets it to none." + lifecycleGate, Example: "bridge"},
 		},

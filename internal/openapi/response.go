@@ -233,11 +233,7 @@ func nullableType(t any) any {
 func relaxSubschemas(out map[string]any) {
 	for _, k := range []string{"properties", "patternProperties"} {
 		if m, ok := out[k].(map[string]any); ok {
-			r := make(map[string]any, len(m))
-			for name, sub := range m {
-				r[name] = relaxSub(sub)
-			}
-			out[k] = r
+			out[k] = relaxNamed(m)
 		}
 	}
 	for _, k := range []string{"additionalProperties", "items"} {
@@ -259,6 +255,15 @@ func relaxSubschemas(out map[string]any) {
 		}
 		out[k] = r
 	}
+}
+
+// relaxNamed relaxes the subschemas a keyword holds by name, in a new map.
+func relaxNamed(m map[string]any) map[string]any {
+	r := make(map[string]any, len(m))
+	for name, sub := range m {
+		r[name] = relaxSub(sub)
+	}
+	return r
 }
 
 // relaxSub relaxes a subschema; a boolean schema stays as it is.

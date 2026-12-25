@@ -107,7 +107,7 @@ func (p *serverPool) holds(id string) bool {
 func TestServerPool_SameKey_ReusesItsServer(t *testing.T) {
 	p, _ := newTestPool(t, 2, 0)
 	a := mustAcquire(t, p, "a")
-	if again := mustAcquire(t, p, "a"); again != a {
+	if mustAcquire(t, p, "a") != a {
 		t.Fatal("a second acquire of the same key built another server")
 	}
 	got := p.lookup("a")

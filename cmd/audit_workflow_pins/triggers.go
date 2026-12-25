@@ -95,47 +95,85 @@ func localCallee(uses string) (string, bool) {
 // but workflow_call, and when it names workflow_call, those of every
 // workflow of the directory that calls it, through any chain of calls.
 func workflowEvents(wfs []*workflowFile) map[string]map[string]bool {
-	own := map[string]map[string]bool{}
-	reusable := map[string]bool{}
-	callers := map[string][]string{}
-	for _, wf := range wfs {
-		name := filepath.Base(wf.path)
-		own[name] = map[string]bool{}
-		for _, event := range onEvents(wf.on) {
-			if event == workflowCall {
-				reusable[name] = true
-				continue
-			}
-			own[name][event] = true
-		}
-		for _, j := range wf.jobs {
-			if callee, ok := localCallee(j.uses); ok {
-				callers[callee] = append(callers[callee], name)
-			}
-		}
-	}
-	var collect func(name string, into, seen map[string]bool)
-	collect = func(name string, into, seen map[string]bool) {
-		if seen[name] {
-			return
-		}
-		seen[name] = true
-		for event := range own[name] {
-			into[event] = true
-		}
-		if reusable[name] {
-			for _, caller := range callers[name] {
-				collect(caller, into, seen)
-			}
-		}
-	}
+	calls := callsOf(wfs)
 	out := map[string]map[string]bool{}
-	for name := range own {
+	for name := range calls.own {
 		into := map[string]bool{}
-		collect(name, into, map[string]bool{})
+		calls.collect(name, into, map[string]bool{})
 		out[name] = into
 	}
 	return out
+}
+
+// workflowCalls is how the workflows of the directory start, by base name.
+type workflowCalls struct {
+	own      map[string]map[string]bool // the events each one's on: names, but workflow_call
+	reusable map[string]bool            // the ones whose on: names workflow_call
+	callers  map[string][]string        // the workflows with a job that calls each one
+}
+
+// callsOf reads how each of wfs starts.
+func callsOf(wfs []*workflowFile) workflowCalls {
+	c := workflowCalls{own: map[string]map[string]bool{}, reusable: map[string]bool{}, callers: map[string][]string{}}
+	for _, wf := range wfs {
+		name := filepath.Base(wf.path)
+		c.own[name] = map[string]bool{}
+		for _, event := range onEvents(wf.on) {
+			if event == workflowCall {
+				c.reusable[name] = true
+				continue
+			}
+			c.own[name][event] = true
+		}
+		for _, j := range wf.jobs {
+			if callee, ok := localCallee(j.uses); ok {
+				c.callers[callee] = append(c.callers[callee], name)
+			}
+		}
+	}
+	return c
+}
+
+// collect adds to into the events of the workflow name and of those that
+// call it, through any chain of calls. seen holds the ones already visited,
+// so a cycle ends.
+func (c workflowCalls) collect(name string, into, seen map[string]bool) {
+	if seen[name] {
+		return
+	}
+	seen[name] = true
+	for event := range c.own[name] {
+		into[event] = true
+	}
+	if c.reusable[name] {
+		for _, caller := range c.callers[name] {
+			c.collect(caller, into, seen)
+		}
+	}
+}
+
+// idleTests reports the comparisons of one condition that name an event the
+// workflow does not run on, so they always come out the same.
+func idleTests(file, where string, line int, tests []eventTest, events map[string]bool) []finding {
+	runsOn := "none"
+	if len(events) > 0 {
+		runsOn = strings.Join(sortedKeys(events), ", ")
+	}
+	var findings []finding
+	for _, t := range tests {
+		if events[t.event] {
+			continue
+		}
+		outcome := "never holds: what it guards is skipped and the run still succeeds"
+		if t.op == "!=" {
+			outcome = "always holds and excludes nothing"
+		}
+		findings = append(findings, finding{file: file, line: line, rule: ruleTrigger, msg: fmt.Sprintf(
+			"%s: if: compares github.event_name %s '%s', an event this workflow does not run on (it runs on: %s), so the comparison %s",
+			where, t.op, t.written, runsOn, outcome,
+		)})
+	}
+	return findings
 }
 
 // auditTriggers holds a workflow's conditions to the events it runs on and
@@ -144,25 +182,10 @@ func workflowEvents(wfs []*workflowFile) map[string]map[string]bool {
 // (workflowEvents). It returns the findings and the number of comparisons
 // read.
 func auditTriggers(wf *workflowFile, events map[string]bool) (findings []finding, count int) {
-	runsOn := "none"
-	if len(events) > 0 {
-		runsOn = strings.Join(sortedKeys(events), ", ")
-	}
 	check := func(where string, cond scalar) {
-		for _, t := range eventTests(cond.value) {
-			count++
-			if events[t.event] {
-				continue
-			}
-			outcome := "never holds: what it guards is skipped and the run still succeeds"
-			if t.op == "!=" {
-				outcome = "always holds and excludes nothing"
-			}
-			findings = append(findings, finding{file: wf.path, line: cond.line, rule: ruleTrigger, msg: fmt.Sprintf(
-				"%s: if: compares github.event_name %s '%s', an event this workflow does not run on (it runs on: %s), so the comparison %s",
-				where, t.op, t.written, runsOn, outcome,
-			)})
-		}
+		tests := eventTests(cond.value)
+		count += len(tests)
+		findings = append(findings, idleTests(wf.path, where, cond.line, tests, events)...)
 	}
 	for _, j := range wf.jobs {
 		check("job "+j.id, j.cond)

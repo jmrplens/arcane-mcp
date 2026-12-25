@@ -23,6 +23,11 @@ const (
 	ActionUpdate    = "podman_quadlet.update"
 )
 
+// Values that several actions share.
+const (
+	pathAgentsIdPodmanQuadletsName = "/agents/{id}/podman/quadlets/{name}"
+)
+
 // generatedSpecs returns the declarations derived from the Arcane spec
 // and api/actions.yaml. Operation and InputSchema are attached when the
 // catalog is built.
@@ -37,7 +42,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		},
 		{
 			ID: ActionDelete, Domain: Domain, Action: "delete",
-			OperationID: "delete-podman-quadlet", Method: "DELETE", Path: "/agents/{id}/podman/quadlets/{name}",
+			OperationID: "delete-podman-quadlet", Method: "DELETE", Path: pathAgentsIdPodmanQuadletsName,
 			Title:       "Remove quadlet",
 			Description: "Remove quadlet",
 			Mutating:    true, Destructive: true, Idempotent: true,
@@ -51,7 +56,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		},
 		{
 			ID: ActionGet, Domain: Domain, Action: "get",
-			OperationID: "get-podman-quadlet", Method: "GET", Path: "/agents/{id}/podman/quadlets/{name}",
+			OperationID: "get-podman-quadlet", Method: "GET", Path: pathAgentsIdPodmanQuadletsName,
 			Title:       "Get quadlet",
 			Description: "Get a quadlet with its unit status and backing containers",
 			Mutating:    false, Destructive: false, Idempotent: true,
@@ -66,7 +71,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		},
 		{
 			ID: ActionLifecycle, Domain: Domain, Action: "lifecycle",
-			OperationID: "podman-quadlet-action", Method: "POST", Path: "/agents/{id}/podman/quadlets/{name}",
+			OperationID: "podman-quadlet-action", Method: "POST", Path: pathAgentsIdPodmanQuadletsName,
 			Title:       "Run quadlet lifecycle action",
 			Description: "Start, stop, or restart the quadlet's systemd unit",
 			Mutating:    true, Destructive: true, Idempotent: false,
@@ -88,7 +93,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		},
 		{
 			ID: ActionUpdate, Domain: Domain, Action: "update",
-			OperationID: "update-podman-quadlet", Method: "PUT", Path: "/agents/{id}/podman/quadlets/{name}",
+			OperationID: "update-podman-quadlet", Method: "PUT", Path: pathAgentsIdPodmanQuadletsName,
 			Title:       "Update quadlet",
 			Description: "Replace a quadlet file, keeping its application",
 			Mutating:    true, Destructive: true, Idempotent: true,

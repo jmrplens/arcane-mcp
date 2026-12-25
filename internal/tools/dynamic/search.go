@@ -206,25 +206,21 @@ type queryTerm struct {
 func expandQuery(terms []string) []queryTerm {
 	var expanded []queryTerm
 	seen := map[string]bool{}
+	add := func(t queryTerm) {
+		if !seen[t.word] {
+			expanded = append(expanded, t)
+			seen[t.word] = true
+		}
+	}
 	for _, t := range terms {
 		w := stem(t)
-		if !seen[w] {
-			expanded = append(expanded, queryTerm{w, false, w})
-			seen[w] = true
-		}
+		add(queryTerm{w, false, w})
 		for _, eq := range equivalents[w] {
-			if !seen[eq] {
-				expanded = append(expanded, queryTerm{eq, false, w})
-				seen[eq] = true
-			}
+			add(queryTerm{eq, false, w})
 		}
 		for _, syn := range synonyms[t] {
 			for _, sw := range tokenize(strings.ReplaceAll(syn, "_", " ")) {
-				sw = stem(sw)
-				if !seen[sw] {
-					expanded = append(expanded, queryTerm{sw, true, w})
-					seen[sw] = true
-				}
+				add(queryTerm{stem(sw), true, w})
 			}
 		}
 	}
@@ -298,7 +294,7 @@ func (d *docIndex) shapeBonus(terms []string, domainHit, actionHit map[string]bo
 	case len(domainHit) > 0 && len(actionHit) > 0:
 		// The query names both the resource and the verb.
 		score += 15
-	case len(domainHit) > 0 && len(rest) == 0 && (d.spec.Action == "list" || d.spec.Action == "get"):
+	case len(domainHit) > 0 && len(rest) == 0 && d.readsPlainly():
 		// A bare resource name ("settings") means its list or get.
 		score += 20
 	}
@@ -307,21 +303,33 @@ func (d *docIndex) shapeBonus(terms []string, domainHit, actionHit map[string]bo
 		score += 20
 	}
 	// Prefer domains and actions without words the query did not ask for.
-	for w := range d.domain {
-		if !domainHit[w] && len(domainHit) > 0 {
-			score -= 5
-		}
-	}
-	for w := range d.action {
-		if !actionHit[w] && len(actionHit) > 0 {
-			score -= 2
-		}
-	}
+	score -= 5*unasked(d.domain, domainHit) + 2*unasked(d.action, actionHit)
 	// Prefer the plain verb of a domain (list/get) on ties.
-	if d.spec.Action == "list" || d.spec.Action == "get" {
+	if d.readsPlainly() {
 		score++
 	}
 	return score
+}
+
+// readsPlainly reports whether the action is its domain's plain verb, list
+// or get.
+func (d *docIndex) readsPlainly() bool {
+	return d.spec.Action == "list" || d.spec.Action == "get"
+}
+
+// unasked is how many of words the query did not hit, or 0 when it hit
+// none: then the words say nothing about how well they match.
+func unasked(words, hit map[string]bool) int {
+	if len(hit) == 0 {
+		return 0
+	}
+	n := 0
+	for w := range words {
+		if !hit[w] {
+			n++
+		}
+	}
+	return n
 }
 
 // aliasIs reports whether the query's words, stemmed, are exactly the

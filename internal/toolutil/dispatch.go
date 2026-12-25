@@ -116,29 +116,9 @@ func dispatch(ctx context.Context, deps *Deps, policy Policy, call Call, rec *au
 		rec.refuse(ReasonOlderArcane)
 		return ErrorResult(msg)
 	}
-	if err := spec.ValidateArgs(args); err != nil {
+	if msg := argsRefusal(spec, args); msg != "" {
 		rec.refuse(ReasonInvalidArgs)
-		return ErrorResult(err.Error())
-	}
-	if err := spec.PathArgsError(args); err != nil {
-		rec.refuse(ReasonInvalidArgs)
-		return ErrorResult(fmt.Sprintf("invalid params for %s: %v. %s", spec.ID, err, spec.ParamsHint()))
-	}
-	if err := EnvironmentArgError(args); err != nil {
-		rec.refuse(ReasonInvalidArgs)
-		return ErrorResult(fmt.Sprintf("invalid params for %s: %v.", spec.ID, err))
-	}
-	if spec.ArgsCheck != nil {
-		if err := spec.ArgsCheck(args); err != nil {
-			rec.refuse(ReasonInvalidArgs)
-			return ErrorResult(fmt.Sprintf("invalid params for %s: %v.", spec.ID, err))
-		}
-	}
-	if spec.Mutating {
-		if name := markedArgument(args); name != "" {
-			rec.refuse(ReasonInvalidArgs)
-			return ErrorResult("invalid params for " + spec.ID + ": " + name + markedArgumentRefusal)
-		}
+		return ErrorResult(msg)
 	}
 	j, judged := judge(ctx, deps, policy, call, args)
 	if j.err != nil {
@@ -162,6 +142,31 @@ func dispatch(ctx context.Context, deps *Deps, policy Policy, call Call, rec *au
 		return previewResult(deps, spec, args, j)
 	}
 	return run(ctx, deps, policy, call, args, rec)
+}
+
+// argsRefusal validates the arguments of a call, in the order Dispatch
+// gives: it is why they are refused, or "".
+func argsRefusal(spec *ActionSpec, args map[string]any) string {
+	if err := spec.ValidateArgs(args); err != nil {
+		return err.Error()
+	}
+	if err := spec.PathArgsError(args); err != nil {
+		return fmt.Sprintf("invalid params for %s: %v. %s", spec.ID, err, spec.ParamsHint())
+	}
+	if err := EnvironmentArgError(args); err != nil {
+		return fmt.Sprintf("invalid params for %s: %v.", spec.ID, err)
+	}
+	if spec.ArgsCheck != nil {
+		if err := spec.ArgsCheck(args); err != nil {
+			return fmt.Sprintf("invalid params for %s: %v.", spec.ID, err)
+		}
+	}
+	if spec.Mutating {
+		if name := markedArgument(args); name != "" {
+			return "invalid params for " + spec.ID + ": " + name + markedArgumentRefusal
+		}
+	}
+	return ""
 }
 
 // confirm decides a destructive call that came without confirm: true. It

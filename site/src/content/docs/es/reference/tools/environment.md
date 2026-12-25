@@ -140,7 +140,7 @@ An agent presents an enrollment token to register itself and receive its own age
 - **Acceso:** ninguno (sin autenticación)
 - **Uso:** Enrolls an agent the way the agent binary does on first start, so it is normally not needed: arcaneEnrollmentToken (arc_etkn_..., from environment.enrollment_token_create or environment.deployment_snippets, sent as the X-Arcane-Enrollment-Token header) and, when an agent re-enrolls, arcaneAgentToken (its current agent token, sent as X-Arcane-Agent-Token) are the only credentials sent, never ARCANE_API_KEY. hostname is required. A token bound to an environment enrolls into it and issues that environment a new agent token: the old one stops working, the agent using it is disconnected, and the environment goes back to pending until an agent connects with the new token, so every call needs confirm=true. An unbound token creates a new pending environment named after hostname (Agent when it is empty), or, with swarmNodeId and swarmClusterId of a cluster an environment of Arcane manages, the hidden environment of that Swarm node's agent. Each enrollment spends one use of the token: a used-up, revoked or unknown token gives 401 "invalid enrollment token". Nothing is spent, and the existing environment and agent token come back, when arcaneAgentToken belongs to an enabled environment the token may enroll into (the one it is bound to, or any for an unbound token), or when requestId repeats an earlier enrollment. Returns environmentId and the agent token, a secret.
 - **Acciones relacionadas:** `environment.enrollment_token_create`, `environment.deployment_snippets`, `environment.get`
-- **Ejemplo:** `{"arcaneEnrollmentToken":"arc_etkn_aHR0cHM6Ly9hcmNhbmUuZXhhbXBsZS5jb20.4f1c9a52d8474b0e9a6f2c71e5d84b19c2e07a5d9b13f68e41a0d7c5b92e3f60","hostname":"docker1.example.com","requestId":"f3886a99-53fd-4919-9736-1f34fe69c0fa"}`
+- **Ejemplo:** `{"arcaneEnrollmentToken":"arc_etkn_aHR0cHM6Ly9hcmNhbmUuZXhhbXBsZS5jb20.deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef","hostname":"docker1.example.com","requestId":"f3886a99-53fd-4919-9736-1f34fe69c0fa"}`
 - **Siguientes pasos:**
   - An agent started with the returned token connects through its tunnel: check it with `environment.test` on the returned environmentId.
 
@@ -195,7 +195,7 @@ Create a token agents use to register themselves.
 - **Credenciales:** clave de API de usuario, sesión iniciada
 - **Uso:** Revokes an enrollment token (id from environment.enrollment_token_list), so no further agent can enroll with it: an agent started with it that has not enrolled yet fails with 401. Agents already enrolled keep their own agent tokens and stay connected. An unknown ID gives 404.
 - **Acciones relacionadas:** `environment.enrollment_token_list`, `environment.enrollment_token_create`
-- **Ejemplo:** `{"id":"c41f0b7e-2d9a-4e63-8a15-6b37d0e2f9c4"}`
+- **Ejemplo:** `{"id":"33333333-3333-4333-8333-333333333333"}`
 
 **Parámetros:**
 
@@ -233,7 +233,7 @@ Create a token agents use to register themselves.
 - **Nota de acceso:** A token bound to an environment is revealed only to a caller that also holds environments:pair in that environment.
 - **Uso:** Reveals the secret of one enrollment token (id from environment.enrollment_token_list), arc_etkn_... in token. A token bound to an environment is revealed only to a caller that also holds environments:pair in that environment (403 otherwise), and an unknown ID gives 404. Each reveal is recorded as an event. Treat the answer as a secret: anyone holding the token can enroll an agent until it is revoked or used up.
 - **Acciones relacionadas:** `environment.enrollment_token_list`, `environment.enrollment_token_delete`
-- **Ejemplo:** `{"id":"c41f0b7e-2d9a-4e63-8a15-6b37d0e2f9c4"}`
+- **Ejemplo:** `{"id":"33333333-3333-4333-8333-333333333333"}`
 
 **Parámetros:**
 
@@ -374,7 +374,7 @@ Agent sends API key to complete environment pairing
 - **Acceso:** ninguno (sin autenticación)
 - **Uso:** Completes pairing the way an older agent does, so it is normally not needed: apiKey is an environment's agent token (arc_..., the token environment.enroll returns) and is the only credential sent. The environment it belongs to must still be pending, that is enrolled (or re-enrolled) and not connected since (otherwise 400 "not in pending status"), and pairing records it as online, which shows as offline until its agent's tunnel connects, and pushes to it in the background the manager's registries, S3 destinations, git repositories and, since Arcane v3.5.0, the plugins the manager distributes to its agents. No apiKey gives 400, an unknown or expired key 401, and a valid key that belongs to no environment (a user's API key) 400 "not linked to an environment". Arcane v3 agents enroll with an enrollment token and connect without this step.
 - **Acciones relacionadas:** `environment.create`, `environment.get`, `environment.enroll`
-- **Ejemplo:** `{"apiKey":"arc_88ab51b9b2094399615a4cf7708ed5669b6407c877a84cfa4dd09f6fe2a7988b"}`
+- **Ejemplo:** `{"apiKey":"arc_deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef"}`
 
 **Parámetros:**
 

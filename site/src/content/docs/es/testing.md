@@ -185,6 +185,9 @@ Una ejecución es lenta. Con dos procesos en cuatro núcleos compartidos, `inter
 - **Caracteres y rutas que se rechazan en ambos casos**: DEL frente a `unicode.MaxASCII`, y `filepath.Separator` junto a `/` en Linux, donde ambos son el mismo byte.
 - **Tiempos que nunca deciden**: el tiempo de espera de una conexión cuyos llamadores fijan todos un plazo más corto, y los intervalos de sondeo del harness de pruebas.
 - **Una guarda cuya división da la misma respuesta**: `measured > 0` frente a `>= 0` en `cmd/audit_tokens`. Una cifra dividida por una medida de cero es infinita o no es un número, y ninguna de las dos entra en la tolerancia.
+- **Una guarda sin la cual la respuesta es la misma**: `sameValue`, en `toolutil`, separa primero las cadenas, los números y los demás tipos, y dos valores de tipos distintos también son desiguales sin ese paso.
+- **Una guarda que siempre se cumple**: la descarga de un texto, en `toolutil`, siempre tiene un tipo de contenido y un tamaño que mostrar, así que su `len(rest) > 0` nunca es falso.
+- **Una lista que solo se lee donde ambas formas la llenan igual**: `cmd/audit_e2e_coverage` anota los tests que llamaron a una acción fuera de una limpieza, y lee esa lista solo para una acción sin llamadas de limpieza, donde cada test registrado tiene alguna llamada.
 - **El generador de la marca** (`cmd/gen_brand`). Su única entrada es su diseño fijo, y un test compara toda su salida con los ficheros versionados, así que un mutante que vive deja todos los ficheros como estaban.
 
 **Carencias conocidas**, que no son equivalentes:

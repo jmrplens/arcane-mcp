@@ -157,19 +157,9 @@ func claimsIn(source, body string) []claim {
 // lineClaims are the token and size figures of one line, each given to the
 // surface named last before it (figures before any surface are skipped).
 func lineClaims(source string, n int, line string) []claim {
-	surfaceAt := surfaceWord.FindAllStringSubmatchIndex(line, -1)
-	owner := func(pos int) string {
-		s := ""
-		for _, m := range surfaceAt {
-			if m[0] < pos {
-				s = line[m[2]:m[3]]
-			}
-		}
-		return s
-	}
 	var out []claim
 	for _, m := range tokenFigure.FindAllStringSubmatchIndex(line, -1) {
-		if s := owner(m[0]); s != "" {
+		if s := surfaceBefore(line, m[0]); s != "" {
 			v := parseNumber(line[m[2]:m[3]])
 			if m[4] >= 0 {
 				v *= 1000
@@ -178,7 +168,7 @@ func lineClaims(source string, n int, line string) []claim {
 		}
 	}
 	for _, m := range sizeFigure.FindAllStringSubmatchIndex(line, -1) {
-		if s := owner(m[0]); s != "" {
+		if s := surfaceBefore(line, m[0]); s != "" {
 			v := parseNumber(line[m[2]:m[3]]) * 1000
 			if line[m[4]:m[5]] == "MB" {
 				v *= 1000
@@ -187,6 +177,17 @@ func lineClaims(source string, n int, line string) []claim {
 		}
 	}
 	return out
+}
+
+// surfaceBefore is the surface line names last before pos, or "".
+func surfaceBefore(line string, pos int) string {
+	s := ""
+	for _, m := range surfaceWord.FindAllStringSubmatchIndex(line, -1) {
+		if m[0] < pos {
+			s = line[m[2]:m[3]]
+		}
+	}
+	return s
 }
 
 // parseNumber reads "18 000", "18,000", "1.5" or "1,5": a separator followed

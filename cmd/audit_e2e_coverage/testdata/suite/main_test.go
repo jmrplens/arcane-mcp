@@ -25,7 +25,7 @@ type T struct {
 type ledgerT struct{}
 
 // call shares its name with T.call but not its shape.
-func (l *ledgerT) call(t *T, id, surface string, kind string, res *Result) {}
+func (l *ledgerT) call(t *T, id, surface, kind string, res *Result) {}
 
 func (t *T) Call(id string, params map[string]any, confirm bool) *Result {
 	return t.call(id, params, confirm, "call")

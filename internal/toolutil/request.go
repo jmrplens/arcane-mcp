@@ -23,6 +23,6 @@ func RequestHandler(build func(deps *Deps, args map[string]any) (arcane.Request,
 		if err != nil {
 			return nil, err
 		}
-		return ReadResponse(deps, resp)
+		return ReadResponse(ctx, deps, resp)
 	}
 }

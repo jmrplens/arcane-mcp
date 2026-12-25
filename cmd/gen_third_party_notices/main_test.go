@@ -197,6 +197,21 @@ func TestGenerate_BadStream_Error(t *testing.T) {
 	}
 }
 
+// A module keeps the directories of its linked packages, but for its own
+// and for a package go list gives none.
+func TestAddPackage_KeepsPackageDirsBelowTheModule(t *testing.T) {
+	mod := &listedModule{Path: "x.org/m", Version: "v1.0.0", Dir: "/m"}
+	modules := map[string]*module{}
+	for importPath, dir := range map[string]string{"x.org/m": "/m", "x.org/m/sub": "/m/sub", "x.org/m/none": ""} {
+		if err := addPackage(modules, listedPackage{ImportPath: importPath, Dir: dir, Module: mod}, twoTargets[0]); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := modules["x.org/m"].pkgDirs; len(got) != 1 || got["x.org/m/sub"] != "/m/sub" {
+		t.Errorf("package directories %v, want only the one of x.org/m/sub", got)
+	}
+}
+
 func TestSubdirTexts_UnreadableDir_Error(t *testing.T) {
 	root := t.TempDir()
 	m := &module{path: "x.org/m", dir: root, pkgDirs: map[string]string{
@@ -315,14 +330,46 @@ func TestCommittedNotices_RealModule_AreCurrent(t *testing.T) {
 	}
 	t.Chdir(root)
 	var stdout, stderr bytes.Buffer
-	if code := realMain([]string{"-check"}, &stdout, &stderr, goTool{}); code != 0 {
+	if code := realMain([]string{"-check"}, &stdout, &stderr, newGoTool()); code != 0 {
 		t.Fatalf("exit %d: %s", code, stderr.String())
 	}
 }
 
 func TestGoTool_OutsideModule_ListDepsErrors(t *testing.T) {
 	t.Chdir(t.TempDir())
-	if _, err := (goTool{}).ListDeps("./nothing", target{"linux", "amd64"}); err == nil {
-		t.Fatal("go list succeeded outside a module")
+	_, err := newGoTool().ListDeps("./nothing", target{"linux", "amd64"})
+	if err == nil || !strings.Contains(err.Error(), "go list -deps ./nothing for linux/amd64") {
+		t.Fatalf("go list outside a module: %v", err)
+	}
+}
+
+// TestGoTool_PathWithoutGo_RunsTheToolchainsGo: the go command is run by its
+// path below the toolchain's root, so what PATH holds does not matter.
+func TestGoTool_PathWithoutGo_RunsTheToolchainsGo(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+	root, err := newGoTool().GOROOT()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !filepath.IsAbs(root) {
+		t.Errorf("GOROOT = %q, want an absolute path", root)
+	}
+}
+
+// TestGoTool_UnusableRoot_Errors: without a root nothing is run (a relative
+// bin/go would be looked for in the working directory), and a root without
+// a go command is reported by the call that needed it.
+func TestGoTool_UnusableRoot_Errors(t *testing.T) {
+	for _, c := range []struct{ root, list, goroot string }{
+		{root: "", list: "root of the Go toolchain is unknown", goroot: "root of the Go toolchain is unknown"},
+		{root: t.TempDir(), list: "go list -deps ./x for linux/amd64", goroot: "go env GOROOT"},
+	} {
+		tool := goTool{root: c.root}
+		if _, err := tool.ListDeps("./x", target{"linux", "amd64"}); err == nil || !strings.Contains(err.Error(), c.list) {
+			t.Errorf("ListDeps with root %q: %v, want %q", c.root, err, c.list)
+		}
+		if _, err := tool.GOROOT(); err == nil || !strings.Contains(err.Error(), c.goroot) {
+			t.Errorf("GOROOT with root %q: %v, want %q", c.root, err, c.goroot)
+		}
 	}
 }

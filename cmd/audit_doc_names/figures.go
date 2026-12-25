@@ -115,22 +115,44 @@ var releasedSection = regexp.MustCompile(`^## v\d`)
 func scanFigures(t text, c counts, allow func(source, phrase string) bool) []figureFinding {
 	page := strings.HasSuffix(t.source, ".md") || strings.HasSuffix(t.source, ".mdx")
 	var out []figureFinding
-	for i, line := range strings.Split(t.body, "\n") {
-		if strings.HasSuffix(t.source, "/changelog.md") && releasedSection.MatchString(line) {
-			break // releases are listed newest first: only history follows
-		}
+	for i, line := range currentLines(t) {
 		for _, r := range figureRules {
 			if r.pages && !page {
 				continue
 			}
-			for _, m := range r.re.FindAllStringSubmatch(line, -1) {
-				n, ok := firstNumber(m[1:])
-				if !ok || (r.notSuffix != "" && strings.HasSuffix(m[0], r.notSuffix)) || slices.Contains(c[r.kind], n) || allow(t.source, m[0]) {
-					continue
+			for _, phrase := range r.wrong(line, c[r.kind]) {
+				if !allow(t.source, phrase) {
+					out = append(out, figureFinding{source: t.source, line: i + 1, phrase: phrase, kind: r.kind, want: c[r.kind]})
 				}
-				out = append(out, figureFinding{source: t.source, line: i + 1, phrase: m[0], kind: r.kind, want: c[r.kind]})
 			}
 		}
+	}
+	return out
+}
+
+// currentLines returns the lines of t that describe this catalog: all of
+// them, but in a changelog those above the first released section, since
+// releases are listed newest first and only history follows.
+func currentLines(t text) []string {
+	lines := strings.Split(t.body, "\n")
+	if strings.HasSuffix(t.source, "/changelog.md") {
+		if i := slices.IndexFunc(lines, releasedSection.MatchString); i >= 0 {
+			return lines[:i]
+		}
+	}
+	return lines
+}
+
+// wrong returns the phrases of line in which r reads a figure that is none
+// of want.
+func (r figureRule) wrong(line string, want []int) []string {
+	var out []string
+	for _, m := range r.re.FindAllStringSubmatch(line, -1) {
+		n, ok := firstNumber(m[1:])
+		if !ok || (r.notSuffix != "" && strings.HasSuffix(m[0], r.notSuffix)) || slices.Contains(want, n) {
+			continue
+		}
+		out = append(out, m[0])
 	}
 	return out
 }

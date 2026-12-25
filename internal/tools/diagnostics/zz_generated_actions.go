@@ -26,6 +26,11 @@ const (
 	ActionSnapshot        = "diagnostics.snapshot"
 )
 
+// Values that several actions share.
+const (
+	sinceV320 = "v3.2.0"
+)
+
 // handWritten lists the actions this package must give a Handler and
 // InputSchema in its overlay: their routes are outside the OpenAPI document.
 var handWritten = []string{
@@ -61,7 +66,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		{
 			ID: ActionPprofCmdline, Domain: Domain, Action: "pprof_cmdline",
 			OperationID: "pprof-cmdline", Method: "GET", Path: "/agents/{id}/debug/pprof/cmdline",
-			Since:       "v3.2.0",
+			Since:       sinceV320,
 			Title:       "Get the process command line",
 			Description: "Get the process command line",
 			Mutating:    false, Destructive: false, Idempotent: true,
@@ -69,7 +74,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		{
 			ID: ActionPprofCpuProfile, Domain: Domain, Action: "pprof_cpu_profile",
 			OperationID: "pprof-profile", Method: "GET", Path: "/agents/{id}/debug/pprof/profile",
-			Since:       "v3.2.0",
+			Since:       sinceV320,
 			Title:       "Capture a CPU profile",
 			Description: "Capture a CPU profile",
 			Mutating:    false, Destructive: false, Idempotent: true,
@@ -77,7 +82,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		{
 			ID: ActionPprofIndex, Domain: Domain, Action: "pprof_index",
 			OperationID: "pprof-index-slash", Method: "GET", Path: "/agents/{id}/debug/pprof/",
-			Since:       "v3.2.0",
+			Since:       sinceV320,
 			Title:       "List available pprof profiles",
 			Description: "List available pprof profiles",
 			Mutating:    false, Destructive: false, Idempotent: true,
@@ -85,7 +90,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		{
 			ID: ActionPprofProfile, Domain: Domain, Action: "pprof_profile",
 			OperationID: "pprof-named-profile", Method: "GET", Path: "/agents/{id}/debug/pprof/{name}",
-			Since:       "v3.2.0",
+			Since:       sinceV320,
 			Title:       "Get a named runtime profile",
 			Description: "Get a named runtime profile",
 			Mutating:    false, Destructive: false, Idempotent: true,
@@ -93,7 +98,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		{
 			ID: ActionPprofSymbol, Domain: Domain, Action: "pprof_symbol",
 			OperationID: "pprof-symbol-lookup", Method: "POST", Path: "/agents/{id}/debug/pprof/symbol",
-			Since:       "v3.2.0",
+			Since:       sinceV320,
 			Title:       "Look up program counters",
 			Description: "Look up program counters",
 			Mutating:    false, Destructive: false, Idempotent: true,
@@ -101,7 +106,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		{
 			ID: ActionPprofTrace, Domain: Domain, Action: "pprof_trace",
 			OperationID: "pprof-trace", Method: "GET", Path: "/agents/{id}/debug/pprof/trace",
-			Since:       "v3.2.0",
+			Since:       sinceV320,
 			Title:       "Capture an execution trace",
 			Description: "Capture an execution trace",
 			Mutating:    false, Destructive: false, Idempotent: true,

@@ -56,16 +56,8 @@ func LogsHandler(idProperty, pathTemplate string) toolutil.Handler {
 		if err != nil {
 			return nil, err
 		}
-		q := url.Values{}
-		q.Set("follow", strconv.FormatBool(in.Follow))
-		q.Set("tail", firstNonEmpty(in.Tail, "100"))
-		if in.Since != "" {
-			q.Set("since", in.Since)
-		}
-		q.Set("timestamps", strconv.FormatBool(in.Timestamps))
-		q.Set("format", "json")
 		path := expand(pathTemplate, env, resID)
-		conn, err := deps.Client.DialWebSocket(ctx, path, q, false)
+		conn, err := deps.Client.DialWebSocket(ctx, path, logsQuery(in), false)
 		if err != nil {
 			return nil, err
 		}
@@ -89,17 +81,37 @@ func LogsHandler(idProperty, pathTemplate string) toolutil.Handler {
 			return nil, fmt.Errorf("arcane answered with an error: %s%s", failure, receivedNote("Lines received before it", text))
 		}
 		data := map[string]any{"lines": lines, "count": len(lines), "stopped": string(reason)}
-		header := fmt.Sprintf("%d log line(s) (%s).", len(lines), reason)
-		switch {
-		case reason == toolutil.StopEOF:
-			header += " Arcane ends a finished log that printed nothing this way, but a connection dropped by a proxy or a restart looks the same: if lines were expected, call again or read the container's state."
-		case reason == toolutil.StopClosed && in.Follow:
-			header += " The log ended while the call was still listening: what writes it stopped, or a proxy or a restart dropped the connection, which looks the same. Read its state to tell."
-		case reason == toolutil.StopWindow && len(lines) == 0 && !in.Follow:
-			header += " Arcane had sent neither a line nor the end of the log by then: call again with more seconds."
-		}
-		return &toolutil.Result{Data: data, Text: header + "\n\n```\n" + text + "```\n"}, nil
+		return &toolutil.Result{Data: data, Text: logsHeader(len(lines), reason, in.Follow) + "\n\n```\n" + text + "```\n"}, nil
 	}
+}
+
+// logsQuery is the query of a log stream: what of the log the call asked
+// for, as JSON messages.
+func logsQuery(in LogsInput) url.Values {
+	q := url.Values{}
+	q.Set("follow", strconv.FormatBool(in.Follow))
+	q.Set("tail", firstNonEmpty(in.Tail, "100"))
+	if in.Since != "" {
+		q.Set("since", in.Since)
+	}
+	q.Set("timestamps", strconv.FormatBool(in.Timestamps))
+	q.Set("format", "json")
+	return q
+}
+
+// logsHeader opens the text of a log: how many lines came and why the read
+// stopped, with what that may mean where it is not plain.
+func logsHeader(lines int, reason toolutil.StopReason, follow bool) string {
+	header := fmt.Sprintf("%d log line(s) (%s).", lines, reason)
+	switch {
+	case reason == toolutil.StopEOF:
+		header += " Arcane ends a finished log that printed nothing this way, but a connection dropped by a proxy or a restart looks the same: if lines were expected, call again or read the container's state."
+	case reason == toolutil.StopClosed && follow:
+		header += " The log ended while the call was still listening: what writes it stopped, or a proxy or a restart dropped the connection, which looks the same. Read its state to tell."
+	case reason == toolutil.StopWindow && lines == 0 && !follow:
+		header += " Arcane had sent neither a line nor the end of the log by then: call again with more seconds."
+	}
+	return header
 }
 
 // decodeLog turns the messages of a log stream into its lines and their

@@ -283,12 +283,12 @@ func TestCall_SettingsPushOff_SameOnEverySurface(t *testing.T) {
 	var refusals []string
 	for _, surface := range surfacecall.Surfaces {
 		t.Run(surface, func(t *testing.T) {
-			res := callOn(t, surface, cat, deps(t, srv.URL), toolutil.Policy{}, "settings.update", map[string]any{"body": map[string]any{"apnsEnabled": "true"}}, false)
+			res := callOn(t, surface, cat, deps(t, srv.URL), toolutil.Policy{}, actionCall{id: "settings.update", args: map[string]any{"body": map[string]any{"apnsEnabled": "true"}}})
 			if res.IsError {
 				t.Fatalf("push on without confirm: %s", res.Text)
 			}
 			before := len(*calls)
-			res = callOn(t, surface, cat, deps(t, srv.URL), toolutil.Policy{}, "settings.update", off, false)
+			res = callOn(t, surface, cat, deps(t, srv.URL), toolutil.Policy{}, actionCall{id: "settings.update", args: off})
 			if !res.IsError || !strings.Contains(res.Text, "body.apnsEnabled is false") || !strings.Contains(res.Text, note) {
 				t.Fatalf("push off without confirm: %+v", res.Text)
 			}
@@ -296,7 +296,7 @@ func TestCall_SettingsPushOff_SameOnEverySurface(t *testing.T) {
 				t.Fatal("an unconfirmed push off reached Arcane")
 			}
 			refusals = append(refusals, res.Text)
-			res = callOn(t, surface, cat, deps(t, srv.URL), toolutil.Policy{}, "settings.update", off, true)
+			res = callOn(t, surface, cat, deps(t, srv.URL), toolutil.Policy{}, actionCall{id: "settings.update", args: off, confirm: true})
 			if res.IsError {
 				t.Fatalf("push off with confirm: %s", res.Text)
 			}
@@ -352,7 +352,7 @@ func TestCall_KubeUnitContainerStop_SameOnEverySurface(t *testing.T) {
 				{"denied", false, true, []string{"GET /api/agents/0/containers/denied"}},
 			} {
 				calls = nil
-				res := callOn(t, surface, cat, deps(t, srv.URL), toolutil.Policy{}, "container.lifecycle", map[string]any{"containerId": step.container, "action": "stop"}, step.confirm)
+				res := callOn(t, surface, cat, deps(t, srv.URL), toolutil.Policy{}, actionCall{id: "container.lifecycle", args: map[string]any{"containerId": step.container, "action": "stop"}, confirm: step.confirm})
 				if res.IsError != step.refused || !slices.Equal(calls, step.calls) {
 					t.Fatalf("%+v: refused = %v, calls = %q: %s", step, res.IsError, calls, res.Text)
 				}
@@ -395,8 +395,8 @@ func TestCall_ContainerSecretEnv_SameOnEverySurface(t *testing.T) {
 	for _, surface := range surfacecall.Surfaces {
 		t.Run(surface, func(t *testing.T) {
 			calls = nil
-			hidden := callOn(t, surface, cat, deps(t, srv.URL), toolutil.Policy{}, "container.get", map[string]any{"containerId": "web"}, false)
-			shown := callOn(t, surface, cat, deps(t, srv.URL), toolutil.Policy{}, "container.get", map[string]any{"containerId": "web", "includeSecretValues": true}, false)
+			hidden := callOn(t, surface, cat, deps(t, srv.URL), toolutil.Policy{}, actionCall{id: "container.get", args: map[string]any{"containerId": "web"}})
+			shown := callOn(t, surface, cat, deps(t, srv.URL), toolutil.Policy{}, actionCall{id: "container.get", args: map[string]any{"containerId": "web", "includeSecretValues": true}})
 			if want := []string{"GET /api/agents/0/containers/web", "GET /api/agents/0/containers/web"}; !slices.Equal(calls, want) {
 				t.Errorf("sent %q, want %q", calls, want)
 			}
@@ -417,7 +417,7 @@ func TestCall_ContainerSecretEnv_SameOnEverySurface(t *testing.T) {
 				t.Errorf("the value shows (%v): %s", err, hidden.Text)
 			}
 			calls = nil
-			copied := callOn(t, surface, cat, deps(t, srv.URL), toolutil.Policy{}, "container.edit", map[string]any{"containerId": "web", "environment": []any{marker}}, true)
+			copied := callOn(t, surface, cat, deps(t, srv.URL), toolutil.Policy{}, actionCall{id: "container.edit", args: map[string]any{"containerId": "web", "environment": []any{marker}}, confirm: true})
 			if !copied.IsError || !strings.Contains(copied.Text, "environment holds a marker") || len(calls) != 0 {
 				t.Errorf("a copied marker sent %q: %s", calls, copied.Text)
 			}
@@ -464,7 +464,7 @@ func TestCall_ConfirmNote_SameOnEverySurface(t *testing.T) {
 		var texts []string
 		for _, surface := range surfacecall.Surfaces {
 			t.Run(tt.name+"/"+surface, func(t *testing.T) {
-				res := callOn(t, surface, cat, deps(t, srv.URL), tt.policy, "updater.run", tt.args, tt.confirm)
+				res := callOn(t, surface, cat, deps(t, srv.URL), tt.policy, actionCall{id: "updater.run", args: tt.args, confirm: tt.confirm})
 				shown := strings.Contains(res.Text, note)
 				if tt.policy.SafeMode {
 					// A preview is an error result whose text names the note
@@ -486,15 +486,23 @@ func TestCall_ConfirmNote_SameOnEverySurface(t *testing.T) {
 	}
 }
 
+// actionCall is the call callOn makes: an action with its arguments, and
+// whether it is confirmed.
+type actionCall struct {
+	id      string
+	args    map[string]any
+	confirm bool
+}
+
 // callOn makes one call on a fresh connection to surface.
-func callOn(t *testing.T, surface string, cat *actioncatalog.Catalog, d *toolutil.Deps, policy toolutil.Policy, id string, args map[string]any, confirm bool) *surfacecall.Result {
+func callOn(t *testing.T, surface string, cat *actioncatalog.Catalog, d *toolutil.Deps, policy toolutil.Policy, call actionCall) *surfacecall.Result {
 	t.Helper()
 	c, err := surfacecall.Connect(context.Background(), surface, cat, d, policy)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer func() { _ = c.Close() }()
-	res, err := c.Call(context.Background(), id, args, confirm)
+	res, err := c.Call(context.Background(), call.id, call.args, call.confirm)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -603,7 +611,7 @@ func TestCall_Since_SameOnEverySurface(t *testing.T) {
 				srv, calls := fakeArcane(t)
 				d := deps(t, srv.URL)
 				d.Version, d.Instance = instanceAt(tt.version), "prod"
-				res := callOn(t, surface, cat, d, toolutil.Policy{}, tt.action, map[string]any{}, false)
+				res := callOn(t, surface, cat, d, toolutil.Policy{}, actionCall{id: tt.action, args: map[string]any{}})
 				if res.IsError != tt.wantError || !strings.Contains(res.Text, tt.want) {
 					t.Fatalf("IsError=%v %q, want %v containing %q", res.IsError, res.Text, tt.wantError, tt.want)
 				}

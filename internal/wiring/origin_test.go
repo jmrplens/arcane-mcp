@@ -89,7 +89,7 @@ func (tt originCase) check(t *testing.T) {
 			t.Errorf("refusal id %v: a refusal before authentication does not read the body", id)
 		}
 	case http.StatusNoContent:
-		if rec.Header().Get("Access-Control-Allow-Headers") == "" || !strings.Contains(rec.Header().Get("Access-Control-Allow-Headers"), APIKeyHeader) ||
+		if rec.Header().Get("Access-Control-Allow-Headers") == "" || !strings.Contains(rec.Header().Get("Access-Control-Allow-Headers"), CallerHeader) ||
 			!strings.Contains(rec.Header().Get("Access-Control-Allow-Headers"), InstanceHeader) ||
 			rec.Header().Get("Access-Control-Allow-Methods") == "" || rec.Header().Get("Access-Control-Max-Age") == "" {
 			t.Errorf("preflight headers %v", rec.Header())

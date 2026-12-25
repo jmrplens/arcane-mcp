@@ -106,55 +106,67 @@ func collectSSE(ctx context.Context, deps *toolutil.Deps, path string, q url.Val
 func readSSE(ctx context.Context, rep *toolutil.Progress, resp *http.Response, maxEvents int, maxBytes int64) ([]any, toolutil.StopReason) {
 	sc := bufio.NewScanner(resp.Body)
 	sc.Buffer(make([]byte, 64<<10), 8<<20)
-	var (
-		events []any
-		name   string
-		data   []string
-		total  int64
-	)
-	flush := func() {
-		if len(data) == 0 {
-			name = ""
-			return
-		}
-		payload := strings.Join(data, "\n")
-		var v any
-		if json.Unmarshal([]byte(payload), &v) != nil {
-			v = payload
-		}
-		ev := map[string]any{"data": v}
-		if name != "" {
-			ev["event"] = name
-		}
-		events = append(events, ev)
-		total += int64(len(payload))
-		if rep.Active() {
-			rep.Update(ctx, float64(len(events)), 0, fmt.Sprintf("received %d event(s)", len(events)))
-		}
-		name, data = "", nil
-	}
+	var got sseEvents
 	for sc.Scan() {
-		line := sc.Text()
-		switch {
-		case line == "":
-			flush()
-			if len(events) >= maxEvents {
-				return events, toolutil.StopMaxMessages
-			}
-			if total >= maxBytes {
-				return events, toolutil.StopMaxBytes
-			}
-		case strings.HasPrefix(line, ":"):
-			// comment / heartbeat
-		case strings.HasPrefix(line, "event:"):
-			name = strings.TrimSpace(strings.TrimPrefix(line, "event:"))
-		case strings.HasPrefix(line, "data:"):
-			data = append(data, strings.TrimPrefix(strings.TrimPrefix(line, "data:"), " "))
+		if line := sc.Text(); line != "" {
+			got.field(line)
+			continue
+		}
+		got.end(ctx, rep)
+		if len(got.events) >= maxEvents {
+			return got.events, toolutil.StopMaxMessages
+		}
+		if got.total >= maxBytes {
+			return got.events, toolutil.StopMaxBytes
 		}
 	}
-	flush()
+	got.end(ctx, rep)
 	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
-		return events, toolutil.StopWindow
+		return got.events, toolutil.StopWindow
 	}
-	return events, toolutil.StopClosed
+	return got.events, toolutil.StopClosed
+}
+
+// sseEvents are the events read from a stream so far, and the fields of the
+// one being read.
+type sseEvents struct {
+	events []any
+	total  int64 // bytes of data in events
+	name   string
+	data   []string
+}
+
+// field takes in one line of an event: its name or a line of its data. Any
+// other line is passed over: a field this server does not read, or a
+// comment (":"), which Arcane sends as a heartbeat.
+func (s *sseEvents) field(line string) {
+	if name, isName := strings.CutPrefix(line, "event:"); isName {
+		s.name = strings.TrimSpace(name)
+	} else if data, isData := strings.CutPrefix(line, "data:"); isData {
+		s.data = append(s.data, strings.TrimPrefix(data, " "))
+	}
+}
+
+// end closes the event being read, at a blank line or the end of the
+// stream. One without data is no event.
+func (s *sseEvents) end(ctx context.Context, rep *toolutil.Progress) {
+	name, data := s.name, s.data
+	s.name, s.data = "", nil
+	if len(data) == 0 {
+		return
+	}
+	payload := strings.Join(data, "\n")
+	var v any
+	if json.Unmarshal([]byte(payload), &v) != nil {
+		v = payload
+	}
+	ev := map[string]any{"data": v}
+	if name != "" {
+		ev["event"] = name
+	}
+	s.events = append(s.events, ev)
+	s.total += int64(len(payload))
+	if rep.Active() {
+		rep.Update(ctx, float64(len(s.events)), 0, fmt.Sprintf("received %d event(s)", len(s.events)))
+	}
 }

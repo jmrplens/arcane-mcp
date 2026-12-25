@@ -67,8 +67,8 @@ func TestHTTPHandler_Instances_PickedByNameOrURL(t *testing.T) {
 	}{
 		{"home by name, its operator key", map[string]string{InstanceHeader: "home"}, "home/home-op"},
 		{"home by URL", map[string]string{InstanceHeader: "http://nas:3552/"}, "home/home-op"},
-		{"lab by URL without its slash, a client key", map[string]string{InstanceHeader: " https://lab.example.com ", APIKeyHeader: "alice"}, "lab/alice"},
-		{"the same key on home", map[string]string{InstanceHeader: "home", APIKeyHeader: "alice"}, "home/alice"},
+		{"lab by URL without its slash, a client key", map[string]string{InstanceHeader: " https://lab.example.com ", CallerHeader: "alice"}, "lab/alice"},
+		{"the same key on home", map[string]string{InstanceHeader: "home", CallerHeader: "alice"}, "home/alice"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			sid := open(t, url, tc.header)
@@ -86,7 +86,7 @@ func TestHTTPHandler_Instances_Refusals(t *testing.T) {
 		header map[string]string
 		status int
 	}{
-		{"missing", map[string]string{APIKeyHeader: "alice"}, http.StatusBadRequest},
+		{"missing", map[string]string{CallerHeader: "alice"}, http.StatusBadRequest},
 		{"unlisted name", map[string]string{InstanceHeader: "work"}, http.StatusForbidden},
 		{"unlisted URL", map[string]string{InstanceHeader: "http://169.254.169.254/"}, http.StatusForbidden},
 		{"a name in another case", map[string]string{InstanceHeader: "HOME"}, http.StatusForbidden},
@@ -116,7 +116,7 @@ func TestHTTPHandler_Instances_Refusals(t *testing.T) {
 // home refuses the same key on lab, naming the header.
 func TestHTTPHandler_Instances_SessionBoundToItsInstance(t *testing.T) {
 	_, _, url := newInstanceHandler(t, false)
-	home := map[string]string{InstanceHeader: "home", APIKeyHeader: "alice"}
+	home := map[string]string{InstanceHeader: "home", CallerHeader: "alice"}
 	sid := open(t, url, home)
 	_, a := whoami(t, url, sid, with(home, InstanceHeader, "lab"))
 	if a.status != http.StatusForbidden || !strings.Contains(a.body, "bound to the "+InstanceHeader) {
@@ -127,11 +127,11 @@ func TestHTTPHandler_Instances_SessionBoundToItsInstance(t *testing.T) {
 func TestHTTPHandler_Instances_Stateless(t *testing.T) {
 	ib, h, url := newInstanceHandler(t, true)
 	for i, inst := range []string{"home", "lab", "home"} {
-		if text := resultText(t, statelessCall(t, url, i, "whoami", map[string]string{InstanceHeader: inst, APIKeyHeader: "alice"})); text != inst+"/alice" {
+		if text := resultText(t, statelessCall(t, url, i, "whoami", map[string]string{InstanceHeader: inst, CallerHeader: "alice"})); text != inst+"/alice" {
 			t.Fatalf("call %d: %q", i, text)
 		}
 	}
-	if a := statelessCall(t, url, 9, "whoami", map[string]string{APIKeyHeader: "alice"}); a.status != http.StatusBadRequest {
+	if a := statelessCall(t, url, 9, "whoami", map[string]string{CallerHeader: "alice"}); a.status != http.StatusBadRequest {
 		t.Fatalf("no instance: %d", a.status)
 	}
 	if h.pool.size() != 2 {
@@ -150,7 +150,7 @@ func TestHTTPHandler_Instances_RateLimitPerInstance(t *testing.T) {
 	ib := &instanceBackend{}
 	_, url := newTestHandler(t, newTestBackend(), HTTPOptions{Instances: twoInstances(), NewInstanceServer: ib.build, Stateless: true, RateLimitRPS: slowRate, RateLimitBurst: 1})
 	alice := func(inst string) map[string]string {
-		return map[string]string{InstanceHeader: inst, APIKeyHeader: "alice"}
+		return map[string]string{InstanceHeader: inst, CallerHeader: "alice"}
 	}
 	statelessCall(t, url, 1, "whoami", alice("home"))
 	if a := statelessCall(t, url, 2, "whoami", alice("home")); a.status != http.StatusTooManyRequests {

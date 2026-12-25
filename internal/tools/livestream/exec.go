@@ -32,6 +32,10 @@ type ExecInput struct {
 	Rows          int    `json:"rows,omitempty" jsonschema:"Terminal height in rows. Omitted leaves Docker's default size. 1 to 65535."`
 }
 
+// defaultExecSeconds is how long container.exec lets a command run when the
+// call does not say.
+const defaultExecSeconds = 30
+
 // maxTerminalSize is the largest terminal dimension Arcane reads: it parses
 // cols and rows as 16-bit unsigned integers, so a larger number becomes
 // 65535 and anything that is no number 0 (no size). The schema's bounds
@@ -85,11 +89,7 @@ func ExecHandler(pathTemplate string) toolutil.Handler {
 			return nil, err
 		}
 		q := execQuery(in)
-		seconds := in.Seconds
-		if seconds <= 0 {
-			seconds = 30
-		}
-		window := toolutil.StreamWindow(seconds)
+		window := execWindow(in.Seconds)
 		cctx, cancel := context.WithTimeout(ctx, window)
 		defer cancel()
 		conn, err := deps.Client.DialWebSocket(cctx, expand(pathTemplate, env, in.ContainerID), q, false)
@@ -107,15 +107,32 @@ func ExecHandler(pathTemplate string) toolutil.Handler {
 			return nil, err
 		}
 		_ = conn.Close(websocket.StatusNormalClosure, "")
-		if rep := toolutil.ProgressFrom(ctx); rep.Active() {
-			state := "command finished"
-			if timedOut {
-				state = "command timed out"
-			}
-			rep.Done(ctx, float64(len(raw)), 0, fmt.Sprintf("%s (%d byte(s) of terminal output)", state, len(raw)))
-		}
+		reportExecEnd(ctx, len(raw), timedOut)
 		return execResult(raw, f, timedOut, window)
 	}
+}
+
+// execWindow is how long a call that asked for seconds lets its command
+// run.
+func execWindow(seconds int) time.Duration {
+	if seconds <= 0 {
+		seconds = defaultExecSeconds
+	}
+	return toolutil.StreamWindow(seconds)
+}
+
+// reportExecEnd is the last progress notification of a call that asked for
+// them: how the command ended and how many bytes the terminal printed.
+func reportExecEnd(ctx context.Context, printed int, timedOut bool) {
+	rep := toolutil.ProgressFrom(ctx)
+	if !rep.Active() {
+		return
+	}
+	state := "command finished"
+	if timedOut {
+		state = "command timed out"
+	}
+	rep.Done(ctx, float64(printed), 0, fmt.Sprintf("%s (%d byte(s) of terminal output)", state, printed))
 }
 
 // execQuery is the terminal's query: the shell (/bin/sh by default), the
@@ -181,13 +198,10 @@ func (f execFrame) collect(ctx, cctx context.Context, conn *websocket.Conn, limi
 			return buf.String(), false, nil
 		}
 		cur := buf.String()
-		if sent {
-			if lineArrived(cur, f.end+":") {
-				return cur, false, nil
-			}
-			continue
-		}
-		if lineArrived(cur, f.begin) {
+		switch {
+		case sent && lineArrived(cur, f.end+":"):
+			return cur, false, nil
+		case !sent && lineArrived(cur, f.begin):
 			if err = conn.Write(cctx, websocket.MessageText, []byte(f.command)); err != nil {
 				return "", false, fmt.Errorf("send command: %w", err)
 			}

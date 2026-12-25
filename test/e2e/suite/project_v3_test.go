@@ -294,7 +294,7 @@ func pv3ExportImport(t *T, envID string) {
 	// (#5378) project.destroy stops it first, so the volume goes with the
 	// project: before, compose skipped it as in use and it stayed.
 	vol := copyName + "_store"
-	if v := FindItem(Items(t.Must("volume.list", pv3On(envID, map[string]any{"search": copyName}))), "name", vol); v == nil {
+	if FindItem(Items(t.Must("volume.list", pv3On(envID, map[string]any{"search": copyName}))), "name", vol) == nil {
 		t.Fatalf("volume.list misses the restored volume %s before the destroy", vol)
 	}
 	t.MustConfirm("project.destroy", pv3On(envID, map[string]any{"projectId": copyID, "removeFiles": true, "removeVolumes": true}))

@@ -70,6 +70,9 @@ func pprofPath(env, rest string) string {
 	return "/agents/" + url.PathEscape(env) + "/debug/pprof/" + rest
 }
 
+// commandWait is how long diagnostics.run_command waits for its result.
+const commandWait = 30 * time.Second
+
 func runCommand(ctx context.Context, deps *toolutil.Deps, _ *toolutil.ActionSpec, args map[string]any) (*toolutil.Result, error) {
 	in, err := toolutil.DecodeArgs[CommandInput](args)
 	if err != nil {
@@ -78,8 +81,7 @@ func runCommand(ctx context.Context, deps *toolutil.Deps, _ *toolutil.ActionSpec
 	if in.Command != "leakScan" {
 		return nil, fmt.Errorf("command must be leakScan, got %q (Arcane v3.2.0 dropped dump and profile: use diagnostics.pprof_profile or diagnostics.pprof_cpu_profile)", in.Command)
 	}
-	wait := 30 * time.Second
-	cctx, cancel := context.WithTimeout(ctx, wait)
+	cctx, cancel := context.WithTimeout(ctx, commandWait)
 	defer cancel()
 	conn, err := deps.Client.DialWebSocket(cctx, streamPath, nil, false)
 	if err != nil {
@@ -94,25 +96,35 @@ func runCommand(ctx context.Context, deps *toolutil.Deps, _ *toolutil.ActionSpec
 	if err = conn.Write(cctx, websocket.MessageText, cmd); err != nil {
 		return nil, fmt.Errorf("send command: %w", err)
 	}
+	msg, err := readCommandResult(cctx, conn, in.Command, id)
+	if err != nil {
+		return nil, err
+	}
+	_ = conn.Close(websocket.StatusNormalClosure, "")
+	if e, ok := msg["error"].(string); ok && e != "" {
+		return nil, errors.New(e)
+	}
+	delete(msg, "type")
+	delete(msg, "id")
+	return &toolutil.Result{Data: msg}, nil
+}
+
+// readCommandResult reads the stream until the result message of the command
+// sent with id arrives. ctx ends the wait, after commandWait.
+func readCommandResult(ctx context.Context, conn *websocket.Conn, command, id string) (map[string]any, error) {
 	for {
-		_, data, readErr := conn.Read(cctx)
-		if readErr != nil {
-			if errors.Is(cctx.Err(), context.DeadlineExceeded) {
-				return nil, fmt.Errorf("no result for %s within %s", in.Command, wait)
+		_, data, err := conn.Read(ctx)
+		if err != nil {
+			if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+				return nil, fmt.Errorf("no result for %s within %s", command, commandWait)
 			}
-			return nil, fmt.Errorf("read result: %w", readErr)
+			return nil, fmt.Errorf("read result: %w", err)
 		}
 		var msg map[string]any
-		if json.Unmarshal(data, &msg) != nil || msg["type"] != "result" || msg["id"] != id {
-			continue // periodic snapshots share the socket
+		if json.Unmarshal(data, &msg) == nil && msg["type"] == "result" && msg["id"] == id {
+			return msg, nil
 		}
-		_ = conn.Close(websocket.StatusNormalClosure, "")
-		if e, ok := msg["error"].(string); ok && e != "" {
-			return nil, errors.New(e)
-		}
-		delete(msg, "type")
-		delete(msg, "id")
-		return &toolutil.Result{Data: msg}, nil
+		// Anything else is a periodic snapshot, which shares the socket.
 	}
 }
 
@@ -157,6 +169,10 @@ func serverLogs(ctx context.Context, deps *toolutil.Deps, _ *toolutil.ActionSpec
 	}
 	return &toolutil.Result{Data: data}, nil
 }
+
+// actionEnvironmentList is the action of the environment domain that gives
+// the environment IDs these actions take or report.
+const actionEnvironmentList = "environment.list"
 
 // Example values the examples share. exampleEnvironmentID is "0", the ID
 // Arcane v3.2.1 gives its local Docker environment
@@ -214,7 +230,7 @@ const logStreamBroken = "Arcane closed the log stream before the window elapsed.
 var overlay = toolutil.Overlay{
 	ActionActors: {
 		Usage:          "environmentId comes from environment.list. A remote environment is answered by its agent, which reports on itself: the answer's environmentId is always 0 and its environmentName empty, for the manager and for an agent alike (diagnostics.actors_stream names each environment). The result has checkedAt, ready (false with empty data while the actor runtime starts), hosts, actorTypes (active actors, stored states, pending jobs and alarms, leased alarms, dead and completed job counts, up to 10 recent instances and up to 10 dead jobs with lastError) and runs counted by status (queued, running, retrying, succeeded, failed, skipped, canceled and the like). A failing actor store answers 500 Failed to collect actor diagnostics. Use diagnostics.actors_stream to see every environment at once. Investigate failed runs with job.list_runs." + needsRead,
-		RelatedActions: []string{"environment.list", ActionActorsStream, "job.list_runs", "job.list"},
+		RelatedActions: []string{actionEnvironmentList, ActionActorsStream, "job.list_runs", "job.list"},
 		Example:        map[string]any{"environmentId": exampleEnvironmentID},
 		NextSteps: []string{
 			"When runs counts failed or retrying runs, find the job in the same environment with `job.list` (its lastRun) and read its run history with `job.list_runs`.",
@@ -223,7 +239,7 @@ var overlay = toolutil.Overlay{
 	},
 	ActionGoroutines: {
 		Usage:          "environmentId comes from environment.list. A remote environment reports its agent's goroutines. Returns total, capturedAt and groups of goroutines sharing an identical stack (count, label naming the entry function, frames with function, file and line), largest first. Stacks that differ only in pprof labels count as one group. A quick way to spot pile-ups without the pprof permission: for raw pprof output use diagnostics.pprof_profile with name goroutine, which needs diagnostics:profile." + needsRead,
-		RelatedActions: []string{ActionSnapshot, ActionRunCommand, ActionPprofProfile, "environment.list"},
+		RelatedActions: []string{ActionSnapshot, ActionRunCommand, ActionPprofProfile, actionEnvironmentList},
 		Aliases:        []string{"goroutine dump", "stuck goroutines"},
 		Example:        map[string]any{"environmentId": exampleEnvironmentID},
 		NextSteps: []string{
@@ -265,7 +281,7 @@ var overlay = toolutil.Overlay{
 		Title:          "Sample actor diagnostics of all environments",
 		Description:    "Sample the live actor (background worker) diagnostics of every environment, as pushed by Arcane's actors diagnostics stream",
 		Usage:          "Each sample is a list with one entry per environment (local first, then every enabled remote environment that is not hidden, by ID), each with environmentId, environmentName, ready, hosts, actorTypes, runs by status and an error string when that environment's diagnostics could not be read (a remote one unreachable or answering with an error, or for the local entry the manager's own actor store failing). Arcane pushes on connect and then every 10 seconds, so keep samples=1 unless you want to watch changes. Use diagnostics.actors for a single environment." + needsRead,
-		RelatedActions: []string{ActionActors, "environment.list", "job.list_runs"},
+		RelatedActions: []string{ActionActors, actionEnvironmentList, "job.list_runs"},
 		Params: map[string]toolutil.ParamNote{
 			"samples": {Description: "Samples to collect, default 1, capped at 60. Arcane pushes on connect and then every 10 seconds, querying every remote environment each time, so each sample after the first adds 10 seconds that seconds must cover, or the call returns the samples that arrived in time."},
 		},

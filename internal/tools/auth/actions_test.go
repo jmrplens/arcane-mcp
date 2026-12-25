@@ -4,10 +4,16 @@
 package auth_test
 
 import (
+	"bytes"
 	"context"
+	"crypto/sha512"
+	"encoding/base64"
+	"encoding/json"
 	"io"
+	"maps"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 
@@ -451,4 +457,35 @@ func catalogSpec(t *testing.T, id string) *toolutil.ActionSpec {
 	}
 	t.Fatalf("%s not found", id)
 	return nil
+}
+
+// TestRefreshTokenExample: the refreshToken example has the shape of the
+// HS512 refresh token Arcane v3.2.1 signs (auth/service.go buildTokenPair),
+// with its claims, and a signature of zero bytes that no key makes.
+func TestRefreshTokenExample(t *testing.T) {
+	token, _ := spec(t, auth.ActionRefresh).Example["refreshToken"].(string)
+	parts := strings.Split(token, ".")
+	if len(parts) != 3 {
+		t.Fatalf("refreshToken example %q is not a compact JWT", token)
+	}
+	decoded := make([][]byte, len(parts))
+	for i, p := range parts {
+		var err error
+		if decoded[i], err = base64.RawURLEncoding.DecodeString(p); err != nil {
+			t.Fatalf("part %d: %v", i, err)
+		}
+	}
+	if got := string(decoded[0]); got != `{"alg":"HS512","typ":"JWT"}` {
+		t.Errorf("header = %s", got)
+	}
+	var claims map[string]any
+	if err := json.Unmarshal(decoded[1], &claims); err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"app_version", "exp", "iat", "jti", "sid", "sub", "user_id"}; !slices.Equal(slices.Sorted(maps.Keys(claims)), want) {
+		t.Errorf("claims = %v, want %v", claims, want)
+	}
+	if !bytes.Equal(decoded[2], make([]byte, sha512.Size)) {
+		t.Errorf("signature = %x, want %d zero bytes", decoded[2], sha512.Size)
+	}
 }

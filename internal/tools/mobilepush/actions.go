@@ -18,6 +18,9 @@ const (
 	exampleDeviceLabel   = "Ops iPhone"
 )
 
+// actionSettingsUpdate turns push on and off (apnsEnabled).
+const actionSettingsUpdate = "settings.update"
+
 // Notes shared by several actions, each true for Arcane v3.4.2
 // (backend/internal/apns/service.go, live.go, types/apns.go).
 const (
@@ -70,7 +73,7 @@ var overlay = toolutil.Overlay{
 		Usage: "Start here for mobile push. Returns enabled (the apnsEnabled setting), relayUrl (the push relay Arcane talks to, set by ARCANE_APNS_RELAY_URL), channelId (Arcane's channel at that relay, only while enabled and once registered), repairRequired and devices: only the calling user's own devices, oldest first, each with id, label, events, environmentIds, createdAt and lastSeenAt (the time of its last register or update, not of the phone's activity). " +
 			"repairRequired true (since Arcane v3.4.0) means the channel still uses the signing key of an earlier Arcane release: no push is delivered to any phone, and mobile_push.pairing_token_create and device_test fail with 409, until push is turned off and on and every phone is paired again. The recipientId is not shown, so keep the id mobile_push.device_register returns. devices[].id is the id for mobile_push.device_update, device_test and device_delete. Works while push is off. A device can go without a delete: Arcane drops it when the relay reports its recipientId unknown while delivering a push, and drops every device when the relay reports the channel revoked or when apnsEnabled is turned off. " + liveActivityNote,
 		Aliases:        []string{"list my phones", "push notification devices"},
-		RelatedActions: []string{ActionPairingTokenCreate, ActionDeviceRegister, ActionDeviceUpdate, "settings.update"},
+		RelatedActions: []string{ActionPairingTokenCreate, ActionDeviceRegister, ActionDeviceUpdate, actionSettingsUpdate},
 		NextSteps: []string{
 			"Pass a device's id (devices[].id) to `mobile_push.device_update`, `mobile_push.device_test` or `mobile_push.device_delete`.",
 			"When enabled is false, an administrator turns push on with `settings.update` (apnsEnabled set to \"true\") before `mobile_push.pairing_token_create` or `mobile_push.device_register`, which fail with 403 while it is off.",
@@ -80,7 +83,7 @@ var overlay = toolutil.Overlay{
 	ActionPairingTokenCreate: {
 		Usage:          "Issues a signed pairing token for the Arcane mobile app to present to the push relay. Returns token (three dot-separated parts starting with arcane-pair-v1, signed with the instance's push key), channelId and expiresAt (5 minutes after issue). Each call issues a new token and Arcane keeps no record of it, so there is nothing to revoke. Fails with 403 unless apnsEnabled is true (settings.update). When no relay channel exists yet it first registers one at the relay (creating the push signing key on first use), failing with 502 if the relay is unreachable or refuses. " + repairNote,
 		Aliases:        []string{"pair phone", "pair mobile app"},
-		RelatedActions: []string{ActionStatus, ActionDeviceRegister, "settings.update"},
+		RelatedActions: []string{ActionStatus, ActionDeviceRegister, actionSettingsUpdate},
 		NextSteps: []string{
 			"Give the token to the Arcane mobile app before expiresAt, 5 minutes after issue, or issue a new one with `mobile_push.pairing_token_create`. The phone then receives pushes once it is registered with `mobile_push.device_register` under its recipientId.",
 		},
@@ -135,7 +138,7 @@ var overlay = toolutil.Overlay{
 	ActionDeviceDelete: {
 		Usage:          "Unregisters one of the caller's own devices (id from mobile_push.status devices[].id, another user's or an unknown id gives 404) so it receives no more pushes. Arcane only deletes its record, the relay is not contacted, and it also works while push is off. The phone gets pushes again only once it is registered anew with mobile_push.device_register. To drop every device of every user, an administrator turns apnsEnabled from true to false with settings.update, which asks for confirm=true: after that call answers, Arcane revokes the relay channel in the background and then deletes every device (if the relay refuses the revocation, nothing is deleted).",
 		Aliases:        []string{"unpair phone"},
-		RelatedActions: []string{ActionStatus, ActionDeviceRegister, "settings.update"},
+		RelatedActions: []string{ActionStatus, ActionDeviceRegister, actionSettingsUpdate},
 		ConfirmNote:    &toolutil.ConfirmNote{Text: deleteConfirmNote},
 		Params: map[string]toolutil.ParamNote{
 			"id": {Description: deviceIDNote, Example: exampleDeviceID},

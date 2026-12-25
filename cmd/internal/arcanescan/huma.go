@@ -158,9 +158,9 @@ func (ix *index) registrar(pkg, name string) (permArg int, secured, ok bool) {
 	switch {
 	case (pkg == humaPkg || pkg == humaPkg+"/sse") && name == "Register":
 		return -1, false, true
-	case pkg == ix.backendModule+"/internal/middleware" && name == "RegisterWithPermission":
+	case pkg == ix.middlewarePkg() && name == "RegisterWithPermission":
 		return 2, false, true
-	case pkg == ix.backendModule+"/internal/middleware" && name == actionRegistrar:
+	case pkg == ix.middlewarePkg() && name == actionRegistrar:
 		// (api, op, param, perms, handler): the permission is chosen by
 		// the value of the query parameter param, from the map perms.
 		return 3, false, true
@@ -173,6 +173,12 @@ func (ix *index) registrar(pkg, name string) (permArg int, secured, ok bool) {
 // actionRegistrar is Arcane's registrar of an operation whose permission
 // is chosen by the value of one query parameter.
 const actionRegistrar = "RegisterWithActionPermissions"
+
+// middlewarePkg is the backend's package of authorization middlewares and
+// of the registrars that add them.
+func (ix *index) middlewarePkg() string {
+	return ix.backendModule + "/internal/middleware"
+}
 
 // handlerutilPkgs are where Arcane keeps handlerutil: pkg/utils/handlerutil
 // up to v2, pkg/handlerutil since v3.
@@ -246,27 +252,41 @@ func (ix *index) compositeStep(e ast.Expr, sc *scope) (ast.Expr, *scope, bool) {
 	case *ast.ParenExpr:
 		return x.X, sc, true
 	case *ast.Ident:
-		if b, isParam := sc.params[x.Name]; isParam {
-			if b == nil {
-				return nil, nil, false
-			}
-			return b.expr, deeper(b.sc), true
-		}
-		if a, ok := sc.local(x.Name); ok {
-			return a.rhs, deeper(sc.with(a.pos)), true
-		}
-		if ref, ok := ix.consts[sc.file.pkg+"."+x.Name]; ok {
-			return ref.expr, &scope{file: ref.file}, true
-		}
+		return ix.identStep(x, sc)
 	case *ast.SelectorExpr:
-		id, ok := x.X.(*ast.Ident)
-		if !ok {
+		return ix.importStep(x, sc)
+	}
+	return nil, nil, false
+}
+
+// identStep is compositeStep of a name: the argument a parameter is bound
+// to, what a local was last assigned, or a package-level variable's value.
+func (ix *index) identStep(x *ast.Ident, sc *scope) (ast.Expr, *scope, bool) {
+	if b, isParam := sc.params[x.Name]; isParam {
+		if b == nil {
 			return nil, nil, false
 		}
-		if ip, isImport := sc.file.imports[id.Name]; isImport && !sc.isLocalName(id.Name) {
-			if ref, found := ix.consts[ip+"."+x.Sel.Name]; found {
-				return ref.expr, &scope{file: ref.file}, true
-			}
+		return b.expr, deeper(b.sc), true
+	}
+	if a, ok := sc.local(x.Name); ok {
+		return a.rhs, deeper(sc.with(a.pos)), true
+	}
+	if ref, ok := ix.consts[sc.file.pkg+"."+x.Name]; ok {
+		return ref.expr, &scope{file: ref.file}, true
+	}
+	return nil, nil, false
+}
+
+// importStep is compositeStep of a selector: the value of an import's
+// package-level variable, and nothing for a field or a method.
+func (ix *index) importStep(x *ast.SelectorExpr, sc *scope) (ast.Expr, *scope, bool) {
+	id, ok := x.X.(*ast.Ident)
+	if !ok {
+		return nil, nil, false
+	}
+	if ip, isImport := sc.file.imports[id.Name]; isImport && !sc.isLocalName(id.Name) {
+		if ref, found := ix.consts[ip+"."+x.Sel.Name]; found {
+			return ref.expr, &scope{file: ref.file}, true
 		}
 	}
 	return nil, nil, false
@@ -328,42 +348,49 @@ func (ix *index) op(e ast.Expr, sc *scope) (opVal, error) {
 	case *ast.CompositeLit:
 		return ix.opLiteral(x, sc)
 	case *ast.CallExpr:
-		if id, isIdent := x.Fun.(*ast.Ident); isIdent {
-			// A parameter or a local shadows a function of the package's
-			// of that name: a function value a parameter holds is
-			// refused, one a local holds is followed into its literal.
-			if _, isParam := sc.params[id.Name]; isParam {
-				return opVal{}, fmt.Errorf("%s: cannot follow the call of %s, a function value a parameter holds, that builds the operation", ix.pos(x.Pos()), id.Name)
-			}
-			if len(sc.locals[id.Name]) > 0 {
-				return ix.closureOp(id, x, sc)
-			}
-		}
-		pkg, name := callee(x.Fun, sc)
-		if wrap, isWrap := opWrappers[name]; isWrap && pkg == ix.backendModule+"/internal/middleware" && len(x.Args) == 2 {
-			// middleware.RequireGlobalAdmin(api, op) and RequireSudo(api,
-			// op) (Arcane v3) return op with their check appended to its
-			// middlewares.
-			op, err := ix.op(x.Args[1], deeper(sc))
-			if err != nil {
-				return op, err
-			}
-			op.mws = append(op.mws, wrap)
-			return op, nil
-		}
-		fn, ok := ix.funcDecl(pkg, name)
-		if !ok {
-			return opVal{}, fmt.Errorf("%s: cannot follow the call of %s.%s that builds the operation", ix.pos(x.Pos()), pkg, name)
-		}
-		ret, at := returned(fn.decl)
-		if ret == nil {
-			return opVal{}, fmt.Errorf("%s: %s returns no single value", ix.pos(x.Pos()), name)
-		}
-		return ix.op(ret, calleeScope(fn, x, sc).with(at))
+		return ix.opCall(x, sc)
 	case *ast.Ident:
 		return ix.opIdent(x, sc)
 	}
 	return opVal{}, fmt.Errorf("%s: cannot read the operation %s", ix.pos(e.Pos()), exprText(ix.fset, e))
+}
+
+// opCall reads the operation a call builds: a local function literal's
+// (closureOp), an operation with one of Arcane's wrappers around it, or what
+// a function of the checkout returns.
+func (ix *index) opCall(x *ast.CallExpr, sc *scope) (opVal, error) {
+	if id, isIdent := x.Fun.(*ast.Ident); isIdent {
+		// A parameter or a local shadows a function of the package's
+		// of that name: a function value a parameter holds is
+		// refused, one a local holds is followed into its literal.
+		if _, isParam := sc.params[id.Name]; isParam {
+			return opVal{}, fmt.Errorf("%s: cannot follow the call of %s, a function value a parameter holds, that builds the operation", ix.pos(x.Pos()), id.Name)
+		}
+		if len(sc.locals[id.Name]) > 0 {
+			return ix.closureOp(id, x, sc)
+		}
+	}
+	pkg, name := callee(x.Fun, sc)
+	if wrap, isWrap := opWrappers[name]; isWrap && pkg == ix.middlewarePkg() && len(x.Args) == 2 {
+		// middleware.RequireGlobalAdmin(api, op) and RequireSudo(api,
+		// op) (Arcane v3) return op with their check appended to its
+		// middlewares.
+		op, err := ix.op(x.Args[1], deeper(sc))
+		if err != nil {
+			return op, err
+		}
+		op.mws = append(op.mws, wrap)
+		return op, nil
+	}
+	fn, ok := ix.funcDecl(pkg, name)
+	if !ok {
+		return opVal{}, fmt.Errorf("%s: cannot follow the call of %s.%s that builds the operation", ix.pos(x.Pos()), pkg, name)
+	}
+	ret, at := returned(fn.decl)
+	if ret == nil {
+		return opVal{}, fmt.Errorf("%s: %s returns no single value", ix.pos(x.Pos()), name)
+	}
+	return ix.op(ret, calleeScope(fn, x, sc).with(at))
 }
 
 // closureOp reads the operation a call of a local function value builds:
@@ -431,7 +458,8 @@ func litReturn(lit *ast.FuncLit) (out ast.Expr, n int) {
 // assignments by name, so its body would read the other assignment where
 // it comes later.
 func sharedLocal(lit *ast.FuncLit, sc *scope) string {
-	inside := func(p token.Pos) bool { return lit.Pos() <= p && p < lit.End() }
+	inside := func(p token.Pos) bool { return holds(lit, p) }
+	outside := func(p token.Pos) bool { return !inside(p) }
 	var names []string
 	for name := range sc.locals {
 		names = append(names, name)
@@ -443,26 +471,24 @@ func sharedLocal(lit *ast.FuncLit, sc *scope) string {
 	}
 	sort.Strings(names)
 	for _, name := range names {
-		var at []token.Pos
-		for _, a := range sc.locals[name] {
-			at = append(at, a.pos)
-		}
-		for _, f := range sc.fields[name] {
-			at = append(at, f.pos)
-		}
-		in, out := false, false
-		for _, p := range at {
-			if inside(p) {
-				in = true
-			} else {
-				out = true
-			}
-		}
-		if in && out {
+		at := sc.assignedAt(name)
+		if slices.ContainsFunc(at, inside) && slices.ContainsFunc(at, outside) {
 			return name
 		}
 	}
 	return ""
+}
+
+// assignedAt is where the function assigns the local name or a field of it.
+func (sc *scope) assignedAt(name string) []token.Pos {
+	var at []token.Pos
+	for _, a := range sc.locals[name] {
+		at = append(at, a.pos)
+	}
+	for _, f := range sc.fields[name] {
+		at = append(at, f.pos)
+	}
+	return at
 }
 
 // closureScope is the scope a function literal's body is read in when
@@ -805,19 +831,7 @@ func (ix *index) mws(e ast.Expr, sc *scope) []mw {
 	case *ast.CallExpr:
 		return ix.mwsCall(x, sc)
 	case *ast.Ident:
-		if x.Name == "nil" {
-			return nil
-		}
-		if b, isParam := sc.params[x.Name]; isParam {
-			if b == nil {
-				return []mw{{other: x.Name}}
-			}
-			return ix.mws(b.expr, deeper(b.sc))
-		}
-		if a, ok := sc.local(x.Name); ok {
-			return ix.mws(a.rhs, deeper(sc.with(a.pos)))
-		}
-		return []mw{{other: x.Name}}
+		return ix.mwsIdent(x, sc)
 	case *ast.SelectorExpr:
 		if id, ok := x.X.(*ast.Ident); ok && x.Sel.Name == "Middlewares" {
 			if op, err := ix.op(id, sc); err == nil {
@@ -829,6 +843,25 @@ func (ix *index) mws(e ast.Expr, sc *scope) []mw {
 		return []mw{{other: "inline middleware at " + ix.source(sc.file, x.Pos())}}
 	}
 	return []mw{{other: exprText(ix.fset, e)}}
+}
+
+// mwsIdent evaluates the middlewares a name holds: none for nil, those of
+// the argument a parameter is bound to, or of what a local was last
+// assigned. A name the scan cannot follow is a middleware it does not know.
+func (ix *index) mwsIdent(x *ast.Ident, sc *scope) []mw {
+	if x.Name == "nil" {
+		return nil
+	}
+	if b, isParam := sc.params[x.Name]; isParam {
+		if b == nil {
+			return []mw{{other: x.Name}}
+		}
+		return ix.mws(b.expr, deeper(b.sc))
+	}
+	if a, ok := sc.local(x.Name); ok {
+		return ix.mws(a.rhs, deeper(sc.with(a.pos)))
+	}
+	return []mw{{other: x.Name}}
 }
 
 // mwsCall evaluates a call among an operation's middlewares: an append of

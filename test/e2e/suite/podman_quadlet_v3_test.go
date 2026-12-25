@@ -370,7 +370,7 @@ func pqUpdatePhase(t *T, f *pqFixture, cid string) {
 	}
 	pqWantFail(t, "podman_quadlet.lifecycle", map[string]any{"name": f.qa, "action": "restart"}, false,
 		"destructive when action is stop or restart", "removes its container with its anonymous volumes")
-	if now := pqRunning(t, f.qa); now != cid {
+	if pqRunning(t, f.qa) != cid {
 		t.Fatal("a refused restart replaced the quadlet's container")
 	}
 	us := t.MustConfirm("podman_quadlet.lifecycle", map[string]any{"name": f.qa, "action": "restart"})

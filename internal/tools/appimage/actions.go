@@ -22,6 +22,10 @@ const (
 	examplePNG             = "iVBORw0KGgoAAAANSUhEUgAAAgAAAAIAAQAAAADcA+lXAAAAjElEQVR42u3MMQ0AAAwDoPo33YrYtQQEkB5FIBAIBAKBQCAQCAQCgUAgEAgEAoFAIBAIBAKBQCAQCAQCgUAgEAgEAoFAIBAIBAKBQCAQCAQCgUAgEAgEAoFAIBAIBAKBQCAQCAQCgUAgEAgEAoFAIBAIBAKBQCAQCAQCgUAgEAgEAoFAIBAIBAKB4HcwNvqHcg2WKzYAAAAASUVORK5CYII="
 )
 
+// actionSettingsPublic shows the hash of each upload (hashNote), so every
+// action of the domain relates to it.
+const actionSettingsPublic = "settings.public"
+
 // Notes several actions share.
 const (
 	// managerWideNote: the routes are registered on the manager alone
@@ -78,7 +82,7 @@ var overlay = toolutil.Overlay{
 		// without the color swap).
 		Usage:          "Uploads a custom logo for one slot: variant mark (the square icon) or full (the logo with its word mark), a PNG, JPEG, WebP or SVG of at most 2 MB, stored as sent. app_image.get_logo then serves it instead of Arcane's artwork: the mark upload for full=false and the full upload for full=true, animated or not, and the color and loop parameters no longer apply to it." + uploadReplaceNote + managerWideNote + hashNote("the slot's hash as customLogoHash (mark) or customLogoFullHash (full)") + " app_image.delete_logo goes back to the built-in logo.",
 		Aliases:        []string{"custom logo", "branding logo", "replace logo"},
-		RelatedActions: []string{ActionGetLogo, ActionDeleteLogo, ActionUploadFavicon, ActionUploadPwaIcon, "settings.public"},
+		RelatedActions: []string{ActionGetLogo, ActionDeleteLogo, ActionUploadFavicon, ActionUploadPwaIcon, actionSettingsPublic},
 		Params: map[string]toolutil.ParamNote{
 			"variant": {Description: "Logo slot: mark (the square icon, served by `app_image.get_logo` with full=false) or full (the logo with its word mark, served with full=true).", Example: "mark"},
 			"file":    {Description: fileNote("PNG, JPEG, WebP or SVG")},
@@ -89,7 +93,7 @@ var overlay = toolutil.Overlay{
 	ActionDeleteLogo: {
 		Usage:          "Deletes the custom logo of one slot (variant mark or full), so app_image.get_logo serves Arcane's built-in logo for that slot again. Arcane keeps no copy of the upload." + deleteNote + managerWideNote + hashNote("customLogoHash (mark) or customLogoFullHash (full)"),
 		Aliases:        []string{"reset logo", "default logo"},
-		RelatedActions: []string{ActionUploadLogo, ActionGetLogo, "settings.public"},
+		RelatedActions: []string{ActionUploadLogo, ActionGetLogo, actionSettingsPublic},
 		ConfirmNote:    &toolutil.ConfirmNote{Text: "The uploaded logo of the slot is deleted for good and every user of the manager sees the built-in one again: read it with app_image.get_logo first (full=true for the full slot) to keep a copy."},
 		Params: map[string]toolutil.ParamNote{
 			"variant": {Description: "Logo slot to reset: mark (the square icon) or full (the logo with its word mark). The other slot keeps its upload.", Example: "full"},
@@ -102,7 +106,7 @@ var overlay = toolutil.Overlay{
 		// service.go:158-167 (get_favicon serves the upload as stored).
 		Usage:          "Uploads a custom browser favicon, a PNG, SVG or ICO of at most 2 MB (JPEG and WebP are refused), stored as sent. app_image.get_favicon then serves it with its own content type instead of Arcane's .ico." + uploadReplaceNote + managerWideNote + hashNote("customFaviconHash") + " app_image.delete_favicon goes back to the built-in favicon.",
 		Aliases:        []string{"custom favicon", "replace favicon"},
-		RelatedActions: []string{ActionGetFavicon, ActionDeleteFavicon, ActionUploadLogo, ActionUploadPwaIcon, "settings.public"},
+		RelatedActions: []string{ActionGetFavicon, ActionDeleteFavicon, ActionUploadLogo, ActionUploadPwaIcon, actionSettingsPublic},
 		Params: map[string]toolutil.ParamNote{
 			"file": {Description: fileNote("PNG, SVG or ICO")},
 		},
@@ -112,7 +116,7 @@ var overlay = toolutil.Overlay{
 	ActionDeleteFavicon: {
 		Usage:          "Deletes the custom favicon, so app_image.get_favicon serves Arcane's built-in one again. Arcane keeps no copy of the upload." + deleteNote + managerWideNote + hashNote("customFaviconHash"),
 		Aliases:        []string{"reset favicon", "default favicon"},
-		RelatedActions: []string{ActionUploadFavicon, ActionGetFavicon, "settings.public"},
+		RelatedActions: []string{ActionUploadFavicon, ActionGetFavicon, actionSettingsPublic},
 		ConfirmNote:    &toolutil.ConfirmNote{Text: "The uploaded favicon is deleted for good and every user of the manager sees the built-in one again: read it with app_image.get_favicon first to keep a copy."},
 		NoNextSteps:    "The answer is only the message Image reset successfully: the built-in favicon is back and nothing carries over.",
 	},
@@ -123,7 +127,7 @@ var overlay = toolutil.Overlay{
 		// serves the resized copies).
 		Usage:          "Uploads a custom icon for the installed web app (PWA): a square PNG from 512x512 to 4096x4096 pixels and at most 2 MB, which Arcane resizes to the eight PWA sizes (72 to 512 pixels) and keeps only as those copies. app_image.get_pwa_icon then serves them instead of Arcane's icons. Another size or shape fails with 400 PWA icon must be a square PNG between 512x512 and 4096x4096 pixels, and another format with 400 unsupported image format." + uploadReplaceNote + managerWideNote + hashNote("customPwaIconHash") + " app_image.delete_pwa_icon goes back to the built-in icons.",
 		Aliases:        []string{"custom app icon", "custom pwa icon", "replace app icon"},
-		RelatedActions: []string{ActionGetPwaIcon, ActionDeletePwaIcon, ActionUploadFavicon, ActionUploadLogo, "settings.public"},
+		RelatedActions: []string{ActionGetPwaIcon, ActionDeletePwaIcon, ActionUploadFavicon, ActionUploadLogo, actionSettingsPublic},
 		Params: map[string]toolutil.ParamNote{
 			"file": {Description: "The icon as a file object, the bytes in contentBase64 (filename is optional and Arcane does not read it): a square PNG from 512x512 to 4096x4096 pixels, at most 2 MB. Leaving file out fails with 400 no file uploaded."},
 		},
@@ -133,7 +137,7 @@ var overlay = toolutil.Overlay{
 	ActionDeletePwaIcon: {
 		Usage:          "Deletes the custom web app (PWA) icon and its resized copies, so app_image.get_pwa_icon serves Arcane's built-in icons again. Arcane keeps no copy of the upload." + deleteNote + managerWideNote + hashNote("customPwaIconHash"),
 		Aliases:        []string{"reset app icon", "default app icon"},
-		RelatedActions: []string{ActionUploadPwaIcon, ActionGetPwaIcon, "settings.public"},
+		RelatedActions: []string{ActionUploadPwaIcon, ActionGetPwaIcon, actionSettingsPublic},
 		ConfirmNote:    &toolutil.ConfirmNote{Text: "The uploaded web app icon is deleted for good with its resized copies, and every user of the manager sees the built-in icons again: read icon-512x512.png with app_image.get_pwa_icon first to keep a copy."},
 		NoNextSteps:    "The answer is only the message Image reset successfully: the built-in icons are back and nothing carries over.",
 	},
@@ -145,7 +149,7 @@ var overlay = toolutil.Overlay{
 		// embedded SVG has since v3.4.0, resources/images).
 		Usage:          "The logo of the Arcane web UI (public, no login needed): the square icon by default, full=true for the logo with its word mark, animated=true for the trace-and-fill variant. Arcane's own logo comes as SVG markup, returned as text in content with contentType image/svg+xml. color (hex, a CSS color name, rgb()/hsl()/oklch()/oklab()) previews an accent color, and a missing or unsafe value falls back to Arcane's default violet, never to the saved accent color. loop=true makes the animated square icon loop as a loader (only with animated=true and full=false), since Arcane v3.4.0: on older releases it has no effect and the animation plays once. A custom logo uploaded with app_image.upload_logo is served instead, as stored (PNG, JPEG or WebP as a base64 embedded resource, SVG as text), animated or not, and color and loop do not apply to it. On preview (non-stable) builds with the public developmentBrandingEnabled setting on (its default) and no upload, the square icon, plain or animated, is the development PNG, but full=true still returns SVG.",
 		Aliases:        []string{"arcane branding", "arcane icon"},
-		RelatedActions: []string{ActionUploadLogo, ActionGetFavicon, ActionGetPwaIcon, "settings.public"},
+		RelatedActions: []string{ActionUploadLogo, ActionGetFavicon, ActionGetPwaIcon, actionSettingsPublic},
 		Params: map[string]toolutil.ParamNote{
 			"full":     {Description: "true for the logo with the Arcane word mark beside the icon, false (Arcane's default) for the square icon alone. Each has its own upload slot (full and mark in `app_image.upload_logo`)."},
 			"animated": {Description: "true for the variant whose outline traces and then fills in, played once, false (Arcane's default) for the static logo. Combines with full. An uploaded logo is served as it is for both values."},

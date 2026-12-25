@@ -3,7 +3,10 @@
 
 package main
 
-import "strings"
+import (
+	"slices"
+	"strings"
+)
 
 // skipDeclaration excuses one skip a full live run may end with, as
 // gitlab-mcp-server's skip_declarations.go does: -check-record
@@ -108,18 +111,14 @@ func (d skipDeclaration) excuses(s skippedTest) bool {
 func checkSkips(v *verdict, rec *record, decls []skipDeclaration, testFuncs []string) {
 	used := make([]bool, len(decls))
 	for _, s := range rec.Tests.Skips {
-		excused := false
-		for i, d := range decls {
-			if d.excuses(s) {
-				excused, used[i] = true, true
-				if d.Intermittent {
-					v.notef("skip-intermittent: %s skipped in this record (%s), excused as intermittent (%s): if it keeps skipping, the service may be gone", s.Test, s.Reason, d.Category)
-				}
-				break
-			}
-		}
-		if !excused {
+		i := slices.IndexFunc(decls, func(d skipDeclaration) bool { return d.excuses(s) })
+		if i < 0 {
 			v.failf("skip-undeclared: %s skipped (%q): make the scenario run, or declare the skip with a category and a reason in skipDeclarations (cmd/audit_e2e_coverage/skips.go)", s.Test, s.Reason)
+			continue
+		}
+		used[i] = true
+		if decls[i].Intermittent {
+			v.notef("skip-intermittent: %s skipped in this record (%s), excused as intermittent (%s): if it keeps skipping, the service may be gone", s.Test, s.Reason, decls[i].Category)
 		}
 	}
 	known := map[string]bool{}

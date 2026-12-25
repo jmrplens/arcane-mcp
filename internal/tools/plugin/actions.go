@@ -21,6 +21,7 @@ const (
 	examplePluginID      = "dns-sync"
 	exampleMethod        = "refresh"
 	exampleVersion       = "1.2.0"
+	examplePermission    = "containers:list"
 	exampleRegistryURL   = "https://plugins.example.com/index.json"
 	exampleSHA256        = "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
 	// exampleZIP is the end-of-archive record of an empty ZIP: the shape of
@@ -191,9 +192,9 @@ var overlay = toolutil.Overlay{
 		Params: map[string]toolutil.ParamNote{
 			"pluginId":              {Description: "ID of the plugin to install or update, the id of an entry of `plugin.store_list` or of the answer of `plugin.import`.", Example: examplePluginID},
 			"version":               {Description: "The version of the entry being installed, exactly as listed. Another one fails with 409.", Example: exampleVersion},
-			"permissions":           {Description: "The permissions of the entry being installed, all of them and in the order listed: they cannot be granted in part. They limit what the plugin does through Arcane's API, not what its process does. An empty list for a plugin that asks for none.", Example: []any{"containers:list", "networks:read"}},
+			"permissions":           {Description: "The permissions of the entry being installed, all of them and in the order listed: they cannot be granted in part. They limit what the plugin does through Arcane's API, not what its process does. An empty list for a plugin that asks for none.", Example: []any{examplePermission, "networks:read"}},
 			"allowRoles":            {Description: "On a first install, true creates the roles the plugin declares (roleNames of the entry), each named <pluginId> / <role name>. Ignored for a plugin that is already enabled, which keeps its earlier choice.", Example: false},
-			"backgroundPermissions": {Description: "What the plugin may do on its own, without a user calling it, chosen from the entry's backgroundChoices. Left out, it gets no background access and its hooks and schedules stay off, except the hook auth.signIn, which runs all the same while the plugin is the one chosen with `plugin.sign_in_provider_set`. An empty list turns them on without any permission. Hooks can run before and after other Arcane operations whose permission is in this list, and refuse them.", Example: []any{"containers:list"}},
+			"backgroundPermissions": {Description: "What the plugin may do on its own, without a user calling it, chosen from the entry's backgroundChoices. Left out, it gets no background access and its hooks and schedules stay off, except the hook auth.signIn, which runs all the same while the plugin is the one chosen with `plugin.sign_in_provider_set`. An empty list turns them on without any permission. Hooks can run before and after other Arcane operations whose permission is in this list, and refuse them.", Example: []any{examplePermission}},
 			"publicRoutes":          {Description: "Paths of the plugin, chosen from the entry's publicRoutes, that anyone who reaches Arcane can open without a login. A path that ends in / opens everything below it, and / alone opens the whole plugin. Left out, none is open.", Example: []any{"/webhook"}},
 			"sha256":                {Description: "The sha256 of the store's entry, or the one the import of an update returned. Leave it out for a package imported for the first time and for a plugin already installed at this version.", Example: exampleSHA256},
 			"registryUrl":           {Description: "The registryUrl of the store's entry, needed with sha256 to install from a registry, which must be enabled. Leave it out for an imported package.", Example: exampleRegistryURL},
@@ -202,7 +203,7 @@ var overlay = toolutil.Overlay{
 			"sync":                  {Description: "Not for this call: a flag of Arcane's own that has no use here. It does not limit the call: with sha256, that version is installed with the grants of the call all the same. Leave it out."},
 		},
 		Example: map[string]any{
-			"pluginId": examplePluginID, "version": exampleVersion, "permissions": []any{"containers:list", "networks:read"},
+			"pluginId": examplePluginID, "version": exampleVersion, "permissions": []any{examplePermission, "networks:read"},
 			"allowRoles": false, "sha256": exampleSHA256, "registryUrl": exampleRegistryURL,
 		},
 		Rendering: toolutil.RenderHint{Columns: []string{"environmentId", "environmentName", "status", "error"}},

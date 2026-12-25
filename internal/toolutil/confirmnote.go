@@ -168,28 +168,37 @@ func (s *ActionSpec) confirmNoteProblem() string {
 		return p
 	}
 	for _, c := range n.When {
-		if _, ok := propertyOf(s.InputSchema, c.Param); !ok {
-			return fmt.Sprintf("ConfirmNote names %q, which is not a parameter", c.Param)
+		if p := s.noteConditionProblem(c); p != "" {
+			return p
 		}
-		if p := c.shapeProblem(); p != "" {
-			return "ConfirmNote condition " + p
-		}
-		propMap, kp := c.keyProblem(s.InputSchema)
-		if kp != "" {
-			return "ConfirmNote condition " + kp
-		}
-		if c.Present || c.Holds != nil {
-			continue
-		}
-		if p := c.valueProblem(propMap); p != "" {
-			return "ConfirmNote: " + p
-		}
-		if p := c.prefixProblem(propMap); p != "" {
-			return "ConfirmNote: " + p
-		}
-		if c.effectiveDefault(s.InputSchema) == nil && !c.alwaysPassed(s.InputSchema) {
-			return fmt.Sprintf("ConfirmNote condition on optional %q needs a Default (the value Arcane uses when it is absent)", c.name())
-		}
+	}
+	return ""
+}
+
+// noteConditionProblem checks one condition of ConfirmNote.When against the
+// input schema, as conditionProblem does one of DestructiveWhen.
+func (s *ActionSpec) noteConditionProblem(c DestructiveCondition) string {
+	if _, ok := propertyOf(s.InputSchema, c.Param); !ok {
+		return fmt.Sprintf("ConfirmNote names %q, which is not a parameter", c.Param)
+	}
+	if p := c.shapeProblem(); p != "" {
+		return "ConfirmNote condition " + p
+	}
+	propMap, kp := c.keyProblem(s.InputSchema)
+	if kp != "" {
+		return "ConfirmNote condition " + kp
+	}
+	if c.Present || c.Holds != nil {
+		return ""
+	}
+	if p := c.valueProblem(propMap); p != "" {
+		return "ConfirmNote: " + p
+	}
+	if p := c.prefixProblem(propMap); p != "" {
+		return "ConfirmNote: " + p
+	}
+	if c.effectiveDefault(s.InputSchema) == nil && !c.alwaysPassed(s.InputSchema) {
+		return fmt.Sprintf("ConfirmNote condition on optional %q needs a Default (the value Arcane uses when it is absent)", c.name())
 	}
 	return ""
 }

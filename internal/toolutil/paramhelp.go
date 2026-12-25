@@ -120,14 +120,7 @@ func (s *ActionSpec) ApplyParamHelp(defaults map[string]string, known HelpCatalo
 			empty.allowed[path] = true
 		}
 	}
-	for _, p := range params {
-		if _, noted := s.ParamNotes[p.Path]; noted || p.Nested() || defaults[p.Name] == "" {
-			continue
-		}
-		if d := p.Description(); d == "" || FillerProblem(p.Name, d, known) != "" {
-			p.Prop["description"] = defaults[p.Name] // none, or Arcane's filler
-		}
-	}
+	s.applyDefaultDescriptions(params, defaults, known)
 	if s.Example != nil {
 		errs = append(errs, s.exampleProblems(empty)...)
 	}
@@ -137,6 +130,20 @@ func (s *ActionSpec) ApplyParamHelp(defaults map[string]string, known HelpCatalo
 		}
 	}
 	return errors.Join(errs...)
+}
+
+// applyDefaultDescriptions gives each top-level parameter without a note its
+// description of defaults, when it has one there and Arcane gives none or
+// one that is filler.
+func (s *ActionSpec) applyDefaultDescriptions(params []SchemaParam, defaults map[string]string, known HelpCatalog) {
+	for _, p := range params {
+		if _, noted := s.ParamNotes[p.Path]; noted || p.Nested() || defaults[p.Name] == "" {
+			continue
+		}
+		if d := p.Description(); d == "" || FillerProblem(p.Name, d, known) != "" {
+			p.Prop["description"] = defaults[p.Name]
+		}
+	}
 }
 
 // ServerDescribesEnvironment reports whether the server writes the
@@ -369,37 +376,56 @@ func validateFresh(schema map[string]any, v any) error {
 // to refuse.
 func reachableDefs(root, node map[string]any) map[string]any {
 	defs, _ := root["$defs"].(map[string]any)
-	out := map[string]any{}
-	var walk func(v any)
-	walk = func(v any) {
-		switch t := v.(type) {
-		case map[string]any:
-			for k, x := range t {
-				if k == "$defs" {
-					continue // reached through references only
-				}
-				ref, isRef := x.(string)
-				name, local := strings.CutPrefix(ref, "#/$defs/")
-				if k != "$ref" || !isRef || !local {
-					walk(x)
-					continue
-				}
-				if _, seen := out[name]; seen {
-					continue
-				}
-				if def, ok := defs[name]; ok {
-					out[name] = def
-					walk(def)
-				}
+	r := defsReached{defs: defs, reached: map[string]any{}}
+	r.walk(node)
+	return r.reached
+}
+
+// defsReached is a walk of a schema that collects the definitions it
+// refers to: those the document has, and those reached so far.
+type defsReached struct {
+	defs, reached map[string]any
+}
+
+// walk follows the references in v, a schema or a part of one.
+func (r defsReached) walk(v any) {
+	switch t := v.(type) {
+	case map[string]any:
+		for k, x := range t {
+			if k == "$defs" {
+				continue // reached through references only
 			}
-		case []any:
-			for _, x := range t {
-				walk(x)
+			if name, isRef := definitionRef(k, x); isRef {
+				r.reach(name)
+			} else {
+				r.walk(x)
 			}
 		}
+	case []any:
+		for _, x := range t {
+			r.walk(x)
+		}
 	}
-	walk(node)
-	return out
+}
+
+// reach takes in the definition name and those it refers to, once.
+func (r defsReached) reach(name string) {
+	def, defined := r.defs[name]
+	if _, seen := r.reached[name]; seen || !defined {
+		return
+	}
+	r.reached[name] = def
+	r.walk(def)
+}
+
+// definitionRef is the name of the definition that a schema's member k with
+// the value v refers to ("$ref": "#/$defs/<name>"), when it refers to one.
+func definitionRef(k string, v any) (name string, ok bool) {
+	ref, isString := v.(string)
+	if k != "$ref" || !isString {
+		return "", false
+	}
+	return strings.CutPrefix(ref, "#/$defs/")
 }
 
 // servedValueProblem says why a value, encoded as JSON, cannot be served

@@ -24,16 +24,18 @@ type TokenExchangeInput struct {
 
 // Example values the examples share. Each has the shape Arcane v3.2.1
 // issues or accepts and is none of a real instance: trust rule and
-// environment IDs are random version 4 UUIDs (database.BaseModel uses
-// uuid.New), role_deployer is the fixed ID of a built-in role
+// environment IDs are version 4 UUIDs (database.BaseModel uses uuid.New;
+// the rule's repeats one digit, so that it reads as an example),
+// role_deployer is the fixed ID of a built-in role
 // (backend/pkg/authz/permissions.go), the issuer is a self-hosted GitLab
 // under example.com with a subject in GitLab's project_path claim format,
 // and the subject token is a JWT whose header and claims decode to that
-// issuer, audience and subject, signed with random bytes by no key.
+// issuer, audience and subject. Its signature is 256 zero bytes, the run of
+// A at its end, so anybody sees that no key signed it.
 //
 //nolint:gosec // G101: example values, not credentials
 const (
-	exampleCredentialID   = "3feab634-30de-4192-8bbe-bc4215c687b1"
+	exampleCredentialID   = "22222222-2222-4222-8222-222222222222"
 	exampleEnvironmentID  = "b7994ac5-867b-4de3-b229-17f4cea56862"
 	exampleRoleID         = "role_deployer"
 	exampleCredentialName = "GitLab deploy pipeline"
@@ -42,7 +44,7 @@ const (
 	exampleAudience       = "https://arcane.example.com"
 	exampleSubjectGlob    = "project_path:platform/deploy:ref_type:branch:ref:*"
 	exampleExpiresAt      = "2027-06-30T23:59:59Z"
-	exampleSubjectToken   = "eyJhbGciOiJSUzI1NiIsImtpZCI6ImNpLXNpZ25pbmcta2V5LTEiLCJ0eXAiOiJKV1QifQ.eyJpc3MiOiJodHRwczovL2dpdGxhYi5leGFtcGxlLmNvbSIsImF1ZCI6Imh0dHBzOi8vYXJjYW5lLmV4YW1wbGUuY29tIiwic3ViIjoicHJvamVjdF9wYXRoOnBsYXRmb3JtL2RlcGxveTpyZWZfdHlwZTpicmFuY2g6cmVmOm1haW4iLCJqdGkiOiI2ZjFkMmM1NS0zYzFlLTRiOGEtOWYwZS03YTJiNGM5ZDFlMzMiLCJpYXQiOjE3OTMwMDAwMDAsIm5iZiI6MTc5MzAwMDAwMCwiZXhwIjoxNzkzMDAwMzAwfQ.JoW_NcL43F5aslAEMgicvDVYZzI4I-Kf_li6wnmhAtJAYsVAQsIqCHkmoF_bgeuR8P7H4Z9HGAZTTT4eCmkaLk2sH85xPB1M9M3bwv0MLhP_YkkfiCarJPyv7yXNNzQTQfRCRRr1krk1AhyNsT_KW1bd6YP9NedwYKmU0_tuH_ehtgqnJYNwP1rieikCAm5Z6rGFWrSFRfcIYTCjRpwh-5QlAQ_qzRLjRo0N2ngNjLS3k0436vZnh3xruBcR8B7o_8cNg9hmh8RDekH8EBVvI25C4AMAOHAwU7Evtsrmn1o99PV96Gae68kf3__z-_UDea6us69RIuW_771_wV0jQg"
+	exampleSubjectToken   = "eyJhbGciOiJSUzI1NiIsImtpZCI6ImNpLXNpZ25pbmcta2V5LTEiLCJ0eXAiOiJKV1QifQ.eyJpc3MiOiJodHRwczovL2dpdGxhYi5leGFtcGxlLmNvbSIsImF1ZCI6Imh0dHBzOi8vYXJjYW5lLmV4YW1wbGUuY29tIiwic3ViIjoicHJvamVjdF9wYXRoOnBsYXRmb3JtL2RlcGxveTpyZWZfdHlwZTpicmFuY2g6cmVmOm1haW4iLCJqdGkiOiI2ZjFkMmM1NS0zYzFlLTRiOGEtOWYwZS03YTJiNGM5ZDFlMzMiLCJpYXQiOjE3OTMwMDAwMDAsIm5iZiI6MTc5MzAwMDAwMCwiZXhwIjoxNzkzMDAwMzAwfQ.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
 )
 
 // Notes shared by create and update, which take the same trust rule

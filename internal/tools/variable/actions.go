@@ -5,6 +5,14 @@ package variable
 
 import "github.com/jmrplens/arcane-mcp/v3/internal/toolutil"
 
+// Actions of other domains: the environments a variable applies to, and the
+// deploy that reads it. A domain package imports no other one, so their IDs
+// are written here.
+const (
+	actionEnvironmentList = "environment.list"
+	actionProjectDeploy   = "project.deploy"
+)
+
 // Example values the examples share, with the shapes Arcane v3.2.1 uses: a
 // variable ID is a random version 4 UUID (database.BaseModel.BeforeCreate,
 // uuid.New), the key matches envKeyPattern [A-Za-z_][A-Za-z0-9_]*
@@ -41,6 +49,9 @@ const (
 	providerCredentialsNote = "Values of the definition's credentials, a map from credential key (credentials[].key in `variable.provider_presets`) to text. A key the definition does not declare fails with 400. Stored encrypted and never returned: credentialKeys shows which keys have a value."
 	providerPathNote        = "Where in the source to read, for a definition that uses a path (pathRequired in `variable.provider_presets` says when it must be set): the path of the secret in a vault, without the mount for vault-kv2."
 	providerPrefixNote      = "Text put before every key the provider yields, so that two providers do not collide: letters, digits and underscores, not starting with a digit (400 otherwise)."
+	// unusedByTestNote: variable.provider_test takes the whole provider body
+	// and reads only what reaching the source needs.
+	unusedByTestNote = "Not used by the test."
 )
 
 // Notes several actions share. Sources are Arcane v3.2.1's
@@ -111,7 +122,7 @@ var overlay = toolutil.Overlay{
 		// project .env merged after .env.global (pkg/projects/env.go:126-164).
 		Usage:          "Creates a global variable that every project, and since Arcane v3.3.0 every Swarm stack (deployed or redeployed after the change), on the environments it applies to can read. key is required in practice (trimmed, [A-Za-z_][A-Za-z0-9_]*, 400 otherwise). Set allEnvironments=true, or name environmentIds (from environment.list, \"0\" is the local environment): one of the two is required, and an unknown environment fails with 400. The same key twice in an overlapping scope fails with 409, but a key may exist once for all environments and again scoped to some, and the scoped one wins there. By default the variable is only substituted into Compose files as ${KEY}. injectIntoContainers=true also puts it in the environment of every service and job of those projects, unless the service sets that key itself. A project's own .env overrides it for substitution. isSecret=true stores the value encrypted and reads it back empty, and since Arcane v3.4.2 the hosts keep it in memory only, never in their .env.global files (older managers, and agents older than v3.4.0, write it there in plain text). A secret kept in a vault or another external source can be added with variable.provider_create (Arcane v3.4.0 or later) instead: then do not create a variable of the same key here, it would win over the provider's. " + builtinsNote + " A variable created here with one of those keys wins over it. The local environment's file is rewritten at once and remote environments are pushed in the background (pending in syncResults). Running projects see the variable only after project.deploy (action up or redeploy). Returns variable and syncResults. Needs variables:create.",
 		Aliases:        []string{"add global variable", "set global env var"},
-		RelatedActions: []string{"environment.list", ActionList, ActionSyncStatus, ActionProviderCreate, "project.deploy"},
+		RelatedActions: []string{actionEnvironmentList, ActionList, ActionSyncStatus, ActionProviderCreate, actionProjectDeploy},
 		Params: map[string]toolutil.ParamNote{
 			"key":                  {Description: keyNote + " Required in practice: a missing or empty key fails with 400. The same key may exist once for all environments and once more per environment, never twice in an overlapping scope (409).", Example: exampleKey},
 			"value":                {Description: "Value the variable takes. Left out or empty, the variable holds an empty string. " + secretValueNote, Example: exampleValue},
@@ -133,7 +144,7 @@ var overlay = toolutil.Overlay{
 		// service.go:156-204, resolveUpdatedValue (service.go:206-236),
 		// resolveUpdatedScope (service.go:238-253), validateScopeConflict.
 		Usage:          "Changes a global variable by id (from variable.list). Only the fields sent change (null counts as sent), the others keep their stored values. environmentIds replaces the whole scope list, but it is ignored while the variable applies to all environments unless allEnvironments=false is sent with it, and allEnvironments=false that leaves no environment fails with 400, as does an unknown environment. isSecret=true without a value encrypts the current value, and isSecret=false on a secret needs a new value (400 otherwise). Since Arcane v3.4.2 a secret is kept out of every .env.global, in the memory of each environment's Arcane (older managers, and agents older than v3.4.0, protect it in Arcane's database and API only and write it to .env.global in plain text). injectIntoContainers switches between substitution only and also adding the variable to every service's environment. A key that clashes in an overlapping scope fails with 409, an unknown id with 404. Like variable.create it rewrites the local .env.global at once and pushes remote environments in the background, and running projects see the change only after project.deploy. A value replaces the stored one, which no action can read back on a secret variable, so a call with value needs confirm=true. Returns variable and syncResults. Needs variables:update.",
-		RelatedActions: []string{ActionList, "environment.list", ActionSyncStatus, "project.deploy"},
+		RelatedActions: []string{ActionList, actionEnvironmentList, ActionSyncStatus, actionProjectDeploy},
 		// A value replaces the stored one (resolveUpdatedValue), and a
 		// secret's stored value is never read back (globalVariableToDTO,
 		// and the agent-only materialized routes are allowlisted, so no
@@ -195,7 +206,7 @@ var overlay = toolutil.Overlay{
 		// last fetchRetryDelay (2 min). That read has a timeout of its own
 		// (pkg/providers/engine.go fetchTimeout, 2 min), before the push's.
 		Usage:          "Pushes each environment's effective global variables now, the values of the providers in scope included, to the local environment and to every enabled remote environment with an agent token, all in parallel, resending even when nothing changed, and waits for them (up to 15 s for an agent's tunnel and 15 s for its push). Each environment's .env.global is rewritten as a whole from the manager's variables, so hand edits to that file are lost, while provider values, and since Arcane v3.4.2 secret variables, are only kept in the memory of the environment's Arcane. A provider's source is not read again, unless Arcane holds no values of it and no read of it failed in the last 2 minutes (such a read can take up to 2 minutes more). To read it now, use variable.provider_refresh. Use variable.sync to repair an environment that variable.sync_status shows as error or pending, since create, update and delete already sync on their own. The first push to a remote environment imports the keys already in its .env.global as variables scoped to that environment, except keys the manager already defines for it, whose remote value is replaced. Returns every recorded per-environment status: synced, error with its message, or pending for an agent whose tunnel was not ready within the wait. Needs variables:sync.",
-		RelatedActions: []string{ActionSyncStatus, "environment.list", ActionProviderRefresh},
+		RelatedActions: []string{ActionSyncStatus, actionEnvironmentList, ActionProviderRefresh},
 		NextSteps: []string{
 			"An environment left in error could not take the push: check that it is reachable with `environment.test`, then run `variable.sync` again.",
 			"An environment left pending had no ready agent tunnel within the wait: run `variable.sync` again once `environment.test` shows it online.",
@@ -271,7 +282,7 @@ var overlay = toolutil.Overlay{
 		// NewPrivateNetworkHTTPClient), so they show as a failed read.
 		Usage:          "Saves a variable provider and reads it at once: the keys it yields become variables of the projects and stacks of the environments in scope, as global variables do, but are kept in memory and never written to .env.global. Requires name (unique, 409), presetId (from variable.provider_presets) or a definition of your own, the inputs and credentials it marks required, and a scope: allEnvironments true or environmentIds. A failed first fetch does not fail the call: the provider is saved with lastError, and every project and stack deploy in scope fails until a read works (a deploy reads no source itself), so try the settings with variable.provider_test first. The manager reads the source, whatever the scope, and passes the values to the agents, which need Arcane v3.4.0 too: an HTTP source must be reachable from the manager, and is not read at a loopback, link-local or cloud metadata address or through a redirect to another host. The container kind runs its image on the manager's own Docker. Returns provider and syncResults. Needs Arcane v3.4.0 or later.",
 		Aliases:        []string{"add vault provider", "connect infisical", "connect doppler"},
-		RelatedActions: []string{ActionProviderPresets, ActionProviderTest, ActionProviderList, ActionSyncStatus, "environment.list", "project.deploy"},
+		RelatedActions: []string{ActionProviderPresets, ActionProviderTest, ActionProviderList, ActionSyncStatus, actionEnvironmentList, actionProjectDeploy},
 		Params: map[string]toolutil.ParamNote{
 			"name":                 {Description: "Name of the provider, unique, at most 255 characters. Needed: without it the call fails with 400.", Example: exampleProviderName},
 			"presetId":             {Description: "ID of a definition Arcane ships, definition.id in `variable.provider_presets`. Not needed with definition, which wins.", Example: examplePresetID},
@@ -382,17 +393,17 @@ var overlay = toolutil.Overlay{
 		RelatedActions: []string{ActionProviderCreate, ActionProviderUpdate, ActionProviderPresets},
 		Params: map[string]toolutil.ParamNote{
 			"id":                   {Description: "ID of a saved provider to test, from `variable.provider_list`. Left out, the settings sent are tested on their own.", Example: exampleProviderID},
-			"name":                 {Description: "Not used by the test.", Example: exampleProviderName},
+			"name":                 {Description: unusedByTestNote, Example: exampleProviderName},
 			"presetId":             {Description: "ID of a definition Arcane ships, definition.id in `variable.provider_presets`. Not needed with definition, which wins.", Example: examplePresetID},
 			"definition":           {Description: "A definition of your own as YAML, in the form `variable.provider_validate` describes, to test before saving it."},
 			"inputs":               {Description: providerInputsNote, Example: exampleProviderInputs},
 			"credentials":          {Description: providerCredentialsNote + " They are sent to the source and not stored.", Example: exampleProviderCredentials},
 			"path":                 {Description: providerPathNote, Example: exampleProviderPath},
 			"keyPrefix":            {Description: providerPrefixNote + " The keys of the answer carry it.", Example: "VAULT_"},
-			"allEnvironments":      {Description: "Not used by the test."},
+			"allEnvironments":      {Description: unusedByTestNote},
 			"environmentIds":       {Description: "IDs from `environment.list`. Not used by the test.", Example: []any{exampleEnvironmentID}},
-			"injectIntoContainers": {Description: "Not used by the test."},
-			"enabled":              {Description: "Not used by the test."},
+			"injectIntoContainers": {Description: unusedByTestNote},
+			"enabled":              {Description: unusedByTestNote},
 		},
 		Example: map[string]any{
 			"presetId": examplePresetID, "inputs": exampleProviderInputs, "credentials": exampleProviderCredentials, "path": exampleProviderPath,

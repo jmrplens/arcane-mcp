@@ -370,7 +370,7 @@ func aiLogoUploads(t *T) {
 			t.Fatalf("get_logo(%v) is not the uploaded SVG: %.300s", args, Str(img, "content"))
 		}
 	}
-	if full := Str(t.Must("app_image.get_logo", map[string]any{"full": true}), "content"); full == svg {
+	if Str(t.Must("app_image.get_logo", map[string]any{"full": true}), "content") == svg {
 		t.Fatalf("get_logo(full) serves the mark's upload")
 	}
 

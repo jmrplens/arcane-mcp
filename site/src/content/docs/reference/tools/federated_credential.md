@@ -91,7 +91,7 @@ Delete a workload identity federation trust rule and its service user
 - **Credentials:** user API key, logged-in session
 - **Usage:** id from federated_credential.list. Removes the trust rule together with its svc_federated_ service user and that user's role assignment, so tokens already exchanged through it stop working and later exchanges fail unless another enabled rule for the same issuer matches. An unknown id answers 404. Needs federated:delete. To pause a rule instead, use federated_credential.update with enabled=false.
 - **Related actions:** `federated_credential.list`, `federated_credential.update`
-- **Example:** `{"id":"3feab634-30de-4192-8bbe-bc4215c687b1"}`
+- **Example:** `{"id":"22222222-2222-4222-8222-222222222222"}`
 
 **Parameters:**
 
@@ -114,7 +114,7 @@ Get details of a workload identity federation trust rule
 - **Credentials:** user API key, logged-in session
 - **Usage:** id from federated_credential.list. Returns one trust rule with its issuer, audiences, subject matching, roleId/roleName, environmentId/environmentName, the dedicated service user (identityUserId, serviceUsername, not listed by user.list), tokenTtlSeconds, expiresAt and lastUsedAt (written at most every 5 minutes). An unknown id answers 404. Needs federated:read.
 - **Related actions:** `federated_credential.list`, `federated_credential.update`
-- **Example:** `{"id":"3feab634-30de-4192-8bbe-bc4215c687b1"}`
+- **Example:** `{"id":"22222222-2222-4222-8222-222222222222"}`
 - **Next steps:**
   - If lastUsedAt stays empty after a pipeline tried to exchange its token, read the federated.exchange events of `event.list` (type federated.exchange): their metadata gives the reason Arcane refused it.
 
@@ -167,7 +167,7 @@ Exchange an external workload identity token (for example a CI job's OIDC token)
 - **Access:** none (no authentication)
 - **Usage:** Exchanges a CI or cloud OIDC token (subjectToken) for an Arcane access token of the matching trust rule's service user. Arcane takes the enabled, unexpired rules whose issuerUrl is the token's iss (a trailing slash aside), verifies the signature with the issuer's published keys, and uses the oldest rule whose audiences and subject match. Each subject token can be exchanged only once (replay guard on its jti, or on the whole token without one). Returns access_token (a Bearer token), token_type Bearer, expires_in (the rule's tokenTtlSeconds) and issued_token_type, with no refresh token. Every refusal is a 400 with error invalid_request, invalid_grant or server_error and no reason: the reason is in event.list (type federated.exchange). audience and scope are not read. Rate-limited to 10 calls per minute per client IP (429 beyond).
 - **Related actions:** `federated_credential.list`, `federated_credential.create`, `event.list`
-- **Example:** `{"subjectToken":"eyJhbGciOiJSUzI1NiIsImtpZCI6ImNpLXNpZ25pbmcta2V5LTEiLCJ0eXAiOiJKV1QifQ.eyJpc3MiOiJodHRwczovL2dpdGxhYi5leGFtcGxlLmNvbSIsImF1ZCI6Imh0dHBzOi8vYXJjYW5lLmV4YW1wbGUuY29tIiwic3ViIjoicHJvamVjdF9wYXRoOnBsYXRmb3JtL2RlcGxveTpyZWZfdHlwZTpicmFuY2g6cmVmOm1haW4iLCJqdGkiOiI2ZjFkMmM1NS0zYzFlLTRiOGEtOWYwZS03YTJiNGM5ZDFlMzMiLCJpYXQiOjE3OTMwMDAwMDAsIm5iZiI6MTc5MzAwMDAwMCwiZXhwIjoxNzkzMDAwMzAwfQ.JoW_NcL43F5aslAEMgicvDVYZzI4I-Kf_li6wnmhAtJAYsVAQsIqCHkmoF_bgeuR8P7H4Z9HGAZTTT4eCmkaLk2sH85xPB1M9M3bwv0MLhP_YkkfiCarJPyv7yXNNzQTQfRCRRr1krk1AhyNsT_KW1bd6YP9NedwYKmU0_tuH_ehtgqnJYNwP1rieikCAm5Z6rGFWrSFRfcIYTCjRpwh-5QlAQ_qzRLjRo0N2ngNjLS3k0436vZnh3xruBcR8B7o_8cNg9hmh8RDekH8EBVvI25C4AMAOHAwU7Evtsrmn1o99PV96Gae68kf3__z-_UDea6us69RIuW_771_wV0jQg"}`
+- **Example:** `{"subjectToken":"eyJhbGciOiJSUzI1NiIsImtpZCI6ImNpLXNpZ25pbmcta2V5LTEiLCJ0eXAiOiJKV1QifQ.eyJpc3MiOiJodHRwczovL2dpdGxhYi5leGFtcGxlLmNvbSIsImF1ZCI6Imh0dHBzOi8vYXJjYW5lLmV4YW1wbGUuY29tIiwic3ViIjoicHJvamVjdF9wYXRoOnBsYXRmb3JtL2RlcGxveTpyZWZfdHlwZTpicmFuY2g6cmVmOm1haW4iLCJqdGkiOiI2ZjFkMmM1NS0zYzFlLTRiOGEtOWYwZS03YTJiNGM5ZDFlMzMiLCJpYXQiOjE3OTMwMDAwMDAsIm5iZiI6MTc5MzAwMDAwMCwiZXhwIjoxNzkzMDAwMzAwfQ.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}`
 
 **Parameters:**
 
@@ -195,7 +195,7 @@ Update a workload identity federation trust rule
 - **Credentials:** user API key, logged-in session
 - **Usage:** Partial update of a trust rule (id from federated_credential.list): only the fields sent change, a field left out keeps its value. The merged rule is checked as at create, so a blank subjectMatch or roleId, an empty audiences list, a non-HTTPS issuerUrl, an unknown roleId, an environmentId that names no environment or a glob that is only * answers 400, a blank name 422, and an unknown id 404. null clears description, removes expiresAt (the rule then never expires) and removes the environmentId scope. Needs federated:update, and the rule's role, new or kept, must not grant a permission the caller lacks (403 permission denied). enabled=false revokes every session the rule issued, so its tokens stop working at once, and asks for confirmation. A new roleId or environmentId replaces the service user's role assignment, which tokens already issued follow from their next request.
 - **Related actions:** `federated_credential.get`, `federated_credential.list`, `federated_credential.delete`
-- **Example:** `{"audiences":["https://arcane.example.com"],"expiresAt":"2027-06-30T23:59:59Z","id":"3feab634-30de-4192-8bbe-bc4215c687b1"}`
+- **Example:** `{"audiences":["https://arcane.example.com"],"expiresAt":"2027-06-30T23:59:59Z","id":"22222222-2222-4222-8222-222222222222"}`
 
 **Parameters:**
 

@@ -24,6 +24,11 @@ const (
 	ActionUsage             = "s3_destination.usage"
 )
 
+// Values that several actions share.
+const (
+	pathBackupsS3Id = "/backups/s3/{id}"
+)
+
 // generatedSpecs returns the declarations derived from the Arcane spec
 // and api/actions.yaml. Operation and InputSchema are attached when the
 // catalog is built.
@@ -38,14 +43,14 @@ func generatedSpecs() []toolutil.ActionSpec {
 		},
 		{
 			ID: ActionDelete, Domain: Domain, Action: "delete",
-			OperationID: "delete-s3-destination", Method: "DELETE", Path: "/backups/s3/{id}",
+			OperationID: "delete-s3-destination", Method: "DELETE", Path: pathBackupsS3Id,
 			Title:       "Delete S3 destination",
 			Description: "Delete S3 destination",
 			Mutating:    true, Destructive: true, Idempotent: true,
 		},
 		{
 			ID: ActionGet, Domain: Domain, Action: "get",
-			OperationID: "get-s3-destination", Method: "GET", Path: "/backups/s3/{id}",
+			OperationID: "get-s3-destination", Method: "GET", Path: pathBackupsS3Id,
 			Title:       "Get S3 destination",
 			Description: "Get S3 destination",
 			Mutating:    false, Destructive: false, Idempotent: true,
@@ -73,7 +78,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		},
 		{
 			ID: ActionTest, Domain: Domain, Action: "test",
-			OperationID: "s3-destination-action", Method: "POST", Path: "/backups/s3/{id}",
+			OperationID: "s3-destination-action", Method: "POST", Path: pathBackupsS3Id,
 			Title:       "Test S3 destination",
 			Description: "Verify upload, download, and delete access using the saved or supplied S3 destination configuration",
 			Mutating:    true, Destructive: false, Idempotent: false,
@@ -87,7 +92,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		},
 		{
 			ID: ActionUpdate, Domain: Domain, Action: "update",
-			OperationID: "update-s3-destination", Method: "PATCH", Path: "/backups/s3/{id}",
+			OperationID: "update-s3-destination", Method: "PATCH", Path: pathBackupsS3Id,
 			Title:       "Update S3 destination",
 			Description: "Update S3 destination",
 			Mutating:    true, Destructive: false, Idempotent: false,

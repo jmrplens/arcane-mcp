@@ -40,6 +40,12 @@ const (
 	ActionVolumeRun           = "backup.volume_run"
 )
 
+// Values that several actions share.
+const (
+	sinceV320 = "v3.2.0"
+	sinceV330 = "v3.3.0"
+)
+
 // generatedSpecs returns the declarations derived from the Arcane spec
 // and api/actions.yaml. Operation and InputSchema are attached when the
 // catalog is built.
@@ -119,7 +125,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		{
 			ID: ActionProjectConfigGet, Domain: Domain, Action: "project_config_get",
 			OperationID: "get-global-project-backup-config", Method: "GET", Path: "/backups/projects/config",
-			Since:       "v3.2.0",
+			Since:       sinceV320,
 			Title:       "Get global project backup policies",
 			Description: "List the policies that back up all or selected projects on this server, with the latest backup each one took",
 			Mutating:    false, Destructive: false, Idempotent: true,
@@ -127,7 +133,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		{
 			ID: ActionProjectConfigUpdate, Domain: Domain, Action: "project_config_update",
 			OperationID: "update-global-project-backup-config", Method: "PUT", Path: "/backups/projects/config",
-			Since:       "v3.2.0",
+			Since:       sinceV320,
 			Title:       "Update global project backup policies",
 			Description: "Replace the policies that back up all or selected projects on this server. A project's own enabled backup policy replaces them for that project. Each project keeps its newest retentionCount backups of each policy",
 			Mutating:    true, Destructive: false, Idempotent: true,
@@ -135,7 +141,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		{
 			ID: ActionProjectDiscover, Domain: Domain, Action: "project_discover",
 			OperationID: "discover-project-backups", Method: "POST", Path: "/backups/projects/discover",
-			Since:       "v3.2.0",
+			Since:       sinceV320,
 			Title:       "Discover project backups in local storage or on an S3 destination",
 			Description: "Record the project backups this instance stored on the destination whose rows are missing, as after a system restore. Nothing is deleted",
 			Mutating:    true, Destructive: false, Idempotent: false,
@@ -143,7 +149,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		{
 			ID: ActionProjectOptions, Domain: Domain, Action: "project_options",
 			OperationID: "list-global-project-backup-options", Method: "GET", Path: "/backups/projects/options",
-			Since:       "v3.2.0",
+			Since:       sinceV320,
 			Title:       "List projects available to global project backups",
 			Description: "List this server's projects, followed by the ones a policy lists that no longer exist",
 			Mutating:    false, Destructive: false, Idempotent: true,
@@ -151,7 +157,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		{
 			ID: ActionProjectRun, Domain: Domain, Action: "project_run",
 			OperationID: "run-global-project-backups", Method: "POST", Path: "/backups/projects/run",
-			Since:       "v3.2.0",
+			Since:       sinceV320,
 			Title:       "Run global project backups",
 			Description: "Back up the projects an enabled global policy selects now, as its schedule does. Progress is reported through the returned activity",
 			Mutating:    true, Destructive: false, Idempotent: false,
@@ -173,7 +179,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		{
 			ID: ActionRecoveryKeyVerify, Domain: Domain, Action: "recovery_key_verify",
 			OperationID: "verify-system-backup-recovery-key", Method: "POST", Path: "/backups/recovery/key/verify",
-			Since:       "v3.3.0",
+			Since:       sinceV330,
 			Title:       "Verify a recovery key opens the Arcane backup repositories",
 			Description: "Verify a recovery key opens the Arcane backup repositories",
 			Mutating:    false, Destructive: false, Idempotent: true,
@@ -188,7 +194,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		{
 			ID: ActionStorageStats, Domain: Domain, Action: "storage_stats",
 			OperationID: "get-backup-storage-stats", Method: "GET", Path: "/agents/{id}/backups/stats",
-			Since:       "v3.3.0",
+			Since:       sinceV330,
 			Title:       "Get backup storage stats",
 			Description: "Get the saved size and snapshot count of each backup repository",
 			Mutating:    false, Destructive: false, Idempotent: true,
@@ -196,7 +202,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		{
 			ID: ActionStorageStatsRefresh, Domain: Domain, Action: "storage_stats_refresh",
 			OperationID: "refresh-backup-storage-stats", Method: "POST", Path: "/agents/{id}/backups/stats/refresh",
-			Since:       "v3.3.0",
+			Since:       sinceV330,
 			Title:       "Refresh backup storage stats",
 			Description: "Read every backup repository again and save its size and snapshot count. Busy repositories are skipped, and calls within 30 seconds of the last refresh return the saved figures",
 			Mutating:    true, Destructive: false, Idempotent: false,

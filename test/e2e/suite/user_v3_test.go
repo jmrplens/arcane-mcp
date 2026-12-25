@@ -343,7 +343,7 @@ const (
 func usrStartLDAP(t *T, users []string) *usrLDAP {
 	t.Helper()
 	pull := mustPull(t, map[string]any{"imageName": usrLDAPImage, "tag": usrLDAPTag})
-	if s := Str(pull, "status"); s != "completed" {
+	if Str(pull, "status") != "completed" {
 		t.Fatalf("image.pull %s = %v", usrLDAPImage, pull)
 	}
 	if t.Surface == "individual" {

@@ -32,7 +32,7 @@ func TestUnit_Call_CountsByKindAndTest(t *testing.T) {
 			if e.Counts != tt.want || *e.Tests["TestX/dynamic"] != tt.want {
 				t.Fatalf("counts = %+v / %+v, want %+v", e.Counts, *e.Tests["TestX/dynamic"], tt.want)
 			}
-			if wantErr := !tt.ok; (e.LastError == "boom") != wantErr {
+			if (e.LastError == "boom") == tt.ok {
 				t.Fatalf("lastError = %q", e.LastError)
 			}
 		})

@@ -27,6 +27,11 @@ const (
 	ActionRefresh             = "auth.refresh"
 )
 
+// Values that several actions share.
+const (
+	pathAuthMeBackdrop = "/auth/me/backdrop"
+)
+
 // generatedSpecs returns the declarations derived from the Arcane spec
 // and api/actions.yaml. Operation and InputSchema are attached when the
 // catalog is built.
@@ -48,21 +53,21 @@ func generatedSpecs() []toolutil.ActionSpec {
 		},
 		{
 			ID: ActionBackdropDelete, Domain: Domain, Action: "backdrop_delete",
-			OperationID: "delete-my-backdrop", Method: "DELETE", Path: "/auth/me/backdrop",
+			OperationID: "delete-my-backdrop", Method: "DELETE", Path: pathAuthMeBackdrop,
 			Title:       "Delete own background image",
 			Description: "Remove the current user's uploaded background image.",
 			Mutating:    true, Destructive: true, Idempotent: true,
 		},
 		{
 			ID: ActionBackdropGet, Domain: Domain, Action: "backdrop_get",
-			OperationID: "get-my-backdrop", Method: "GET", Path: "/auth/me/backdrop",
+			OperationID: "get-my-backdrop", Method: "GET", Path: pathAuthMeBackdrop,
 			Title:       "Get own background image",
 			Description: "Get the current user's uploaded background image.",
 			Mutating:    false, Destructive: false, Idempotent: true,
 		},
 		{
 			ID: ActionBackdropUpload, Domain: Domain, Action: "backdrop_upload",
-			OperationID: "upload-my-backdrop", Method: "POST", Path: "/auth/me/backdrop",
+			OperationID: "upload-my-backdrop", Method: "POST", Path: pathAuthMeBackdrop,
 			Title:       "Upload own background image",
 			Description: "Upload a background image (PNG, JPEG or WebP, up to 10 MB) shown behind the app. Replaces any existing upload.",
 			Mutating:    true, Destructive: false, Idempotent: false,

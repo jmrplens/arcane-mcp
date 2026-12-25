@@ -83,7 +83,7 @@ Una acción destructiva solo se ejecuta una vez confirmada: con `confirm: true` 
 - **Credenciales:** clave de API de usuario, token de acceso de entorno, sesión iniciada
 - **Uso:** Removes a secret for good. Docker refuses with 400 while any service references it, naming the services (secret ... is in use by the following service: ...): remove the reference with swarm_service.update or delete the service first, and the secret can be deleted right after. An unknown secret gives 404 Swarm secret not found. The environment must be a Swarm manager: Arcane answers 409 Swarm mode is not enabled elsewhere, and 403 Swarm manager access required on a worker. Needs swarm-secrets:delete.
 - **Acciones relacionadas:** `swarm_secret.list`, `swarm_service.list`, `swarm_service.update`, `swarm_service.delete`
-- **Ejemplo:** `{"secretId":"jo5xna649fxwhgouftr6tll66"}`
+- **Ejemplo:** `{"secretId":"examplesecretid0123456789"}`
 
 **Parámetros:**
 
@@ -105,7 +105,7 @@ Una acción destructiva solo se ejecuta una vez confirmada: con `confirm: true` 
 - **Credenciales:** clave de API de usuario, token de acceso de entorno, sesión iniciada
 - **Uso:** Reads one secret's metadata: id, version.Index, createdAt, updatedAt and spec (Name, Labels, and Driver or Templating when the secret has one). Docker never returns the value (spec.Data). version.Index is what swarm_secret.update takes as version. An unknown secret gives 404 Swarm secret not found. The environment must be a Swarm manager: Arcane answers 409 Swarm mode is not enabled elsewhere, and 403 Swarm manager access required on a worker. Needs swarm-secrets:read.
 - **Acciones relacionadas:** `swarm_secret.list`, `swarm_secret.update`, `swarm_secret.delete`, `swarm_service.list`
-- **Ejemplo:** `{"secretId":"jo5xna649fxwhgouftr6tll66"}`
+- **Ejemplo:** `{"secretId":"examplesecretid0123456789"}`
 - **Siguientes pasos:**
   - To change the labels, pass version.Index as version to `swarm_secret.update` (it replaces the whole label set, so start from spec.Labels).
 
@@ -158,7 +158,7 @@ Una acción destructiva solo se ejecuta una vez confirmada: con `confirm: true` 
 - **Credenciales:** clave de API de usuario, token de acceso de entorno, sesión iniciada
 - **Uso:** Replaces the whole label set of a secret with labels: a label left out of it is removed, and {} removes them all. Name, value, Driver and Templating stay as they are, since Docker allows no other change: to rotate a value, create a new secret and point the services at it (swarm_service.update). version is required: the secret's version.Index from swarm_secret.get or swarm_secret.list, or 0 to let Arcane read the current one just before the update. Any other index that is not the current one fails with only 500 Failed to update swarm secret. Returns the updated secret with its new version.Index, without the value. An unknown secret gives 404 Swarm secret not found. The environment must be a Swarm manager: Arcane answers 409 Swarm mode is not enabled elsewhere, and 403 Swarm manager access required on a worker. Needs swarm-secrets:update.
 - **Acciones relacionadas:** `swarm_secret.get`, `swarm_secret.list`, `swarm_secret.create`, `swarm_service.update`
-- **Ejemplo:** `{"labels":{"com.example.app":"web","com.example.tier":"db"},"secretId":"jo5xna649fxwhgouftr6tll66","version":2157}`
+- **Ejemplo:** `{"labels":{"com.example.app":"web","com.example.tier":"db"},"secretId":"examplesecretid0123456789","version":2157}`
 
 **Parámetros:**
 

@@ -474,7 +474,7 @@ func platformSystemBackups(t *T, _ string) {
 		t.Logf("system backup outcome changed (was: failed, could not detect Arcane container): %v", row)
 	}
 	// Operations on a backup without a snapshot are refused...
-	if msg := t.MustFail("backup.browse_files", map[string]any{"backupId": sysID, "recoveryKey": platformRecoveryKey}, false); msg == "" {
+	if t.MustFail("backup.browse_files", map[string]any{"backupId": sysID, "recoveryKey": platformRecoveryKey}, false) == "" {
 		t.Fatalf("browsing a failed system backup succeeded")
 	}
 	// ...but deleting the row needs no key.

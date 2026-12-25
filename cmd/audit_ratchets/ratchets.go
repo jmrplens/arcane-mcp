@@ -4,6 +4,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -27,8 +28,8 @@ type result struct {
 
 // reader reads one tree's files (tree, or a test's map).
 type reader interface {
-	file(path string) ([]byte, error)
-	list(dir string) ([]string, error)
+	file(ctx context.Context, path string) ([]byte, error)
+	list(ctx context.Context, dir string) ([]string, error)
 }
 
 // floor is the part of the e2e floor the ratchet compares.
@@ -38,8 +39,8 @@ type floor struct {
 }
 
 // readFloor reads the floor of a tree; found is false when it has none.
-func readFloor(r reader) (f floor, found bool, err error) {
-	raw, err := r.file(floorPath)
+func readFloor(ctx context.Context, r reader) (f floor, found bool, err error) {
+	raw, err := r.file(ctx, floorPath)
 	if errors.Is(err, errNoPath) {
 		return floor{}, false, nil
 	}
@@ -53,9 +54,9 @@ func readFloor(r reader) (f floor, found bool, err error) {
 }
 
 // checkFloor holds the head's floor to the base's: neither number falls.
-func checkFloor(base, head reader) result {
+func checkFloor(ctx context.Context, base, head reader) result {
 	r := result{name: "e2e floor"}
-	was, wasFound, err := readFloor(base)
+	was, wasFound, err := readFloor(ctx, base)
 	if err == nil && !wasFound {
 		r.line = fmt.Sprintf("the base has no %s: nothing to compare", floorPath)
 		return r
@@ -63,7 +64,7 @@ func checkFloor(base, head reader) result {
 	var now floor
 	var nowFound bool
 	if err == nil {
-		now, nowFound, err = readFloor(head)
+		now, nowFound, err = readFloor(ctx, head)
 	}
 	switch {
 	case err != nil:
@@ -90,8 +91,8 @@ func checkFloor(base, head reader) result {
 // openOverviews returns the domains of a tree whose overview is an open
 // item, sorted, and all its domains; found is false when it has no
 // overviews directory.
-func openOverviews(r reader) (open, all []string, found bool, err error) {
-	names, err := r.list(overviewsPath)
+func openOverviews(ctx context.Context, r reader) (open, all []string, found bool, err error) {
+	names, err := r.list(ctx, overviewsPath)
 	if errors.Is(err, errNoPath) {
 		return nil, nil, false, nil
 	}
@@ -103,7 +104,7 @@ func openOverviews(r reader) (open, all []string, found bool, err error) {
 		if !ok {
 			continue
 		}
-		raw, readErr := r.file(overviewsPath + "/" + domain + ".json")
+		raw, readErr := r.file(ctx, overviewsPath+"/"+domain+".json")
 		if readErr != nil {
 			return nil, nil, false, readErr
 		}
@@ -124,9 +125,9 @@ func openOverviews(r reader) (open, all []string, found bool, err error) {
 
 // checkOverviews holds the head's open overviews to the base's: their
 // number does not grow.
-func checkOverviews(base, head reader) result {
+func checkOverviews(ctx context.Context, base, head reader) result {
 	r := result{name: "open domain overviews"}
-	was, wasAll, wasFound, err := openOverviews(base)
+	was, wasAll, wasFound, err := openOverviews(ctx, base)
 	if err == nil && !wasFound {
 		r.line = fmt.Sprintf("the base has no %s: nothing to compare", overviewsPath)
 		return r
@@ -134,7 +135,7 @@ func checkOverviews(base, head reader) result {
 	var now []string
 	var nowFound bool
 	if err == nil {
-		now, _, nowFound, err = openOverviews(head)
+		now, _, nowFound, err = openOverviews(ctx, head)
 	}
 	switch {
 	case err != nil:

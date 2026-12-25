@@ -5,6 +5,11 @@ package role
 
 import "github.com/jmrplens/arcane-mcp/v3/internal/toolutil"
 
+// actionGroupRoleAssignmentsSet grants roles to a group, as
+// role.user_assignments_set does to a user. A domain package imports no
+// other one, so the ID is written here.
+const actionGroupRoleAssignmentsSet = "group.role_assignments_set"
+
 // Example values the examples share, with the shapes Arcane v3.2.1 uses: a
 // custom role, a user and a remote environment have random version 4 UUIDs
 // (backend/internal/database/model.go, BaseModel), while the built-in roles
@@ -42,7 +47,7 @@ var overlay = toolutil.Overlay{
 	ActionList: {
 		Usage: "Paginated roles: the seven built-in ones (Admin, Editor, No-Shell Editor, Deployer, Monitor, Plugin User, Viewer: builtIn=true, cannot be edited or deleted) and the custom ones, each with id, name, description, permissions and assignedUserCount (users holding it directly or through a group). " +
 			"search matches name or description, and start/limit page. Roles are manager-wide, not per environment. Needs roles:list. The id is the roleId used by role.user_assignments_set, group.role_assignments_set, oidc.role_mapping_create and federated credentials.",
-		RelatedActions: []string{ActionGet, ActionCreate, ActionUserAssignmentsSet, ActionPermissions, "group.role_assignments_set"},
+		RelatedActions: []string{ActionGet, ActionCreate, ActionUserAssignmentsSet, ActionPermissions, actionGroupRoleAssignmentsSet},
 		Params: map[string]toolutil.ParamNote{
 			"search": {Description: "Substring matched against the role's name or description, after trimming. Arcane uses SQL LIKE, so the match ignores ASCII case on SQLite but not on PostgreSQL. Empty lists every role.", Example: "deploy"},
 			"sort":   {Description: "Field to sort by: name, builtIn or createdAt. Any other value, or none, orders by id alone (built-in IDs such as role_admin mixed with the UUIDs of custom roles).", Example: "createdAt"},
@@ -72,7 +77,7 @@ var overlay = toolutil.Overlay{
 	ActionCreate: {
 		Usage: "Global admins only. Creates a custom role from name (unique, else 409, and a name left out answers 400), optional description and permissions (at least one string from role.permissions, else 400, and unknown ones answer 400). " +
 			"Arcane adds the permissions each one requires before saving. A role has no effect until assigned: role.user_assignments_set for a user, group.role_assignments_set for a group, oidc.role_mapping_create for an OIDC or LDAP group claim, or a federated credential's roleId. Returns the role with its id and the stored permissions.",
-		RelatedActions: []string{ActionPermissions, ActionUserAssignmentsSet, "group.role_assignments_set", "oidc.role_mapping_create", "federated_credential.create"},
+		RelatedActions: []string{ActionPermissions, ActionUserAssignmentsSet, actionGroupRoleAssignmentsSet, "oidc.role_mapping_create", "federated_credential.create"},
 		Params: map[string]toolutil.ParamNote{
 			"name":        {Description: roleNameNote + " Left out, the call answers 400.", Example: exampleRoleName},
 			"description": {Description: "Free text shown with the role, up to 500 characters (a longer one is refused before the call is sent). Left out, the role has no description.", Example: exampleRoleDesc},
@@ -128,7 +133,7 @@ var overlay = toolutil.Overlay{
 			"and since Arcane v3.2.0 resourceType and resourceId to limit the grant to one project, container, volume, network, image or GitOps sync). [] removes them all. Assignments of source oidc or ldap and grants through a group (group.role_assignments_set) stay. " +
 			"An unknown role or environment, or an incomplete resource scope, answers 400, an unknown user 404, and 409 if no global admin would remain. Returns the user's resulting assignments.",
 		Aliases:        []string{"assign role to user", "grant role"},
-		RelatedActions: []string{ActionUserAssignmentsGet, ActionList, "user.list", "environment.list", "group.role_assignments_set"},
+		RelatedActions: []string{ActionUserAssignmentsGet, ActionList, "user.list", "environment.list", actionGroupRoleAssignmentsSet},
 		ConfirmNote: &toolutil.ConfirmNote{
 			Text: "Every manual role assignment of the user is replaced by the list sent (an empty list removes them all), so a grant left out is revoked from the user's next request. Assignments of source oidc or ldap and grants through a group stay.",
 		},

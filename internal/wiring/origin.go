@@ -47,40 +47,66 @@ func ProtectOrigin(trusted []string, next http.Handler) http.Handler {
 	if trustAll {
 		slog.Warn("HTTP cross-origin protection disabled: ARCANE_MCP_HTTP_TRUSTED_ORIGINS contains '*'")
 	}
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		origin := r.Header.Get("Origin")
-		isTrusted := origin != "" && (trustAll || slices.Contains(trusted, origin))
-		preflight := r.Method == http.MethodOptions && r.Header.Get("Access-Control-Request-Method") != ""
-		if origin != "" {
-			// The answer depends on Origin; a cache must know.
-			w.Header().Add("Vary", "Origin")
+	return &originGuard{trusted: trusted, trustAll: trustAll, protection: protection, next: next}
+}
+
+// originGuard is the handler ProtectOrigin returns.
+type originGuard struct {
+	trusted    []string
+	trustAll   bool
+	protection *http.CrossOriginProtection
+	next       http.Handler
+}
+
+// ServeHTTP implements http.Handler (see ProtectOrigin).
+func (g *originGuard) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	origin := r.Header.Get("Origin")
+	preflight := r.Method == http.MethodOptions && r.Header.Get("Access-Control-Request-Method") != ""
+	if origin != "" {
+		// The answer depends on Origin; a cache must know.
+		w.Header().Add("Vary", "Origin")
+	}
+	if g.trusts(origin) {
+		allowOrigin(w, origin)
+		if preflight {
+			answerPreflight(w)
+			return
 		}
-		if isTrusted {
-			// Echoed rather than "*": these requests may carry credentials.
-			w.Header().Set("Access-Control-Allow-Origin", origin)
-			w.Header().Set("Access-Control-Expose-Headers", corsExposeHeaders)
-			if preflight {
-				w.Header().Set("Access-Control-Allow-Methods", corsAllowMethods)
-				w.Header().Set("Access-Control-Allow-Headers", corsAllowHeaders)
-				w.Header().Set("Access-Control-Max-Age", corsMaxAge)
-				w.WriteHeader(http.StatusNoContent)
-				return
-			}
+	}
+	// An untrusted preflight passes on without CORS headers: the token
+	// check answers it 401 when a token is set, the SDK 405 otherwise, and a
+	// browser reads either as a refusal; a 403 here would tell it no more.
+	if !g.trustAll && !preflight {
+		if err := g.protection.Check(unsafeMethod(r)); err != nil {
+			slog.Warn("HTTP request refused: cross-origin", "method", r.Method, "origin", truncate(origin, 128))
+			Refuse(w, r, http.StatusForbidden,
+				"cross-origin request refused: the Origin is not trusted by this server (see ARCANE_MCP_HTTP_TRUSTED_ORIGINS)")
+			return
 		}
-		// An untrusted preflight passes on without CORS headers: the token
-		// check answers it 401 when a token is set, the SDK 405 otherwise,
-		// and a browser reads either as a refusal; a 403 here would tell it
-		// no more.
-		if !trustAll && !preflight {
-			if err := protection.Check(unsafeMethod(r)); err != nil {
-				slog.Warn("HTTP request refused: cross-origin", "method", r.Method, "origin", truncate(origin, 128))
-				Refuse(w, r, http.StatusForbidden,
-					"cross-origin request refused: the Origin is not trusted by this server (see ARCANE_MCP_HTTP_TRUSTED_ORIGINS)")
-				return
-			}
-		}
-		next.ServeHTTP(w, r)
-	})
+	}
+	g.next.ServeHTTP(w, r)
+}
+
+// trusts reports whether origin is one the operator trusts; "", a request
+// without the header, is not.
+func (g *originGuard) trusts(origin string) bool {
+	return origin != "" && (g.trustAll || slices.Contains(g.trusted, origin))
+}
+
+// allowOrigin gives a trusted origin's answer the CORS headers its page
+// needs to read it. The origin is echoed rather than "*": these requests may
+// carry credentials.
+func allowOrigin(w http.ResponseWriter, origin string) {
+	w.Header().Set("Access-Control-Allow-Origin", origin)
+	w.Header().Set("Access-Control-Expose-Headers", corsExposeHeaders)
+}
+
+// answerPreflight answers a trusted origin's preflight with what it may send.
+func answerPreflight(w http.ResponseWriter) {
+	w.Header().Set("Access-Control-Allow-Methods", corsAllowMethods)
+	w.Header().Set("Access-Control-Allow-Headers", corsAllowHeaders)
+	w.Header().Set("Access-Control-Max-Age", corsMaxAge)
+	w.WriteHeader(http.StatusNoContent)
 }
 
 // unsafeMethod returns r as a POST for the cross-origin check, which exempts

@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/jmrplens/arcane-mcp/v3/internal/prompts"
 	"github.com/jmrplens/arcane-mcp/v3/internal/tools"
 	"github.com/jmrplens/arcane-mcp/v3/internal/tools/actioncatalog"
 )
@@ -99,5 +100,23 @@ func TestServedTexts_UsageAndPromptMessages(t *testing.T) {
 	}
 	if promptMessages == 0 {
 		t.Error("no prompt was read with its messages")
+	}
+}
+
+// TestServedTexts_PromptDoesNotBuild_ErrorNamesIt checks that a prompt that
+// refuses the sample values stops the audit with its name, rather than going
+// unread. The prompt declares one argument twice, a severity and then plain
+// text, so the sample of the second is no severity.
+func TestServedTexts_PromptDoesNotBuild_ErrorNamesIt(t *testing.T) {
+	cat, err := tools.BuildCatalog(actioncatalog.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	all := prompts.All
+	t.Cleanup(func() { prompts.All = all })
+	prompts.All = []prompts.Prompt{{Name: "broken", Args: []prompts.Arg{{Name: "level", Kind: prompts.KindSeverity}, {Name: "level"}}}}
+	texts, err := servedTexts(cat)
+	if texts != nil || err == nil || !strings.HasPrefix(err.Error(), "prompt broken: ") {
+		t.Fatalf("servedTexts = %d texts, %v; want an error that names the prompt", len(texts), err)
 	}
 }

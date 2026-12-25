@@ -11,9 +11,8 @@ import "github.com/jmrplens/arcane-mcp/v3/internal/toolutil"
 // ID a version 4 UUID (database.BaseModel, uuid.New), and an upload session
 // ID the name of the session directory upload.CreateSession makes with
 // acfs.MkdirTemp (internal/upload/service.go:104 at v3.2.1). References
-// live under example.com, and the registry token is made up.
-//
-//nolint:gosec // G101: example values, not credentials
+// live under example.com, and the registry token says what it is: its
+// format is the registry's own, not Arcane's.
 const (
 	exampleImageID       = "sha256:b73e6c72d6e76cdf18b5d47eb5a01ab76c8da3ecfabaf015a595df8b859764c0"
 	exampleImageRef      = "nginx:1.27-alpine"
@@ -24,8 +23,11 @@ const (
 	exampleBuildContext  = "/builds/web"
 	exampleRegistryHost  = "registry.example.com"
 	exampleRegistryUser  = "deploy-bot"
-	exampleRegistryToken = "rk_7Qm2Lw9Zt4Hc8Vb1Np6Sd3Fg"
+	exampleRegistryToken = "example-registry-token"
 )
+
+// actionVulnerabilityImageScan scans an image these actions show or patch.
+const actionVulnerabilityImageScan = "vulnerability.image_scan"
 
 // exampleCredential is one registry credential of image.pull, as Arcane's
 // containerregistry.Credential takes it.
@@ -40,7 +42,7 @@ var overlay = toolutil.Overlay{
 		Rendering:      toolutil.RenderHint{Columns: []string{"id", "repoTags", "size", "inUse", "created"}, Empty: "No images match. If search, inUse, updates, hardened or label was set, drop it to widen the list. Otherwise this environment has no local images, and `image.pull` fetches one."},
 		Usage:          "Pages through the environment's local images (start, limit, default 20). Search matches repo, tag, ID, the first repo tag and pinned references, sort takes repo, tag, size, created, inUse or vulnerabilities. inUse=true/false filters by container use, updates reads the stored results of image_update checks, hardened keeps Docker Hardened Images (true/false or a support status) and label keeps images with a label key or key=value. Each item gives id (sha256), repo, tag, repoTags, size, labels, inUse, usedBy and, when recorded or present, updateInfo, vulnerabilityScan and hardened (the image's Docker Hardened Image metadata).",
 		Aliases:        []string{"docker images", "docker image ls"},
-		RelatedActions: []string{ActionGet, ActionCounts, ActionDelete, "image_update.check_images", "vulnerability.image_scan"},
+		RelatedActions: []string{ActionGet, ActionCounts, ActionDelete, "image_update.check_images", actionVulnerabilityImageScan},
 		Params: map[string]toolutil.ParamNote{
 			"updates":  {Description: "Keeps images by the stored result of their update check (`image_update.check_images`): true or has_update (an update is available), false (none found, never checked included), up_to_date (checked, no update, no error), error, or unknown (never checked). Several values separated by commas match any of them.", Example: "has_update"},
 			"hardened": {Description: "Keeps Docker Hardened Images (those with a com.docker.dhi.name label): true or false, or a support status read from their end-of-life date: supported, ending_soon (within 30 days), end_of_life, or unknown (no date). Several values separated by commas match any of them.", Example: "ending_soon"},
@@ -53,7 +55,7 @@ var overlay = toolutil.Overlay{
 		Rendering:      toolutil.RenderHint{KeyFields: []string{"id", "repoTags", "size", "created", "architecture", "os"}},
 		Usage:          "Inspects one local image. imageId takes the ID from image.list or a reference such as busybox:1.37 or ghcr.io/org/app:1 (references with a slash work through agent and edge environments too), and an unknown image gives 404. Returns the full sha256 id, repoTags, repoDigests (empty for images never pulled or pushed), created, author, config (env, cmd, workingDir, volumes and exposedPorts only: no entrypoint or labels, which image.list gives), architecture, os, size, rootFs layers, the pinnedReferences containers use, updateInfo when an update check is stored, and hardened for a Docker Hardened Image.",
 		Aliases:        []string{"docker image inspect", "docker inspect image"},
-		RelatedActions: []string{ActionList, ActionHistory, ActionAttestations, "vulnerability.image_scan"},
+		RelatedActions: []string{ActionList, ActionHistory, ActionAttestations, actionVulnerabilityImageScan},
 		Params: map[string]toolutil.ParamNote{
 			"imageId": {Description: "Image to inspect: its id from `image.list` (sha256: and 64 hex digits, or a unique prefix) or a reference such as nginx:1.27-alpine.", Example: exampleImageID},
 		},
@@ -194,7 +196,7 @@ var overlay = toolutil.Overlay{
 	ActionAttestations: {
 		Usage:          "Reads the in-toto attestations (SBOM, provenance) of an image. name is a local image ID or reference, or a registry reference not pulled locally. For a local image Arcane first asks the Docker daemon for the attestations it keeps (containerd image store, source daemon), else reads them from the registry through the image's repo digest (source registry), with the saved registry credential that matches it best. A local image without a repo digest (built or loaded, never pushed) yields an empty list, and a full image ID (sha256:... or 64 hex digits) that is not local gives 404 (a short ID is read as a Docker Hub reference). A reference not pulled locally is read from its registry, which must not resolve to a private or loopback address (400). platform (e.g. linux/amd64) selects one manifest of a multi-platform image, predicateType keeps one exact predicate URI, and statement=true adds the statement JSON bodies. Returns imageRef, subjectDigest, platform, source and attestations with predicateType, statementType, digest, platform, size and subject. A registry that refuses the credentials gives 400, an image missing there 404, an unreachable registry 503.",
 		Aliases:        []string{"image sbom", "image provenance", "docker buildx imagetools inspect"},
-		RelatedActions: []string{ActionGet, "vulnerability.image_scan"},
+		RelatedActions: []string{ActionGet, actionVulnerabilityImageScan},
 		Example:        map[string]any{"name": exampleImageRef, "platform": "linux/amd64"},
 		NoNextSteps:    "The answer is the attestation list itself, read-only data that leads to no follow-up call.",
 	},
@@ -218,7 +220,7 @@ var overlay = toolutil.Overlay{
 	ActionPatch: {
 		Usage:          "Patches the OS packages of a tagged, registry-pulled image (imageId from image.list, image.get or image.patch_targets) with Copacetic in the background and returns the patch record at status patching with patchedRef and activityId. Follow it with image.patches or activity.get. scanId set to the same image ID patches only the fixable OS findings of its stored vulnerability.image_scan report (mode report, needs vulnerability management enabled). Without it every outdated OS package is updated (mode update-all), for the image's own platform only unless the imagePatchAllPlatforms setting is on. The output tag is patchedTag, or the source tag plus -suffix (suffix defaults to the imagePatchSuffix setting, else patched). Patches run one at a time, timeoutSeconds defaults to the imagePatchTimeoutSec setting (600), and ignoreErrors=true goes on past packages that fail to update. Once completed, with vulnerability management on, the patched image is scanned again. Requires images:patch. Refused with 400 before anything starts on a Docker daemon without the containerd image store, for an untagged image, for an image never pulled or pushed, and for a scanId of another image, and with 404 when no stored report exists for scanId.",
 		Aliases:        []string{"copa patch", "fix image vulnerabilities"},
-		RelatedActions: []string{ActionPatchTargets, ActionPatches, "vulnerability.image_scan", "activity.get"},
+		RelatedActions: []string{ActionPatchTargets, ActionPatches, actionVulnerabilityImageScan, "activity.get"},
 		Params: map[string]toolutil.ParamNote{
 			"imageId": {Description: "Image to patch: its id from `image.list` or `image.patch_targets`, or a reference. It needs a tag and a repo digest (pulled from or pushed to a registry), else the call fails.", Example: exampleImageID},
 			"scanId":  {Description: "Set it to the image's full id (as `image.get` returns it) to patch only the fixable OS findings of its `vulnerability.image_scan` report (mode report). The scan must have been started with that same id, and any other value fails. Needs vulnerability management enabled. Empty updates every outdated OS package (mode update-all).", Example: exampleImageID},
@@ -228,7 +230,7 @@ var overlay = toolutil.Overlay{
 	},
 	ActionPatchTargets: {
 		Usage:          "Lists images whose completed vulnerability scan kept a report and has fixable findings, or that were patched before, with imageId, imageRef, fixableCount, totalCount, scanTime, localOnly (never pulled, so not patchable), lastPatch and lastPatchScan (the latest scan of the patched output). Patch outputs themselves, and scans named by a bare image ID or <none>, are left out. Needs vulnerability management enabled (403 otherwise) and vulnerabilities:list. Pages with start and limit (default 20, at most 100), newest scan first, and search matches the image name.",
-		RelatedActions: []string{ActionPatch, ActionPatches, "vulnerability.image_scan"},
+		RelatedActions: []string{ActionPatch, ActionPatches, actionVulnerabilityImageScan},
 		Example:        map[string]any{"limit": 20},
 		NextSteps:      []string{"Pass the imageId of an item with localOnly false to `image.patch`, with scanId set to the same imageId to fix only the reported findings."},
 	},

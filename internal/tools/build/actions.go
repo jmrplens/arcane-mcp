@@ -42,6 +42,9 @@ const (
 	rollbackNote = "Changes are applied in order, and since Arcane v3.5.0 a change that fails undoes the ones before it, so a refused call leaves the tree as it was (an error that also says undo workspace changes means the undo failed too: read the tree again with build.workspace_get). An Arcane older than v3.5.0 keeps the earlier changes."
 )
 
+// actionImageBuild builds from the files of the workspace.
+const actionImageBuild = "image.build"
+
 // overlay refines the generated declarations of the build domain: discovery
 // hints, narrative, and handlers for actions with behavior of their own.
 var overlay = toolutil.Overlay{
@@ -56,7 +59,7 @@ var overlay = toolutil.Overlay{
 	ActionWorkspaceGet: {
 		Usage:          "The whole file tree of the build workspace, where hand-made build contexts for image.build live. Each entry of files has path (the absolute path on the host, which image.build takes as contextDir for a folder), relativePath (what the other build actions take), name, isDirectory, size (0 for a folder), modTime, mode, editable and readOnlyReason (binary, too_large, symlink or special), directories first. Folders named in the projectScanSkipDirs setting (by default .git, node_modules, vendor, dist, build, target and other tool caches) are left out with everything in them, and so is anything deeper than projectWorkspaceMaxDepth (default 20). fileTreeTruncated=true means the walk stopped at projectWorkspaceMaxEntries (default 2000). fileTreeRevision, a digest of the listed paths and their kinds (not of sizes or contents), is what build.workspace_update requires." + rootNote,
 		Aliases:        []string{"build context", "build workspace", "ls builds", "browse build workspace", "list build files"},
-		RelatedActions: []string{ActionWorkspaceFileGet, ActionWorkspaceUpdate, ActionWorkspaceUpload, "image.build"},
+		RelatedActions: []string{ActionWorkspaceFileGet, ActionWorkspaceUpdate, ActionWorkspaceUpload, actionImageBuild},
 		Example:        map[string]any{"environmentId": "0"},
 		NextSteps: []string{
 			"Read a file with `build.workspace_file_get`, or change the tree with `build.workspace_update`, copying fileTreeRevision into its manifest.",
@@ -124,7 +127,7 @@ var overlay = toolutil.Overlay{
 	ActionWorkspaceUpdate: {
 		Usage:          `Applies 1 to 500 file changes to the build workspace and answers the new tree with its new fileTreeRevision, as build.workspace_get returns it. manifest is a JSON string {"fileTreeRevision": <required, the current value from build.workspace_get, a stale one fails with 409>, "fileChanges": [{"operation": "create_file", "relativePath", "uploadIndex"} | {"operation": "update_file", "relativePath", "uploadIndex", "baselineIndex"?} | {"operation": "create_folder", "relativePath"} | {"operation": "delete", "relativePath", "recursive"?} | {"operation": "rename", "relativePath", "newName"} | {"operation": "move", "relativePath", "newParentPath"}]}. uploadIndex points into files, and every file part must be used exactly once. create_file and create_folder fail with 409 on an existing path (create_file makes missing parent folders), update_file overwrites an existing file unless its baselineIndex (the content it was drafted against) differs from the file, which fails with 409, and since Arcane v3.5.0 refuses a file whose current content is over the projectWorkspaceMaxFileSizeMb setting (build.workspace_upload replaces such a file), rename and move refuse an existing target, and delete of a non-empty folder needs recursive=true. The revision covers paths and kinds only, so it does not catch a content edit: use baselineIndex for that. ` + rollbackNote + ` Each kind of change needs its own permission. Every call needs confirm=true, even one that only creates, because delete and update_file remove or overwrite files with no way back.`,
 		Aliases:        []string{"build mkdir", "delete build file", "new build context", "edit Dockerfile", "write build file"},
-		RelatedActions: []string{ActionWorkspaceGet, ActionWorkspaceFileGet, ActionWorkspaceUpload, "image.build"},
+		RelatedActions: []string{ActionWorkspaceGet, ActionWorkspaceFileGet, ActionWorkspaceUpload, actionImageBuild},
 		ConfirmNote:    &toolutil.ConfirmNote{Text: "delete removes files and folders (recursive=true a whole folder) and update_file overwrites a file, with no way back once the call succeeds. On an Arcane older than v3.5.0 a change that fails leaves the earlier ones applied."},
 		Params: map[string]toolutil.ParamNote{
 			"manifest":         {Description: "The changes as one JSON string, not an object: fileTreeRevision, copied from the answer of `build.workspace_get` (required, a stale one is refused with 409), and fileChanges, 1 to 500 changes applied in order. Each has an operation and a relativePath (relative to the workspace root, an absolute or .. path is refused), uploadIndex for create_file and update_file, newName for rename (a plain file name), newParentPath for move (empty moves to the root) and recursive=true to delete a non-empty folder. An update_file may add baselineIndex, the file part holding the content it was drafted against.", Example: exampleUpdateManifest},
@@ -150,7 +153,7 @@ var overlay = toolutil.Overlay{
 	ActionWorkspaceUpload: {
 		Usage:          "Writes one file of any size above zero (a Dockerfile, an archive or another context file) into the build workspace folder parentPath, the root when left out, making missing folders: first upload.session_create with kind build-workspace and the file name, send every chunk with upload.chunk_put, then pass the session id as uploadId. The file takes the session's filename and replaces a file of that name in the folder without asking, and the session is used up even when the write then fails. No fileTreeRevision is needed. The answer is the new tree, as build.workspace_get returns it. Repeat per file. For small text files build.workspace_update writes several in one call, and an empty file can only be made there, with a create_file change, because an upload session refuses size 0.",
 		Aliases:        []string{"upload build file", "upload to build workspace"},
-		RelatedActions: []string{"upload.session_create", "upload.chunk_put", ActionWorkspaceGet, "image.build"},
+		RelatedActions: []string{"upload.session_create", "upload.chunk_put", ActionWorkspaceGet, actionImageBuild},
 		Params: map[string]toolutil.ParamNote{
 			"parentPath": {Description: "Folder, relative to the build workspace root, that receives the file, made when missing. Left out or empty, the root. An absolute or .. path is refused with 403. The file name comes from the upload session.", Example: exampleContextDir},
 			"uploadId":   {Description: "ID of a complete upload session of kind build-workspace: the id that `upload.session_create` returned, after every chunk was sent with `upload.chunk_put`. An incomplete session gives 409, one of another kind 400, an unknown or used one 404. The session is consumed.", Example: exampleUploadID},

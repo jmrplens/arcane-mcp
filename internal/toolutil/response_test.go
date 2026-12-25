@@ -34,7 +34,7 @@ func response(status int, contentType, body string, extra ...string) *http.Respo
 func readWith(deps *toolutil.Deps, status int, contentType, body string, extra ...string) (*toolutil.Result, error) {
 	resp := response(status, contentType, body, extra...)
 	defer func() { _ = resp.Body.Close() }()
-	return toolutil.ReadResponse(deps, resp)
+	return toolutil.ReadResponse(context.Background(), deps, resp)
 }
 
 type failingReader struct{}
@@ -103,7 +103,7 @@ func TestReadResponse_ReadErrors_Returned(t *testing.T) {
 	for _, ct := range []string{"application/json", "text/plain"} {
 		t.Run(ct, func(t *testing.T) {
 			resp := &http.Response{StatusCode: http.StatusOK, Header: http.Header{"Content-Type": {ct}}, Body: io.NopCloser(failingReader{})}
-			_, err := toolutil.ReadResponse(nil, resp)
+			_, err := toolutil.ReadResponse(context.Background(), nil, resp)
 			if err == nil || !strings.Contains(err.Error(), "connection reset") {
 				t.Fatalf("err = %v", err)
 			}
@@ -354,7 +354,7 @@ func TestReadResponse_SetCookie_SurfacedInData(t *testing.T) {
 		},
 		Body: io.NopCloser(strings.NewReader(`{"success":true,"data":{"authUrl":"https://idp/auth"}}`)),
 	}
-	res, err := toolutil.ReadResponse(nil, resp)
+	res, err := toolutil.ReadResponse(context.Background(), nil, resp)
 	if err != nil {
 		t.Fatal(err)
 	}

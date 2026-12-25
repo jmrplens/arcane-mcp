@@ -23,6 +23,11 @@ const (
 	ActionUninstall         = "plugin.uninstall"
 )
 
+// Values that several actions share.
+const (
+	sinceV350 = "v3.5.0"
+)
+
 // generatedSpecs returns the declarations derived from the Arcane spec
 // and api/actions.yaml. Operation and InputSchema are attached when the
 // catalog is built.
@@ -31,7 +36,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		{
 			ID: ActionCall, Domain: Domain, Action: "call",
 			OperationID: "call-plugin", Method: "POST", Path: "/agents/{id}/plugins/{pluginId}/api/{method}",
-			Since:       "v3.5.0",
+			Since:       sinceV350,
 			Title:       "Run a plugin command",
 			Description: "Run a plugin command",
 			Mutating:    true, Destructive: true, Idempotent: false,
@@ -39,7 +44,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		{
 			ID: ActionImport, Domain: Domain, Action: "import",
 			OperationID: "import-plugin", Method: "POST", Path: "/plugins/store",
-			Since:       "v3.5.0",
+			Since:       sinceV350,
 			Title:       "Add a ZIP to the plugin store",
 			Description: "Add a ZIP to the plugin store",
 			Mutating:    true, Destructive: false, Idempotent: false,
@@ -47,7 +52,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		{
 			ID: ActionInstall, Domain: Domain, Action: "install",
 			OperationID: "install-plugin", Method: "POST", Path: "/plugins/store/{pluginId}/install",
-			Since:       "v3.5.0",
+			Since:       sinceV350,
 			Title:       "Install a plugin on the manager and all agents",
 			Description: "Install a plugin on the manager and all agents",
 			Mutating:    true, Destructive: true, Idempotent: false,
@@ -55,7 +60,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		{
 			ID: ActionList, Domain: Domain, Action: "list",
 			OperationID: "list-plugins", Method: "GET", Path: "/agents/{id}/plugins",
-			Since:       "v3.5.0",
+			Since:       sinceV350,
 			Title:       "List installed plugins",
 			Description: "List installed plugins",
 			Mutating:    false, Destructive: false, Idempotent: true,
@@ -63,7 +68,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		{
 			ID: ActionPageGet, Domain: Domain, Action: "page_get",
 			OperationID: "get-plugin-page", Method: "GET", Path: "/agents/{id}/plugins/{pluginId}/page",
-			Since:       "v3.5.0",
+			Since:       sinceV350,
 			Title:       "Get a plugin's page source",
 			Description: "Get a plugin's page source",
 			Mutating:    false, Destructive: false, Idempotent: true,
@@ -71,7 +76,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		{
 			ID: ActionRegistryChange, Domain: Domain, Action: "registry_change",
 			OperationID: "change-plugin-registry", Method: "PATCH", Path: "/plugins/store/registries",
-			Since:       "v3.5.0",
+			Since:       sinceV350,
 			Title:       "Add, enable, disable or remove a plugin registry",
 			Description: "Add, enable, disable or remove a plugin registry",
 			Mutating:    true, Destructive: true, Idempotent: false,
@@ -79,7 +84,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		{
 			ID: ActionSignInProviderSet, Domain: Domain, Action: "sign_in_provider_set",
 			OperationID: "select-sign-in-provider", Method: "PUT", Path: "/plugins/signin",
-			Since:       "v3.5.0",
+			Since:       sinceV350,
 			Title:       "Select the plugin handling sign-in on the manager",
 			Description: "Select the plugin handling sign-in on the manager",
 			Mutating:    true, Destructive: true, Idempotent: true,
@@ -87,7 +92,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		{
 			ID: ActionStoreList, Domain: Domain, Action: "store_list",
 			OperationID: "plugin-store", Method: "GET", Path: "/plugins/store",
-			Since:       "v3.5.0",
+			Since:       sinceV350,
 			Title:       "Browse the plugin store",
 			Description: "Browse the plugin store",
 			Mutating:    false, Destructive: false, Idempotent: true,
@@ -95,7 +100,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		{
 			ID: ActionUninstall, Domain: Domain, Action: "uninstall",
 			OperationID: "uninstall-plugin", Method: "DELETE", Path: "/plugins/store/{pluginId}",
-			Since:       "v3.5.0",
+			Since:       sinceV350,
 			Title:       "Uninstall a plugin from an environment or all enabled agents",
 			Description: "Uninstall a plugin from an environment or all enabled agents",
 			Mutating:    true, Destructive: true, Idempotent: true,

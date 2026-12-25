@@ -27,6 +27,11 @@ const (
 	ActionUpdate                = "gitops.update"
 )
 
+// Values that several actions share.
+const (
+	pathAgentsIdGitopsSyncsSyncId = "/agents/{id}/gitops/syncs/{syncId}"
+)
+
 // generatedSpecs returns the declarations derived from the Arcane spec
 // and api/actions.yaml. Operation and InputSchema are attached when the
 // catalog is built.
@@ -76,14 +81,14 @@ func generatedSpecs() []toolutil.ActionSpec {
 		},
 		{
 			ID: ActionDelete, Domain: Domain, Action: "delete",
-			OperationID: "deleteGitOpsSync", Method: "DELETE", Path: "/agents/{id}/gitops/syncs/{syncId}",
+			OperationID: "deleteGitOpsSync", Method: "DELETE", Path: pathAgentsIdGitopsSyncsSyncId,
 			Title:       "Delete a GitOps sync",
 			Description: "Delete a GitOps sync configuration by ID",
 			Mutating:    true, Destructive: true, Idempotent: true,
 		},
 		{
 			ID: ActionGet, Domain: Domain, Action: "get",
-			OperationID: "getGitOpsSync", Method: "GET", Path: "/agents/{id}/gitops/syncs/{syncId}",
+			OperationID: "getGitOpsSync", Method: "GET", Path: pathAgentsIdGitopsSyncsSyncId,
 			Title:       "Get a GitOps sync",
 			Description: "Get a GitOps sync by ID",
 			Mutating:    false, Destructive: false, Idempotent: true,
@@ -111,14 +116,14 @@ func generatedSpecs() []toolutil.ActionSpec {
 		},
 		{
 			ID: ActionSync, Domain: Domain, Action: "sync",
-			OperationID: "gitOpsSyncAction", Method: "POST", Path: "/agents/{id}/gitops/syncs/{syncId}",
+			OperationID: "gitOpsSyncAction", Method: "POST", Path: pathAgentsIdGitopsSyncsSyncId,
 			Title:       "Perform a GitOps sync",
 			Description: "Manually trigger a sync operation",
 			Mutating:    true, Destructive: true, Idempotent: false,
 		},
 		{
 			ID: ActionUpdate, Domain: Domain, Action: "update",
-			OperationID: "updateGitOpsSync", Method: "PATCH", Path: "/agents/{id}/gitops/syncs/{syncId}",
+			OperationID: "updateGitOpsSync", Method: "PATCH", Path: pathAgentsIdGitopsSyncsSyncId,
 			Title:       "Update a GitOps sync",
 			Description: "Update an existing GitOps sync configuration",
 			Mutating:    true, Destructive: false, Idempotent: false,

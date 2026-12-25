@@ -347,25 +347,29 @@ func (l *Ledger) Merge(other *Ledger) {
 	l.Runs = append(l.Runs, other.Runs...)
 	for id, bySurface := range other.Actions {
 		for surface, oe := range bySurface {
-			if oe == nil {
-				continue
-			}
-			e := l.entry(id, surface)
-			e.add(oe.Counts)
-			if oe.LastError != "" {
-				e.LastError = oe.LastError
-			}
-			for test, c := range oe.Tests {
-				if e.Tests[test] == nil {
-					e.Tests[test] = &Counts{}
-				}
-				e.Tests[test].add(*c)
+			if oe != nil {
+				l.entry(id, surface).merge(oe)
 			}
 		}
 	}
 	for test, r := range other.Tests {
 		cp := *r
 		l.Tests[test] = &cp
+	}
+}
+
+// merge adds the calls of other, in all and per test, to e, which entry
+// made; the error of other, where it has one, is the later.
+func (e *Entry) merge(other *Entry) {
+	e.add(other.Counts)
+	if other.LastError != "" {
+		e.LastError = other.LastError
+	}
+	for test, c := range other.Tests {
+		if e.Tests[test] == nil {
+			e.Tests[test] = &Counts{}
+		}
+		e.Tests[test].add(*c)
 	}
 }
 

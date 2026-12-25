@@ -74,7 +74,7 @@ var inEnvironment = []string{argEnvironmentID}
 // both named after the actions' parameters and pinned by
 // TestUnit_Prompts_ArgumentNamesAreStable) to the action listing its values.
 var sources = map[string]sourceDef{
-	prompts.ArgEnvironmentID: {action: "environment.list", fixed: allPages, items: environments},
+	prompts.ArgEnvironmentID: {action: "environment.list", fixed: allPages, items: idAndName},
 	prompts.ArgContainerID:   {action: "container.list", fixed: allPages, context: inEnvironment, items: containers},
 	prompts.ArgProjectID:     {action: "project.list", fixed: allPages, context: inEnvironment, items: idAndName},
 	prompts.ArgImageID:       {action: "image.list", fixed: allPages, context: inEnvironment, items: images},
@@ -332,16 +332,6 @@ func strs(m map[string]any, key string) []string {
 	return out
 }
 
-// environments: environmentId takes the ID ("0" is the local host); the
-// name is matched.
-func environments(data map[string]any) []item {
-	var out []item
-	for _, m := range objects(data, "items") {
-		out = append(out, item{value: str(m, "id"), labels: []string{str(m, "name")}})
-	}
-	return out
-}
-
 // containers: containerId takes an ID or a name; the name is offered (the
 // first one, without Docker's leading slash), the ID when it is typed.
 func containers(data map[string]any) []item {
@@ -360,8 +350,9 @@ func containers(data map[string]any) []item {
 	return out
 }
 
-// idAndName: the ID is inserted, the name matched (projectId: Arcane v2.16.1
-// finds a project by its ID only; checked live).
+// idAndName: the ID is inserted, the name matched (environmentId, where "0"
+// is the local host, and projectId: Arcane v2.16.1 finds a project by its ID
+// only; checked live).
 func idAndName(data map[string]any) []item {
 	var out []item
 	for _, m := range objects(data, "items") {

@@ -167,19 +167,18 @@ every point). No counts appear on the cards, so they never go stale.
 | `internal/brand/icons/icon-32.png` | The MCP icon: the 16 px geometry on the plate at 32 × 32, embedded in the binary and sent with the server, every tool, prompt and resource | `go run ./cmd/gen_brand` (`cmd/gen_brand/raster.go`) |
 
 ```bash
-make gen-brand     # SVGs, then PNGs: needs `pnpm install` in site/ and ImageMagick's convert
+make gen-brand     # SVGs, then PNGs: needs `pnpm install` in site/
 make check-brand   # exit 1 when a committed SVG or the MCP icon is stale (the CI step)
 ```
 
 The rasteriser renders each SVG with librsvg through
 [sharp](https://sharp.pixelplumbing.com/), which the site already depends on,
-and writes the final PNG with ImageMagick's `convert` (metadata and ancillary
-chunks stripped, so the same input gives the same bytes). ImageMagick alone
-cannot do it here: its SVG coder delegates to `rsvg-convert`, which is not
-installed. `-check` covers the SVGs and the MCP icon, not these PNGs; after
+and writes the PNG with it too, at zlib level 9. The file has no timestamp, and
+no metadata but the density it was rendered at, so the same input gives the
+same bytes. `-check` covers the SVGs and the MCP icon, not these PNGs; after
 changing the geometry or the cards, run `make gen-brand` and commit the PNGs
-with the SVGs. Each PNG must stay under 300 KB (the rasteriser refuses a
-larger one).
+with the SVGs. Each PNG must stay under 300 KB (the rasteriser refuses a larger
+one).
 
 ### The MCP icon
 

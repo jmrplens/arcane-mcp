@@ -596,7 +596,8 @@ func TestServerDescribesEnvironment(t *testing.T) {
 }
 
 // TestApplyParamHelp_RealSyntaxAndWords: prose may quote real template
-// syntax, and todo inside a name is no unfinished note.
+// syntax, and the marker of an unfinished note inside an app's name is part
+// of that name.
 func TestApplyParamHelp_RealSyntaxAndWords(t *testing.T) {
 	s := helpSpec()
 	s.ParamNotes = map[string]toolutil.ParamNote{

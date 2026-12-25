@@ -85,6 +85,34 @@ func runOnProblems(s *toolutil.ActionSpec) []string {
 	return out
 }
 
+// TestHelp_AccountPasswordExamplesAgree: every example that gives the
+// password of the account jdoe gives the same one, and auth.change_password
+// changes it to another.
+func TestHelp_AccountPasswordExamplesAgree(t *testing.T) {
+	specs, err := tools.AllSpecs()
+	if err != nil {
+		t.Fatal(err)
+	}
+	examples := map[string]map[string]any{}
+	for i := range specs {
+		examples[specs[i].ID] = specs[i].Example
+	}
+	current := examples["auth.login"]["password"]
+	if current == nil {
+		t.Fatal("the example of auth.login has no password")
+	}
+	for _, p := range []struct{ id, param string }{
+		{"auth.change_password", "currentPassword"}, {"passkey.step_up_password", "password"}, {"user.create", "password"},
+	} {
+		if got := examples[p.id][p.param]; got != current {
+			t.Errorf("%s has %s %v, auth.login has %v", p.id, p.param, got, current)
+		}
+	}
+	if next := examples["auth.change_password"]["newPassword"]; next == nil || next == current {
+		t.Errorf("auth.change_password changes %v to %v", current, next)
+	}
+}
+
 // TestFind_EveryExampleSatisfiesItsInputSchema holds every example call to
 // its action's input schema, as gitlab-mcp-server's test of the same name.
 func TestFind_EveryExampleSatisfiesItsInputSchema(t *testing.T) {

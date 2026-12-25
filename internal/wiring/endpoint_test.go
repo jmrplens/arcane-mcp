@@ -72,9 +72,9 @@ func TestAuthGate_Endpoint_WhereTheKeyTravels(t *testing.T) {
 	v, verify, _ := endpointVerifier(urlA + "/arc_alice")
 	g := newEndpointGate(t, verify)
 	for _, h := range []map[string]string{
-		{InstanceHeader: urlA, APIKeyHeader: "arc_alice"},
+		{InstanceHeader: urlA, CallerHeader: "arc_alice"},
 		{InstanceHeader: "HTTPS://A.example.com:443/api/", "Authorization": "Bearer arc_alice"},
-		{InstanceHeader: urlA + "/", "Authorization": "bearer arc_alice", APIKeyHeader: "arc_alice"},
+		{InstanceHeader: urlA + "/", "Authorization": "bearer arc_alice", CallerHeader: "arc_alice"},
 	} {
 		if w := call(t, g, gateAddr, h); w.Code != http.StatusOK || w.Body.String() != "arc_alice" {
 			t.Fatalf("%v: %d %q", h, w.Code, w.Body.String())
@@ -89,10 +89,10 @@ func TestAuthGate_Endpoint_WhereTheKeyTravels(t *testing.T) {
 		has    string
 	}{
 		{map[string]string{InstanceHeader: urlA}, http.StatusUnauthorized, "send your Arcane API key in the X-Arcane-API-Key header"},
-		{map[string]string{APIKeyHeader: "arc_alice"}, http.StatusBadRequest, "send its base URL in the X-Arcane-URL header"},
-		{map[string]string{InstanceHeader: "ftp://a.example.com", APIKeyHeader: "arc_alice"}, http.StatusBadRequest, "must be the http or https base URL"},
-		{map[string]string{InstanceHeader: "https://u:p@a.example.com", APIKeyHeader: "arc_alice"}, http.StatusBadRequest, "without credentials"},
-		{map[string]string{InstanceHeader: urlA, APIKeyHeader: "arc_alice", "Authorization": "Bearer arc_bob"}, http.StatusBadRequest, "carry different keys"},
+		{map[string]string{CallerHeader: "arc_alice"}, http.StatusBadRequest, "send its base URL in the X-Arcane-URL header"},
+		{map[string]string{InstanceHeader: "ftp://a.example.com", CallerHeader: "arc_alice"}, http.StatusBadRequest, "must be the http or https base URL"},
+		{map[string]string{InstanceHeader: "https://u:p@a.example.com", CallerHeader: "arc_alice"}, http.StatusBadRequest, "without credentials"},
+		{map[string]string{InstanceHeader: urlA, CallerHeader: "arc_alice", "Authorization": "Bearer arc_bob"}, http.StatusBadRequest, "carry different keys"},
 	} {
 		w := call(t, g, "192.0.2.99:1", tc.h)
 		checkRefusal(t, w, tc.status, "", "")
@@ -118,7 +118,7 @@ func TestAuthGate_Endpoint_EveryNonAcceptanceIsCounted(t *testing.T) {
 	v.down[urlB+"/arc_alice"] = true
 	g := newEndpointGate(t, verify)
 	key := func(url string) map[string]string {
-		return map[string]string{InstanceHeader: url, APIKeyHeader: "arc_alice"}
+		return map[string]string{InstanceHeader: url, CallerHeader: "arc_alice"}
 	}
 	checkRefusal(t, call(t, g, gateAddr, key(urlA)), http.StatusUnauthorized, "WWW-Authenticate", `Bearer error="invalid_token"`)
 	w := call(t, g, gateAddr, key("http://10.0.0.5:3552"))
@@ -153,7 +153,7 @@ func TestHTTPHandler_Endpoint_PerURLAndKey(t *testing.T) {
 	srv := httptest.NewServer(g)
 	t.Cleanup(func() { h.Close(); srv.Close() })
 	on := func(url, key string) map[string]string {
-		return map[string]string{InstanceHeader: url, APIKeyHeader: key}
+		return map[string]string{InstanceHeader: url, CallerHeader: key}
 	}
 	sidA := open(t, srv.URL, on(urlA, "arc_alice"))
 	sidB := open(t, srv.URL, on("https://B.example.com/arcane/api", "arc_alice"))
@@ -217,7 +217,7 @@ func TestAuthGate_TokenModeOpen_ChecksClientKeys(t *testing.T) {
 	on := func(inst, key string) map[string]string {
 		m := map[string]string{InstanceHeader: inst}
 		if key != "" {
-			m[APIKeyHeader] = key
+			m[CallerHeader] = key
 		}
 		return m
 	}
@@ -260,7 +260,7 @@ func TestAuthGate_TokenModeOpen_WhenNothingIsChecked(t *testing.T) {
 	t.Cleanup(h.Close)
 	configured := func(string) string { return "home-op" }
 	on := func(inst, key string) map[string]string {
-		return map[string]string{InstanceHeader: inst, APIKeyHeader: key}
+		return map[string]string{InstanceHeader: inst, CallerHeader: key}
 	}
 	// With a token, a client key is not checked.
 	tg, _ := newTestGate(t, AuthOptions{Token: "tok", Verify: v.verify, ConfiguredKey: configured, Instance: h.ResolveInstance, CacheTTL: time.Minute})
@@ -280,7 +280,7 @@ func TestAuthGate_TokenModeOpen_WhenNothingIsChecked(t *testing.T) {
 	// An unnamed instance (no resolver).
 	ug, _ := newTestGate(t, AuthOptions{Verify: v.verify, ConfiguredKey: func(string) string { return "op" }, CacheTTL: time.Minute})
 	v.valid["arc_plain"] = true
-	if w := call(t, ug, gateAddr, map[string]string{APIKeyHeader: "arc_plain"}); w.Code != http.StatusOK || v.callsOf("arc_plain") != 1 {
+	if w := call(t, ug, gateAddr, map[string]string{CallerHeader: "arc_plain"}); w.Code != http.StatusOK || v.callsOf("arc_plain") != 1 {
 		t.Fatalf("one unnamed instance: %d, %d checks", w.Code, v.callsOf("arc_plain"))
 	}
 }
@@ -297,7 +297,7 @@ func TestRefuseEndpointCheck_IsADestinationRefusal(t *testing.T) {
 	g := newEndpointGate(t, func(context.Context, string, string) error {
 		return fmt.Errorf("arcane: %w", errors.Join(errors.New("x"), arcane.ErrDestinationRefused))
 	})
-	checkRefusal(t, call(t, g, gateAddr, map[string]string{InstanceHeader: urlA, APIKeyHeader: "arc_x"}), http.StatusForbidden, "", "")
+	checkRefusal(t, call(t, g, gateAddr, map[string]string{InstanceHeader: urlA, CallerHeader: "arc_x"}), http.StatusForbidden, "", "")
 }
 
 // TestHTTPHandler_Endpoint_RateLimitPerURL: one client's Arcane URL does not
@@ -313,7 +313,7 @@ func TestHTTPHandler_Endpoint_RateLimitPerURL(t *testing.T) {
 	srv := httptest.NewServer(g)
 	t.Cleanup(func() { h.Close(); srv.Close() })
 	alice := func(url string) map[string]string {
-		return map[string]string{InstanceHeader: url, APIKeyHeader: "arc_alice"}
+		return map[string]string{InstanceHeader: url, CallerHeader: "arc_alice"}
 	}
 	statelessCall(t, srv.URL, 1, "whoami", alice(urlA))
 	if a := statelessCall(t, srv.URL, 2, "whoami", alice(urlA)); a.status != http.StatusTooManyRequests {
@@ -346,7 +346,7 @@ func TestAuthGate_Endpoint_ChecksAreBoundedPerAddressAndTimed(t *testing.T) {
 		Mode: AuthModeAPIKey, Endpoint: true, Verify: verify, Instance: h.ResolveInstance,
 		CacheTTL: time.Minute, VerifyTimeout: 200 * time.Millisecond, MaxFailures: 10, FailureWindow: time.Minute,
 	})
-	key := func(k string) map[string]string { return map[string]string{InstanceHeader: urlA, APIKeyHeader: k} }
+	key := func(k string) map[string]string { return map[string]string{InstanceHeader: urlA, CallerHeader: k} }
 	done := make(chan *httptest.ResponseRecorder, 2)
 	for _, k := range []string{"arc_slow1", "arc_slow2"} {
 		go func() { done <- call(t, g, gateAddr, key(k)) }()
@@ -391,13 +391,13 @@ func TestAuthGate_Endpoint_EveryCheckCostsTheBudget(t *testing.T) {
 	_, verify, _ := endpointVerifier(urlA+"/arc_1", urlA+"/arc_2", urlA+"/arc_3")
 	g := newEndpointGate(t, verify)
 	for _, k := range []string{"arc_1", "arc_2", "arc_3"} {
-		if w := call(t, g, gateAddr, map[string]string{InstanceHeader: urlA, APIKeyHeader: k}); w.Code != http.StatusOK {
+		if w := call(t, g, gateAddr, map[string]string{InstanceHeader: urlA, CallerHeader: k}); w.Code != http.StatusOK {
 			t.Fatalf("%s: %d", k, w.Code)
 		}
 	}
-	checkRefusal(t, call(t, g, gateAddr, map[string]string{InstanceHeader: urlA, APIKeyHeader: "arc_4"}), http.StatusTooManyRequests, "", "")
+	checkRefusal(t, call(t, g, gateAddr, map[string]string{InstanceHeader: urlA, CallerHeader: "arc_4"}), http.StatusTooManyRequests, "", "")
 	// A key already accepted is served from memory, uncharged.
-	if w := call(t, g, gateAddr, map[string]string{InstanceHeader: urlA, APIKeyHeader: "arc_1"}); w.Code != http.StatusOK {
+	if w := call(t, g, gateAddr, map[string]string{InstanceHeader: urlA, CallerHeader: "arc_1"}); w.Code != http.StatusOK {
 		t.Fatalf("an accepted key from a blocked address: %d", w.Code)
 	}
 }
@@ -415,7 +415,7 @@ func TestHTTPHandler_Endpoint_ServersPerClientAddress(t *testing.T) {
 	}
 	srv := httptest.NewServer(g)
 	t.Cleanup(func() { h.Close(); srv.Close() })
-	on := func(k string) map[string]string { return map[string]string{InstanceHeader: urlA, APIKeyHeader: k} }
+	on := func(k string) map[string]string { return map[string]string{InstanceHeader: urlA, CallerHeader: k} }
 	// Two sessions hold two servers.
 	open(t, srv.URL, on("arc_1"))
 	open(t, srv.URL, on("arc_2"))
@@ -493,10 +493,10 @@ func TestAuthGate_Endpoint_ChargeBlocksAnIPv6Network(t *testing.T) {
 		Mode: AuthModeAPIKey, Endpoint: true, Verify: verify, Instance: h.ResolveInstance,
 		CacheTTL: time.Minute, MaxFailures: 1, FailureWindow: time.Minute, NetworkFactor: 1,
 	})
-	if w := call(t, g, "[2001:db8:1:1::5]:1", map[string]string{InstanceHeader: urlA, APIKeyHeader: "arc_1"}); w.Code != http.StatusOK {
+	if w := call(t, g, "[2001:db8:1:1::5]:1", map[string]string{InstanceHeader: urlA, CallerHeader: "arc_1"}); w.Code != http.StatusOK {
 		t.Fatalf("the check: %d", w.Code)
 	}
-	checkRefusal(t, call(t, g, "[2001:db8:1:2::5]:1", map[string]string{InstanceHeader: urlA, APIKeyHeader: "arc_2"}), http.StatusTooManyRequests, "", "")
+	checkRefusal(t, call(t, g, "[2001:db8:1:2::5]:1", map[string]string{InstanceHeader: urlA, CallerHeader: "arc_2"}), http.StatusTooManyRequests, "", "")
 }
 
 // TestServerPool_AFullPoolReclaimsAnyOwnersUnusedServer: at the global cap
@@ -539,7 +539,7 @@ func TestAuthGate_Endpoint_AcceptedWithoutAPinIsCheckedAgain(t *testing.T) {
 		CacheTTL: time.Minute, MaxFailures: 2, FailureWindow: time.Minute,
 		Pinned: func(instance, key string) bool { return pinned[instance+"/"+key] },
 	})
-	on := map[string]string{InstanceHeader: urlA, APIKeyHeader: "arc_1"}
+	on := map[string]string{InstanceHeader: urlA, CallerHeader: "arc_1"}
 	for range 2 {
 		if w := call(t, g, gateAddr, on); w.Code != http.StatusOK {
 			t.Fatalf("%d", w.Code)

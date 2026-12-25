@@ -303,7 +303,7 @@ func (g *AuthGate) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.Header.Get("Authorization") != "" {
 		g.fail(addr, "wrong token")
 	}
-	w.Header().Set("WWW-Authenticate", "Bearer")
+	w.Header().Set(authenticateHeader, "Bearer")
 	Refuse(w, r, http.StatusUnauthorized, "unauthorized: send the server's token as Authorization: Bearer <ARCANE_MCP_HTTP_TOKEN>")
 }
 
@@ -313,7 +313,7 @@ func (g *AuthGate) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 // anyway, passes as before; another key is checked against its instance
 // before anything is built for it, as apikey mode checks a Bearer.
 func (g *AuthGate) serveOpenToken(w http.ResponseWriter, r *http.Request, addr string) {
-	key := strings.TrimSpace(r.Header.Get(APIKeyHeader))
+	key := strings.TrimSpace(r.Header.Get(CallerHeader))
 	if key == "" {
 		g.next.ServeHTTP(w, r)
 		return
@@ -346,25 +346,25 @@ func (g *AuthGate) serveOpenToken(w http.ResponseWriter, r *http.Request, addr s
 // X-Arcane-API-Key as well as from the Bearer.
 func (g *AuthGate) apiKeyOf(r *http.Request) (key string, refuse func(w http.ResponseWriter, r *http.Request)) {
 	key, ok := bearerToken(r)
-	other := strings.TrimSpace(r.Header.Get(APIKeyHeader))
+	other := strings.TrimSpace(r.Header.Get(CallerHeader))
 	if g.endpoint && !ok && other != "" {
 		key, ok, other = other, true, ""
 	}
 	switch {
 	case !ok && g.endpoint:
 		return "", func(w http.ResponseWriter, r *http.Request) {
-			w.Header().Set("WWW-Authenticate", "Bearer")
-			Refuse(w, r, http.StatusUnauthorized, "unauthorized: send your Arcane API key in the "+APIKeyHeader+" header (or as Authorization: Bearer <key>), and your Arcane's base URL in "+InstanceHeader)
+			w.Header().Set(authenticateHeader, "Bearer")
+			Refuse(w, r, http.StatusUnauthorized, "unauthorized: send your Arcane API key in the "+CallerHeader+" header (or as Authorization: Bearer <key>), and your Arcane's base URL in "+InstanceHeader)
 		}
 	case !ok:
 		return "", func(w http.ResponseWriter, r *http.Request) {
-			w.Header().Set("WWW-Authenticate", "Bearer")
+			w.Header().Set(authenticateHeader, "Bearer")
 			Refuse(w, r, http.StatusUnauthorized, "unauthorized: send your Arcane API key as Authorization: Bearer <key> (this server runs ARCANE_MCP_HTTP_AUTH=apikey)")
 		}
 	case other != "" && subtle.ConstantTimeCompare([]byte(other), []byte(key)) != 1:
-		msg := "two different credentials: this server (ARCANE_MCP_HTTP_AUTH=apikey) takes the Arcane API key from Authorization: Bearer, so drop " + APIKeyHeader
+		msg := "two different credentials: this server (ARCANE_MCP_HTTP_AUTH=apikey) takes the Arcane API key from Authorization: Bearer, so drop " + CallerHeader
 		if g.endpoint {
-			msg = "two different credentials: " + APIKeyHeader + " and Authorization: Bearer carry different keys, so send one of them"
+			msg = "two different credentials: " + CallerHeader + " and Authorization: Bearer carry different keys, so send one of them"
 		}
 		return "", func(w http.ResponseWriter, r *http.Request) { Refuse(w, r, http.StatusBadRequest, msg) }
 	}
@@ -428,7 +428,7 @@ func (g *AuthGate) check(w http.ResponseWriter, r *http.Request, addr, instance,
 		// they hold anything, and each address has at most two in flight.
 		if !g.takeCheck(addr) {
 			slog.Info("HTTP request refused: too many key checks in flight from one address", "addr", addr, "max", maxChecksPerAddress)
-			w.Header().Set("Retry-After", retryAfterSeconds)
+			w.Header().Set(retryAfterHeader, retryAfterSeconds)
 			Refuse(w, r, http.StatusTooManyRequests, "too many API key checks from this address at once, retry later")
 			return false
 		}
@@ -449,17 +449,17 @@ func (g *AuthGate) check(w http.ResponseWriter, r *http.Request, addr, instance,
 			// Endpoint mode charged the check when it started.
 			g.fail(addr, "Arcane refused the API key")
 		}
-		w.Header().Set("WWW-Authenticate", `Bearer error="invalid_token"`)
+		w.Header().Set(authenticateHeader, `Bearer error="invalid_token"`)
 		Refuse(w, r, http.StatusUnauthorized, "unauthorized: Arcane does not accept this API key")
 	case errors.Is(err, errVerifyBusy):
 		slog.Warn("HTTP request refused: too many API key checks in flight", "max", maxConcurrentVerifications)
-		w.Header().Set("Retry-After", retryAfterSeconds)
+		w.Header().Set(retryAfterHeader, retryAfterSeconds)
 		Refuse(w, r, http.StatusServiceUnavailable, "too many API keys are being checked at once, retry later")
 	case g.endpoint:
 		g.refuseEndpointCheck(w, r, addr, instance, err)
 	default:
 		slog.Warn("HTTP request refused: could not check the API key with Arcane", "error", err)
-		w.Header().Set("Retry-After", retryAfterSeconds)
+		w.Header().Set(retryAfterHeader, retryAfterSeconds)
 		Refuse(w, r, http.StatusServiceUnavailable, "could not check the API key with Arcane, retry later")
 	}
 	return false
@@ -481,7 +481,7 @@ func (g *AuthGate) refuseEndpointCheck(w http.ResponseWriter, r *http.Request, a
 	// The error names the URL with its path: the log gets the scheme and
 	// host only (D56).
 	slog.Info("HTTP request refused: could not check the API key with the client's Arcane", "arcane", loggedOrigin(instance))
-	w.Header().Set("Retry-After", retryAfterSeconds)
+	w.Header().Set(retryAfterHeader, retryAfterSeconds)
 	Refuse(w, r, http.StatusServiceUnavailable, "could not check the API key with the Arcane at "+InstanceHeader+", retry later")
 }
 
@@ -624,7 +624,7 @@ func (g *AuthGate) refuseBlocked(w http.ResponseWriter, r *http.Request, addr st
 		return false
 	}
 	slog.Debug("HTTP request refused: auth-failure budget spent", "addr", addr, "retryAfter", left)
-	w.Header().Set("Retry-After", retryAfter(left))
+	w.Header().Set(retryAfterHeader, retryAfter(left))
 	Refuse(w, r, http.StatusTooManyRequests,
 		"too many failed authentications from this address or its IPv6 /48 (ARCANE_MCP_HTTP_AUTH_MAX_FAILURES), retry after the time in Retry-After")
 	return true

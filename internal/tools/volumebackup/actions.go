@@ -5,6 +5,10 @@ package volumebackup
 
 import "github.com/jmrplens/arcane-mcp/v3/internal/toolutil"
 
+// actionS3DestinationList lists the destinations a volume backup can go to. A
+// domain package imports no other one, so the ID is written here.
+const actionS3DestinationList = "s3_destination.list"
+
 // Example values the examples share, in the shapes Arcane v3.2.1 issues
 // (backend/internal/volume/children/backup/service.go and
 // backend/internal/upload/service.go) and none of a real instance: a volume
@@ -21,6 +25,7 @@ const (
 	exampleS3DestinationID = "7d2f9c4e-1b3a-4f6d-8e5c-0a9b7c6d5e4f"
 	exampleUploadID        = "3f9a1c7e5b2d8046"
 	exampleSchedule        = "0 3 * * *"
+	exampleFilePath        = "config/app.yml"
 )
 
 // Notes shared by several actions, read in Arcane v3.2.1:
@@ -45,7 +50,7 @@ var overlay = toolutil.Overlay{
 	ActionCreate: {
 		Usage:          "Starts a backup of one volume (volumeName from volume.list) and answers 202 at once with the new entry (id, status running, activityId). Poll volume_backup.list until its status is succeeded or failed. With no body it backs up locally. policyId (from volume_backup.policy_get, enabled or not) uses that policy's local/S3 targets, S3 destination, stopContainers and retention (older backups of the policy beyond retentionCount are deleted after the backup succeeds), and destination local, s3 or local_s3 overrides the targets. Without policyId, s3 and local_s3 need s3DestinationId from s3_destination.list. With policyId the policy's S3 destination is used and s3DestinationId is ignored. A policyId of another volume answers 404 volume backup policy not found. Fails with " + busyVolumeNote + " while another backup, restore, S3 upload or delete of the volume runs. Since Arcane v3.4.2 a volume that does not exist answers 404 volume <name> not found before anything is queued (older releases queue a backup that ends failed)." + remoteEnvNote + " Needs volumes:backup. Not backup.create, which backs up Arcane itself.",
 		Aliases:        []string{"backup volume", "snapshot volume data"},
-		RelatedActions: []string{"volume.list", ActionList, ActionPolicyGet, "s3_destination.list", "backup.volume_run"},
+		RelatedActions: []string{"volume.list", ActionList, ActionPolicyGet, actionS3DestinationList, "backup.volume_run"},
 		Params: map[string]toolutil.ParamNote{
 			"volumeName":      {Description: "Name of the volume to back up, from `volume.list`.", Example: exampleVolumeName},
 			"destination":     {Description: "Where to store this backup: local (the default without policyId), s3, or local_s3 for both (the S3 copy is replicated from the local snapshot). With policyId it overrides the policy's targets. Any other value is refused with 400.", Example: "local_s3"},
@@ -93,11 +98,11 @@ var overlay = toolutil.Overlay{
 			"volumeName": {Description: restoreVolumeNote + " With action restore the volume is created first when it no longer exists.", Example: exampleVolumeName},
 			"backupId":   {Description: "ID of the backup to restore, from `volume_backup.list`: a succeeded one, or a failed one that still has a snapshot.", Example: exampleBackupID},
 			"action":     {Description: "restore overwrites the whole volume, restorefiles only the paths or selection given. Both need confirm=true.", Example: "restorefiles"},
-			"paths":      {Description: "With action restorefiles, paths to restore, relative to the volume root, as `volume_backup.browse_files` or `volume_backup.files` return them. Each must exist in the backup, a trailing / requires a folder, and a folder is restored whole (files in it that the backup lacks are removed). Not allowed together with selectAll.", Example: []any{"config/app.yml", "uploads/"}},
+			"paths":      {Description: "With action restorefiles, paths to restore, relative to the volume root, as `volume_backup.browse_files` or `volume_backup.files` return them. Each must exist in the backup, a trailing / requires a folder, and a folder is restored whole (files in it that the backup lacks are removed). Not allowed together with selectAll.", Example: []any{exampleFilePath, "uploads/"}},
 			"selectAll":  {Description: "With action restorefiles, restore by selection instead of a list: alone it restores the whole backup, with search only the paths containing that text. Not allowed together with paths. restorefiles with neither paths nor selectAll is refused with 400."},
 			"search":     {Description: "With action restorefiles and selectAll, restores only the files and folders whose full path contains this text, case-insensitively. Ignored without selectAll.", Example: "config"},
 		},
-		Example:   map[string]any{"volumeName": exampleVolumeName, "backupId": exampleBackupID, "action": "restorefiles", "paths": []any{"config/app.yml"}},
+		Example:   map[string]any{"volumeName": exampleVolumeName, "backupId": exampleBackupID, "action": "restorefiles", "paths": []any{exampleFilePath}},
 		NextSteps: []string{safetyBackupStep + " With action restore no safety backup is taken when the volume had to be created."},
 	},
 	ActionFiles: {
@@ -126,9 +131,9 @@ var overlay = toolutil.Overlay{
 		RelatedActions: []string{ActionFiles, ActionRestore},
 		Params: map[string]toolutil.ParamNote{
 			"backupId": {Description: "ID of the backup to look in, from `volume_backup.list`.", Example: exampleBackupID},
-			"path":     {Description: "Path to look for, relative to the volume root as `volume_backup.files` lists it (a leading / is dropped). Required although the schema does not say so: an empty path answers 400 path is required.", Example: "config/app.yml"},
+			"path":     {Description: "Path to look for, relative to the volume root as `volume_backup.files` lists it (a leading / is dropped). Required although the schema does not say so: an empty path answers 400 path is required.", Example: exampleFilePath},
 		},
-		Example:     map[string]any{"backupId": exampleBackupID, "path": "config/app.yml"},
+		Example:     map[string]any{"backupId": exampleBackupID, "path": exampleFilePath},
 		NoNextSteps: "The answer is only exists true or false, a check the caller makes before a restore it has already planned.",
 	},
 	ActionDownload: {
@@ -158,7 +163,7 @@ var overlay = toolutil.Overlay{
 	},
 	ActionUploadToS3: {
 		Usage:          "Copies an existing succeeded local backup (backupId from volume_backup.list) to an S3 destination (s3DestinationId from s3_destination.list). The returned backup has destination local_s3 and a remoteSnapshotId. A failed or S3-only backup is refused with 400 only successful local volume backups can be uploaded, a backup already on S3 with 409, and a busy volume with " + busyVolumeNote + ". To back up straight to S3 use volume_backup.create with destination s3.",
-		RelatedActions: []string{ActionList, "s3_destination.list", ActionCreate},
+		RelatedActions: []string{ActionList, actionS3DestinationList, ActionCreate},
 		Params: map[string]toolutil.ParamNote{
 			"backupId":        {Description: "ID of the backup to copy, from `volume_backup.list`: a succeeded backup with a local copy and no S3 copy yet.", Example: exampleBackupID},
 			"s3DestinationId": {Description: "ID of the S3 destination to copy the backup to, from `s3_destination.list`. Empty is refused with 400.", Example: exampleS3DestinationID},
@@ -168,7 +173,7 @@ var overlay = toolutil.Overlay{
 	},
 	ActionDiscover: {
 		Usage:          "Imports volume backups that have no record yet so volume_backup.list shows them and volume_backup.restore can use them. destination s3 (the default, with s3DestinationId from s3_destination.list) reads the volume backup repository of every Arcane instance on that destination with the recovery key set by backup.recovery_key_set, refused with 400 when no key is set, and records them as destination s3. destination local (since Arcane v3.2.0) reads this environment's local repository, needs no key, and records them with trigger discovered. Returns count of new records and, for s3, per-instance errors. Arcane system backups and project backups are skipped: use backup.discover and backup.project_discover for those.",
-		RelatedActions: []string{"s3_destination.list", "backup.recovery_key_set", ActionList, ActionRestore, "backup.discover", "backup.project_discover"},
+		RelatedActions: []string{actionS3DestinationList, "backup.recovery_key_set", ActionList, ActionRestore, "backup.discover", "backup.project_discover"},
 		Params: map[string]toolutil.ParamNote{
 			"destination":     {Description: "Repository to scan: s3 (the default) or local, this environment's own backup storage.", Example: "s3"},
 			"s3DestinationId": {Description: "ID of the S3 destination to scan, from `s3_destination.list`. Required with destination s3 (400 without it), unused with local. The volume backup repository of every Arcane instance on it is read with the recovery key set by `backup.recovery_key_set`.", Example: exampleS3DestinationID},
@@ -190,7 +195,7 @@ var overlay = toolutil.Overlay{
 	},
 	ActionPolicyUpdate: {
 		Usage:          "Replaces the volume's whole list of policies: entries with an id from volume_backup.policy_get update that policy, entries without one are created, and omitted policies are deleted with their schedules ([] removes all). Their backups stay: a deleted policy's scheduled backups are removed later, unmanagedBackupRetentionDays days on (a setting, 0 keeps them). Each needs enabled, schedule (five-field cron, e.g. 0 3 * * *), retentionCount, localEnabled and s3Enabled (with s3DestinationId). stopContainers is optional. An id that is no policy of this volume, or the same id twice, is refused with 400. On a remote environment Arcane first copies its S3 destinations to the agent (502 when that fails and a policy uses S3). An enabled per-volume policy makes the centralized backup.volume_* backups skip this volume.",
-		RelatedActions: []string{ActionPolicyGet, "s3_destination.list", "backup.volume_config_update"},
+		RelatedActions: []string{ActionPolicyGet, actionS3DestinationList, "backup.volume_config_update"},
 		Params: map[string]toolutil.ParamNote{
 			"volumeName":                 {Description: "Name of the volume whose backup policies to replace, from `volume.list`.", Example: exampleVolumeName},
 			"policies":                   {Description: "The volume's complete list of policies, replacing the stored one: an entry with id updates that policy, one without id creates a policy, and stored policies left out are deleted (their backups are kept). An empty list deletes them all."},

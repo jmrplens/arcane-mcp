@@ -58,7 +58,7 @@ func TestHTTPHandler_Stateless_HandshakeAndCalls_WithoutSessions(t *testing.T) {
 		{"the configured key", nil, "operator"},
 		{"a client key", keyHeader("alice"), "alice"},
 		{"another client key on the next POST", keyHeader("bob"), "bob"},
-		{"a session ID is ignored, not refused", map[string]string{APIKeyHeader: "alice", "Mcp-Session-Id": "from-an-old-server"}, "alice"},
+		{"a session ID is ignored, not refused", map[string]string{CallerHeader: "alice", "Mcp-Session-Id": "from-an-old-server"}, "alice"},
 		{"back to the configured key", map[string]string{"Mcp-Session-Id": "from-an-old-server"}, "operator"},
 	}
 	for i, tt := range tests {
@@ -99,7 +99,7 @@ func TestHTTPHandler_Stateless_Refusals(t *testing.T) {
 		{name: "GET", opts: HTTPOptions{DefaultKey: "k"}, method: http.MethodGet, header: map[string]string{"Accept": "text/event-stream"}, status: http.StatusMethodNotAllowed, code: -40500, bodyHas: "ARCANE_MCP_HTTP_STATELESS"},
 		{name: "DELETE", opts: HTTPOptions{DefaultKey: "k"}, method: http.MethodDelete, header: map[string]string{"Mcp-Session-Id": "s"}, status: http.StatusMethodNotAllowed, code: -40500, bodyHas: "only serves POST"},
 		{name: "PUT", opts: HTTPOptions{DefaultKey: "k"}, method: http.MethodPut, body: initBody(3), status: http.StatusMethodNotAllowed, code: -40500},
-		{name: "no credential", method: http.MethodPost, body: toolCall(4, "whoami"), status: http.StatusBadRequest, code: -40000, id: float64(4), bodyHas: APIKeyHeader},
+		{name: "no credential", method: http.MethodPost, body: toolCall(4, "whoami"), status: http.StatusBadRequest, code: -40000, id: float64(4), bodyHas: CallerHeader},
 		{name: "the server cannot be built", opts: HTTPOptions{DefaultKey: "k"}, fail: true, method: http.MethodPost, body: toolCall(5, "whoami"), status: http.StatusInternalServerError, code: -50000, id: float64(5), bodyHas: "could not build"},
 		{name: "a body over the limit", opts: HTTPOptions{DefaultKey: "k", MaxBodyBytes: 1024}, method: http.MethodPost, body: `{"jsonrpc":"2.0","id":6,"method":"ping","params":{"pad":"` + strings.Repeat("x", 2000) + `"}}`, status: http.StatusRequestEntityTooLarge, code: -41300, id: float64(6)},
 		{name: "a wrong media type", opts: HTTPOptions{DefaultKey: "k"}, method: http.MethodPost, body: toolCall(7, "whoami"), header: map[string]string{"Content-Type": "text/plain"}, status: http.StatusUnsupportedMediaType, code: -41500, id: float64(7)},
@@ -219,7 +219,7 @@ func TestHTTPHandler_Stateless_SDKClient(t *testing.T) {
 			})
 			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 			defer cancel()
-			transport := &mcp.StreamableClientTransport{Endpoint: url, MaxRetries: -1, HTTPClient: &http.Client{Transport: withHeader(APIKeyHeader, "alice")}}
+			transport := &mcp.StreamableClientTransport{Endpoint: url, MaxRetries: -1, HTTPClient: &http.Client{Transport: withHeader(CallerHeader, "alice")}}
 			cs, err := client.Connect(ctx, transport, &mcp.ClientSessionOptions{ProtocolVersion: version})
 			if err != nil {
 				t.Fatal(err)

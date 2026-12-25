@@ -304,13 +304,9 @@ func runOf(runs []ledger.Run) (runInfo, error) {
 	var first, last time.Time
 	var total time.Duration
 	for i, r := range runs {
-		start, err := time.Parse(time.RFC3339, r.Started)
+		start, end, err := runTimes(r)
 		if err != nil {
-			return runInfo{}, fmt.Errorf("run %s: start %q: %w", r.ID, r.Started, err)
-		}
-		end, err := time.Parse(time.RFC3339, r.Finished)
-		if err != nil {
-			return runInfo{}, fmt.Errorf("run %s: end %q: %w", r.ID, r.Finished, err)
+			return runInfo{}, err
 		}
 		total += end.Sub(start)
 		if i == 0 || start.Before(first) {
@@ -319,23 +315,13 @@ func runOf(runs []ledger.Run) (runInfo, error) {
 		if i == 0 || end.After(last) {
 			last = end
 		}
-		if r.Filter != "" {
-			info.Filters = append(info.Filters, "-run "+r.Filter)
-		}
-		if r.SkipFilter != "" {
-			info.Filters = append(info.Filters, "-skip "+r.SkipFilter)
-		}
-		if i > 0 && r.Transport != info.Transport {
-			return runInfo{}, fmt.Errorf("the ledger mixes runs over %s and over %s: one record is one transport; delete test/e2e/.ledger.json and run make test-e2e again",
-				transportName(info.Transport), transportName(r.Transport))
-		}
-		if i > 0 && !sameHost(hostOf(r.Host), info.Host) {
-			return runInfo{}, errors.New("the ledger mixes runs on different hosts: one record is one host; delete test/e2e/.ledger.json and run make test-e2e again")
+		info.Filters = append(info.Filters, runFilters(r)...)
+		if i > 0 {
+			if mixErr := sameRecord(info, r); mixErr != nil {
+				return runInfo{}, mixErr
+			}
 		}
 		info.Commit, info.ArcaneVersion, info.GoVersion = r.Commit, r.ArcaneVersion, r.GoVersion
-		if i > 0 && !sameCI(r.CI, info.CI) {
-			return runInfo{}, errors.New("the ledger mixes runs of different CI runs, or CI and local runs: delete test/e2e/.ledger.json and run make test-e2e again")
-		}
 		info.Transport, info.Host, info.CI = r.Transport, hostOf(r.Host), r.CI
 		info.Dirty = info.Dirty || r.Dirty
 	}
@@ -344,6 +330,47 @@ func runOf(runs []ledger.Run) (runInfo, error) {
 	info.Finished = last.UTC().Format(time.RFC3339)
 	info.DurationSeconds = int(total.Seconds())
 	return info, nil
+}
+
+// runTimes parses when a run started and finished.
+func runTimes(r ledger.Run) (start, end time.Time, err error) {
+	start, err = time.Parse(time.RFC3339, r.Started)
+	if err != nil {
+		return time.Time{}, time.Time{}, fmt.Errorf("run %s: start %q: %w", r.ID, r.Started, err)
+	}
+	end, err = time.Parse(time.RFC3339, r.Finished)
+	if err != nil {
+		return time.Time{}, time.Time{}, fmt.Errorf("run %s: end %q: %w", r.ID, r.Finished, err)
+	}
+	return start, end, nil
+}
+
+// runFilters spells the go test flags that kept a run from being a full one.
+func runFilters(r ledger.Run) []string {
+	var out []string
+	if r.Filter != "" {
+		out = append(out, "-run "+r.Filter)
+	}
+	if r.SkipFilter != "" {
+		out = append(out, "-skip "+r.SkipFilter)
+	}
+	return out
+}
+
+// sameRecord refuses a run that cannot share a record with the runs folded
+// into info so far: another transport, another host or another CI run.
+func sameRecord(info runInfo, r ledger.Run) error {
+	if r.Transport != info.Transport {
+		return fmt.Errorf("the ledger mixes runs over %s and over %s: one record is one transport; delete test/e2e/.ledger.json and run make test-e2e again",
+			transportName(info.Transport), transportName(r.Transport))
+	}
+	if !sameHost(hostOf(r.Host), info.Host) {
+		return errors.New("the ledger mixes runs on different hosts: one record is one host; delete test/e2e/.ledger.json and run make test-e2e again")
+	}
+	if !sameCI(r.CI, info.CI) {
+		return errors.New("the ledger mixes runs of different CI runs, or CI and local runs: delete test/e2e/.ledger.json and run make test-e2e again")
+	}
+	return nil
 }
 
 // transportName spells a run's transport for a message.
@@ -513,48 +540,64 @@ func classify(rec *record, decl declarations) {
 	rec.Summary = summarize(rec)
 }
 
-// statusOf derives one action's status in a run on host.
-func statusOf(id string, ar *actionRecord, decl declarations, host *ledger.Host) (status, reason string) {
-	asserted, exercised := 0, 0
-	previewOnly, errorOnly, cleanupOnly := false, false, false
-	excused, envReason := true, ""
+// cellTally is what the cells of one action add up to.
+type cellTally struct {
+	asserted, exercised int // the surfaces in each state; asserted ones are exercised too
+	// Whether some surface got no further than a preview, an error or a
+	// cleanup.
+	previewOnly, errorOnly, cleanupOnly bool
+	// excused is whether a declaration covers every surface that was not
+	// exercised, and reason the one of the last of them.
+	excused bool
+	reason  string
+}
+
+// tallyCells adds up the cells of one action in a run on host.
+func tallyCells(id string, ar *actionRecord, decl declarations, host *ledger.Host) cellTally {
+	t := cellTally{excused: true}
 	for _, surface := range surfacecall.Surfaces {
 		c := ar.Surfaces[surface]
 		if c != nil && exercisedStates[c.State] {
-			exercised++
+			t.exercised++
 			if c.State == stateAsserted {
-				asserted++
+				t.asserted++
 			}
 			continue
 		}
 		if c != nil {
-			previewOnly = previewOnly || c.State == statePreviewOnly
-			errorOnly = errorOnly || c.State == stateErrorOnly
-			cleanupOnly = cleanupOnly || c.State == stateCleanupOnly
+			t.previewOnly = t.previewOnly || c.State == statePreviewOnly
+			t.errorOnly = t.errorOnly || c.State == stateErrorOnly
+			t.cleanupOnly = t.cleanupOnly || c.State == stateCleanupOnly
 		}
 		if e, ok := decl.environmentFor(id, c, host); ok {
-			envReason = e.Reason
+			t.reason = e.Reason
 		} else {
-			excused = false
+			t.excused = false
 		}
 	}
+	return t
+}
+
+// statusOf derives one action's status in a run on host.
+func statusOf(id string, ar *actionRecord, decl declarations, host *ledger.Host) (status, reason string) {
+	t := tallyCells(id, ar, decl, host)
 	all := len(surfacecall.Surfaces)
 	switch {
-	case asserted == all:
+	case t.asserted == all:
 		return statusCovered, ""
-	case exercised == all:
+	case t.exercised == all:
 		return statusExercised, ""
 	case decl.untested[id] != "":
 		return statusUntested, decl.untested[id]
-	case excused:
-		return statusEnvironment, envReason
-	case exercised > 0:
+	case t.excused:
+		return statusEnvironment, t.reason
+	case t.exercised > 0:
 		return statusPartial, ""
-	case previewOnly:
+	case t.previewOnly:
 		return statusPreviewOnly, ""
-	case cleanupOnly:
+	case t.cleanupOnly:
 		return statusCleanupOnly, ""
-	case errorOnly:
+	case t.errorOnly:
 		return statusErrorOnly, ""
 	default:
 		return statusNotExercised, ""
@@ -576,28 +619,33 @@ func summarize(rec *record) summary {
 	}
 	for _, ar := range rec.Actions {
 		domains[ar.Domain] = true
-		s.Statuses[ar.Status]++
-		asserted := 0
-		for _, surface := range surfacecall.Surfaces {
-			if c := ar.Surfaces[surface]; c != nil {
-				s.Surfaces[surface][c.State]++
-				if c.State == stateAsserted {
-					asserted++
-				}
-			}
-		}
-		if asserted > 0 {
-			s.Levels.L1++
-		}
-		if c := ar.Surfaces[config.SurfaceDynamic]; c != nil && c.State == stateAsserted {
-			s.Levels.L2++
-		}
-		if asserted == len(surfacecall.Surfaces) {
-			s.Levels.L3++
-		}
+		s.count(ar)
 	}
 	s.Domains = len(domains)
 	return s
+}
+
+// count adds one action's status, cell states and levels to s.
+func (s *summary) count(ar *actionRecord) {
+	s.Statuses[ar.Status]++
+	asserted := 0
+	for _, surface := range surfacecall.Surfaces {
+		if c := ar.Surfaces[surface]; c != nil {
+			s.Surfaces[surface][c.State]++
+			if c.State == stateAsserted {
+				asserted++
+			}
+		}
+	}
+	if asserted > 0 {
+		s.Levels.L1++
+	}
+	if c := ar.Surfaces[config.SurfaceDynamic]; c != nil && c.State == stateAsserted {
+		s.Levels.L2++
+	}
+	if asserted == len(surfacecall.Surfaces) {
+		s.Levels.L3++
+	}
 }
 
 // encodeRecord renders the record as JSON: the header indented, then one

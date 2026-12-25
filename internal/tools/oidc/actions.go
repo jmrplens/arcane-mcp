@@ -23,9 +23,9 @@ import "github.com/jmrplens/arcane-mcp/v3/internal/toolutil"
 //     characters), a dot, and the unpadded base64url of its HMAC-SHA256
 //     under the instance's browser session key, here computed with a key
 //     of no instance, so Arcane refuses it.
-//   - exampleAuthCode is the authorization code of RFC 6749 section 4.1.2 and
-//     exampleDeviceCode the device_code of RFC 8628 section 3.2: both are
-//     opaque strings the provider issues.
+//   - exampleAuthCode stands for the authorization code of RFC 6749 section
+//     4.1.2, and exampleDeviceCode is the device_code of RFC 8628 section
+//     3.2: both are opaque strings the provider issues.
 //   - exampleMobileRedirectURI is the default entry of Arcane's mobile
 //     redirect allowlist (setting oidcMobileRedirectUris,
 //     internal/settings/model.go:190).
@@ -36,13 +36,16 @@ const (
 	exampleMobileRedirectURI = "arcane-mobile://oidc-callback"
 	exampleState             = "D-qNZ0cdmN4gCmsAYQdqLwcWLhuEzkDT"
 	exampleStateCookie       = "eyJjcmVhdGVkX2F0IjoiMjAyNi0xMS0xMFQwOToxNDowMy41MTI4NzQyMTFaIiwic3RhdGUiOiJELXFOWjBjZG1ONGdDbXNBWVFkcUx3Y1dMaHVFemtEVCIsIm5vbmNlIjoibHRrdmlJT0g4bjVRbmxVRng3c1doQjRqWmdaSTh4VzUiLCJjb2RlX3ZlcmlmaWVyIjoiT3FCaERNMlBEaGpTdVRrSjJtUzdESXBIRWU0dnpQdHl5SVdTc1EzbnYzT2Z4MlRsQmhvMGxVVEdzc2M2dkFtajduMm9NZkZHakdpTXNGcUZXYWk4MXBSZTVHV1ZnQ3ZhdTlIczU5bklDWXo4TFBKcDdidDVlLWZvXy0yd2MzMlYifQ.6oo8ZRY6kI6ZaphhHv3GjP6IY8F3cn1X1riQ2Wjk5DY"
-	exampleAuthCode          = "SplxlOBeZQQYbYS6WxSbIA"
+	exampleAuthCode          = "example-authorization-code"
 	exampleDeviceCode        = "GmRhmhcxhwAzkoEqiMEg_DnyEysNkuNhszIySk9eS"
 	exampleMappingID         = "7fd3870f-844a-45fc-8297-2a32733a9d9c"
 	exampleEnvironmentID     = "e39bfd8e-0e4f-4bde-a2c7-06f6a091c88e"
 	exampleRoleID            = "role_deployer"
 	exampleClaimValue        = "docker-deployers"
 )
+
+// actionRoleList lists the roles a mapping can grant.
+const actionRoleList = "role.list"
 
 // Notes more than one action shares.
 const (
@@ -121,7 +124,7 @@ var overlay = toolutil.Overlay{
 	ActionRoleMappingCreate: {
 		// CreateOidcRoleMapping (handler.go:373-385, role/service.go:877-906).
 		Usage:          "Global admin only. Maps a group claim value to roleId (from role.list), optionally only in environmentId (from environment.list), otherwise on every environment. Arcane refuses a blank claimValue or roleId and an unknown role or environment with 400, and keeps duplicates. The mapping is created with source manual and applies from each user's next login, not to anyone already signed in: an OIDC login whose groups claim holds claimValue gives the user the role as an assignment with source oidc, and the next LDAP sync gives it, with source ldap, to every synced user in an LDAP group of that name.",
-		RelatedActions: []string{ActionRoleMappingList, ActionRoleMappingUpdate, "role.list", "environment.list", "group.idp_mapping_create"},
+		RelatedActions: []string{ActionRoleMappingList, ActionRoleMappingUpdate, actionRoleList, "environment.list", "group.idp_mapping_create"},
 		Params: map[string]toolutil.ParamNote{
 			"claimValue":    {Description: claimValueNote, Example: exampleClaimValue},
 			"roleId":        {Description: roleIDNote, Example: exampleRoleID},
@@ -146,14 +149,14 @@ var overlay = toolutil.Overlay{
 		Title:          "List OIDC group-to-role mappings",
 		Usage:          "Global admin only. Every mapping, sorted by claimValue then roleId, each with id, claimValue, roleId, environmentId when it is limited to one environment, and source: manual (created here, editable) or env (declared by ARCANE_OIDC_ROLE_MAPPINGS, read-only). OIDC logins and LDAP syncs both apply them.",
 		Aliases:        []string{"oidc group mappings", "sso group role mapping"},
-		RelatedActions: []string{ActionRoleMappingCreate, ActionRoleMappingUpdate, ActionRoleMappingDelete, "role.list", "group.idp_mapping_list"},
+		RelatedActions: []string{ActionRoleMappingCreate, ActionRoleMappingUpdate, ActionRoleMappingDelete, actionRoleList, "group.idp_mapping_list"},
 		NextSteps:      []string{"Pass the id of a row with source manual to `oidc.role_mapping_update` or `oidc.role_mapping_delete`. Rows with source env change only by setting ARCANE_OIDC_ROLE_MAPPINGS to a new JSON array ([] removes them all) and restarting Arcane. An unset or empty variable leaves them as they are."},
 	},
 	ActionRoleMappingUpdate: {
 		// UpdateOidcRoleMapping (handler.go:387-414: SubmittedFields keeps
 		// what the body leaves out), role/service.go:922-953.
 		Usage:          "Global admin only. id from oidc.role_mapping_list. Changes only the fields passed: claimValue, roleId, and environmentId, where null makes the mapping global. A blank claimValue or roleId and an unknown role or environment answer 400, a row with source env 409, an unknown id 404. Takes effect at each user's next OIDC login or LDAP sync.",
-		RelatedActions: []string{ActionRoleMappingList, "role.list", "environment.list"},
+		RelatedActions: []string{ActionRoleMappingList, actionRoleList, "environment.list"},
 		InputSchema:    updateInputSchema,
 		Params: map[string]toolutil.ParamNote{
 			"id":            {Description: mappingIDNote, Example: exampleMappingID},

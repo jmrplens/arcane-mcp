@@ -128,7 +128,7 @@ jobs:
 		}
 		// A list and an empty text name no action, so there is no version
 		// to ask for.
-		if noRef := strings.HasSuffix(f.msg, ": not a plain reference"); noRef != (f.line >= 22) {
+		if strings.HasSuffix(f.msg, ": not a plain reference") != (f.line >= 22) {
 			t.Errorf("reason of line %d: %s", f.line, f.msg)
 		}
 	}

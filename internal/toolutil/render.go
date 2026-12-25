@@ -121,6 +121,17 @@ func render(spec *ActionSpec, res *Result, ref func(id string) string) string {
 	return NormalizeText(renderGeneric(spec, res, ref))
 }
 
+// listItems are the items of a list result, and whether data is one. Arcane
+// encodes some empty lists as null.
+func listItems(data map[string]any) (items []any, isList bool) {
+	v, has := data["items"]
+	if has && v == nil {
+		return []any{}, true
+	}
+	items, isList = v.([]any)
+	return items, isList
+}
+
 // renderGeneric is the rendering driven by the shape of the data.
 func renderGeneric(spec *ActionSpec, res *Result, ref func(id string) string) string {
 	var b strings.Builder
@@ -134,11 +145,7 @@ func renderGeneric(spec *ActionSpec, res *Result, ref func(id string) string) st
 		renderTextDownload(&b, data, content)
 		return b.String()
 	}
-	items, isList := data["items"].([]any)
-	if v, has := data["items"]; has && v == nil {
-		// An empty list Arcane encoded as null.
-		items, isList = []any{}, true
-	}
+	items, isList := listItems(data)
 	pageLine := ""
 	if p, ok := data["pagination"].(map[string]any); ok {
 		pageLine = paginationSummary(p)

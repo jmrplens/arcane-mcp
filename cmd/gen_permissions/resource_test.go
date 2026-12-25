@@ -35,10 +35,10 @@ func TestResourceTypes_VocabularyAndTable(t *testing.T) {
 		t.Fatalf("renderTable: %v", err)
 	}
 	table := string(src)
-	if !strings.Contains(table, `{Name: "containers:read", Scope: "environment", Roles: []string{"role_admin"}, ResourceTypes: []string{"container", "project"}}`) {
+	if !strings.Contains(table, `{Name: permContainersRead, Scope: "environment", Roles: []string{"role_admin"}, ResourceTypes: []string{"container", "project"}}`) {
 		t.Errorf("the table entry of containers:read:\n%s", table)
 	}
-	if !strings.Contains(table, `{Name: "users:list", Scope: "global", Roles: []string{"role_admin"}}`) {
+	if !strings.Contains(table, `{Name: permUsersList, Scope: "global", Roles: []string{"role_admin"}}`) {
 		t.Errorf("a permission without resource types lists none:\n%s", table)
 	}
 }

@@ -111,19 +111,26 @@ func vrScope(v map[string]any) string {
 	return "inconsistent: allEnvironments=" + Str(v, "allEnvironments") + " environmentIds=" + ids
 }
 
-// vrCheck checks a variable's key, value, isSecret, scope and
-// injectIntoContainers, and that it carries its id and timestamps.
-func vrCheck(t *T, what string, v map[string]any, key, value string, secret bool, scope string, inject bool) {
+// vrWant is what a variable must hold: its scope as vrScope spells it, and
+// secret and inject as isSecret and injectIntoContainers.
+type vrWant struct {
+	key, value, scope string
+	secret, inject    bool
+}
+
+// vrCheck checks what a variable holds against want, and that it carries its
+// id and timestamps.
+func vrCheck(t *T, what string, v map[string]any, want vrWant) {
 	t.Helper()
 	if v == nil {
 		t.Fatalf("%s: variable missing", what)
 	}
-	if Str(v, "id") == "" || Str(v, "key") != key || Str(v, "value") != value ||
-		Str(v, "isSecret") != strconv.FormatBool(secret) || vrScope(v) != scope ||
-		Str(v, "injectIntoContainers") != strconv.FormatBool(inject) ||
+	if Str(v, "id") == "" || Str(v, "key") != want.key || Str(v, "value") != want.value ||
+		Str(v, "isSecret") != strconv.FormatBool(want.secret) || vrScope(v) != want.scope ||
+		Str(v, "injectIntoContainers") != strconv.FormatBool(want.inject) ||
 		Str(v, "createdAt") == "" || Str(v, "updatedAt") == "" {
 		t.Fatalf("%s = %s, want key %s value %q isSecret %v scope %s injectIntoContainers %v",
-			what, coreRaw(v), key, value, secret, scope, inject)
+			what, coreRaw(v), want.key, want.value, want.secret, want.scope, want.inject)
 	}
 }
 
@@ -140,7 +147,7 @@ func vrCreate(t *T, params map[string]any, value string, secret bool, scope stri
 	vrDrop(t, id)
 	key, _ := params["key"].(string)
 	key = strings.TrimSpace(key) // Arcane trims the key
-	vrCheck(t, "variable.create "+key, v, key, value, secret, scope, inject)
+	vrCheck(t, "variable.create "+key, v, vrWant{key: key, value: value, scope: scope, secret: secret, inject: inject})
 	vrCheckStatuses(t, "variable.create syncResults", vrStatuses(created["syncResults"]))
 	return id
 }
@@ -217,9 +224,9 @@ func TestVariableV3(t *testing.T) {
 		sID := vrCreate(t, map[string]any{"key": " " + k2 + " ", "value": "plain-one", "environmentIds": []any{"0"}}, "plain-one", false, `["0"]`, false)
 
 		got := vrList(t, aID, bID, sID)
-		vrCheck(t, "variable.list a", got[aID], k1, "global", false, "all", false)
-		vrCheck(t, "variable.list b", got[bID], k1, "scoped", false, `["0"]`, false)
-		vrCheck(t, "variable.list s", got[sID], k2, "plain-one", false, `["0"]`, false)
+		vrCheck(t, "variable.list a", got[aID], vrWant{key: k1, value: "global", scope: "all"})
+		vrCheck(t, "variable.list b", got[bID], vrWant{key: k1, value: "scoped", scope: `["0"]`})
+		vrCheck(t, "variable.list s", got[sID], vrWant{key: k2, value: "plain-one", scope: `["0"]`})
 		if order := vrOrder(t); slices.Index(order, aID) > slices.Index(order, sID) || slices.Index(order, bID) > slices.Index(order, sID) {
 			t.Fatalf("variable.list not oldest first: a %s, b %s, s %s in %v", aID, bID, sID, order)
 		}
@@ -230,15 +237,15 @@ func TestVariableV3(t *testing.T) {
 		// ignored on an all-environments variable, injectIntoContainers and
 		// isSecret change, the value is kept (encrypted for the secret).
 		vrCheck(t, "variable.update a environmentIds", vrUpdate(t, map[string]any{"id": aID, "environmentIds": []any{"0"}}),
-			k1, "global", false, "all", false)
+			vrWant{key: k1, value: "global", scope: "all"})
 		vrCheck(t, "variable.update b inject", vrUpdate(t, map[string]any{"id": bID, "injectIntoContainers": true}),
-			k1, "scoped", false, `["0"]`, true)
+			vrWant{key: k1, value: "scoped", scope: `["0"]`, inject: true})
 		vrCheck(t, "variable.update s isSecret", vrUpdate(t, map[string]any{"id": sID, "isSecret": true}),
-			k2, "", true, `["0"]`, false)
+			vrWant{key: k2, scope: `["0"]`, secret: true})
 		got = vrList(t, aID, bID, sID)
-		vrCheck(t, "variable.list a after update", got[aID], k1, "global", false, "all", false)
-		vrCheck(t, "variable.list b after update", got[bID], k1, "scoped", false, `["0"]`, true)
-		vrCheck(t, "variable.list s after update", got[sID], k2, "", true, `["0"]`, false)
+		vrCheck(t, "variable.list a after update", got[aID], vrWant{key: k1, value: "global", scope: "all"})
+		vrCheck(t, "variable.list b after update", got[bID], vrWant{key: k1, value: "scoped", scope: `["0"]`, inject: true})
+		vrCheck(t, "variable.list s after update", got[sID], vrWant{key: k2, scope: `["0"]`, secret: true})
 
 		status := t.Must("variable.sync_status", nil)
 		vrCheckStatuses(t, "variable.sync_status", Items(status))
@@ -258,8 +265,8 @@ func TestVariableV3(t *testing.T) {
 		vrWantFail(t, "variable.update", map[string]any{"id": sID, "isSecret": false}, false,
 			"400", "a new value is required when making a secret variable readable")
 		vrCheck(t, "variable.update s readable", vrUpdate(t, map[string]any{"id": sID, "isSecret": false, "value": "plain-two"}),
-			k2, "plain-two", false, `["0"]`, false)
-		vrCheck(t, "variable.list s readable", vrList(t, sID)[sID], k2, "plain-two", false, `["0"]`, false)
+			vrWant{key: k2, value: "plain-two", scope: `["0"]`})
+		vrCheck(t, "variable.list s readable", vrList(t, sID)[sID], vrWant{key: k2, value: "plain-two", scope: `["0"]`})
 
 		vrCheckDelete(t, bID)
 		if _, still := vrList(t, aID, bID, sID)[bID]; still {
@@ -273,7 +280,7 @@ func TestVariableV3(t *testing.T) {
 
 		// With the scoped one gone, narrowing a to "0" no longer clashes.
 		vrCheck(t, "variable.update a narrowed", vrUpdate(t, map[string]any{"id": aID, "allEnvironments": false, "environmentIds": []any{"0"}}),
-			k1, "global", false, `["0"]`, false)
+			vrWant{key: k1, value: "global", scope: `["0"]`})
 
 		vrCheckSync(t, aID, sID)
 

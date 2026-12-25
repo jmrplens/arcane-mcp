@@ -57,20 +57,7 @@ func NextSteps(spec *ActionSpec, res *Result, opts RenderOptions) []string {
 		return nil
 	}
 	named := map[string]bool{spec.ID: true}
-	var lines []string
-	for _, sentence := range spec.NextSteps {
-		if len(lines) == maxNextSteps {
-			return lines
-		}
-		line, ok := opts.rewriteRefs(sentence)
-		if !ok || strings.TrimSpace(line) == "" {
-			continue
-		}
-		for _, m := range actionRef.FindAllStringSubmatch(sentence, -1) {
-			named[m[1]] = true
-		}
-		lines = append(lines, oneLine(line)+opts.sentenceNote(sentence))
-	}
+	lines := opts.sentenceLines(spec.NextSteps, named)
 	for _, id := range spec.RelatedActions {
 		if len(lines) == maxNextSteps {
 			break
@@ -82,6 +69,27 @@ func NextSteps(spec *ActionSpec, res *Result, opts RenderOptions) []string {
 		if line := opts.relatedLine(id); line != "" {
 			lines = append(lines, line)
 		}
+	}
+	return lines
+}
+
+// sentenceLines are an action's own NextSteps sentences as lines, at most
+// maxNextSteps, without those that name an action not served. It adds the
+// actions the lines name to named.
+func (o RenderOptions) sentenceLines(sentences []string, named map[string]bool) []string {
+	var lines []string
+	for _, sentence := range sentences {
+		if len(lines) == maxNextSteps {
+			break
+		}
+		line, ok := o.rewriteRefs(sentence)
+		if !ok || strings.TrimSpace(line) == "" {
+			continue
+		}
+		for _, m := range actionRef.FindAllStringSubmatch(sentence, -1) {
+			named[m[1]] = true
+		}
+		lines = append(lines, oneLine(line)+o.sentenceNote(sentence))
 	}
 	return lines
 }

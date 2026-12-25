@@ -67,19 +67,9 @@ func (ix *index) helperValues() []valueUse {
 // body, or a package-level declaration with the function literals it
 // holds) that seen does not hold yet.
 func (ix *index) valuesIn(pf *pkgFile, d ast.Decl, seen map[string]bool) {
-	var root ast.Node = d
-	sc := newScope(pf, "", nil, nil)
-	if fn, isFunc := d.(*ast.FuncDecl); isFunc {
-		if fn.Body == nil {
-			return
-		}
-		root = fn.Body
-		sc = newScope(pf, funcName(fn), fn.Type.Params.List, fn.Body)
-	} else {
-		ast.Inspect(d, func(n ast.Node) bool {
-			sc.record(n)
-			return true
-		})
+	root, sc := declScope(pf, d)
+	if root == nil {
+		return
 	}
 	called := map[ast.Expr]bool{}
 	add := func(key string, ft *ast.FuncType, at token.Pos) {
@@ -204,21 +194,24 @@ func (ix *index) funcFieldSignatures() map[string][]string {
 			continue
 		}
 		ast.Inspect(pf.f, func(n ast.Node) bool {
-			st, ok := n.(*ast.StructType)
-			if !ok {
-				return true
-			}
-			for _, f := range st.Fields.List {
-				for _, sig := range ix.typeSignatures(f.Type) {
-					for _, nm := range f.Names {
-						ix.funcFields[nm.Name] = append(ix.funcFields[nm.Name], sig)
-					}
-				}
+			if st, ok := n.(*ast.StructType); ok {
+				ix.addFuncFields(st)
 			}
 			return true
 		})
 	}
 	return ix.funcFields
+}
+
+// addFuncFields adds the signatures of one struct's function-typed fields
+// to funcFields.
+func (ix *index) addFuncFields(st *ast.StructType) {
+	for _, f := range st.Fields.List {
+		sigs := ix.typeSignatures(f.Type)
+		for _, nm := range f.Names {
+			ix.funcFields[nm.Name] = append(ix.funcFields[nm.Name], sigs...)
+		}
+	}
 }
 
 // valueCallSignatures are the signatures call may have when it goes through

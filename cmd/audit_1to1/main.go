@@ -102,6 +102,25 @@ func audit() (*Report, error) {
 func auditOf(inv *inventory.Inventory, cat *actioncatalog.Catalog) *Report {
 	r := &Report{Actions: cat.Len(), Domains: len(cat.Domains())}
 	covered := map[string]bool{}
+	r.addOperations(inv, cat, covered)
+	r.addExtraRoutes(inv, cat, covered)
+	for _, s := range cat.Actions() {
+		if !covered[s.ID] {
+			r.Gaps = append(r.Gaps, fmt.Sprintf("catalog action %s covers no Arcane route", s.ID))
+		}
+		if err := surfaceCheck(s); err != nil {
+			r.Gaps = append(r.Gaps, err.Error())
+		}
+	}
+	sort.Slice(r.rows, func(i, j int) bool {
+		return r.rows[i].id < r.rows[j].id || (r.rows[i].id == r.rows[j].id && r.rows[i].route < r.rows[j].route)
+	})
+	return r
+}
+
+// addOperations compares the OpenAPI operations with the catalog, and marks
+// in covered the actions they map to.
+func (r *Report) addOperations(inv *inventory.Inventory, cat *actioncatalog.Catalog, covered map[string]bool) {
 	for _, op := range inv.Spec.Operations() {
 		r.Operations++
 		if _, ok := inv.Allow[op.ID]; ok {
@@ -120,6 +139,11 @@ func auditOf(inv *inventory.Inventory, cat *actioncatalog.Catalog) *Report {
 		covered[s.ID] = true
 		r.rows = append(r.rows, row{s.ID, op.Method + " /api" + op.Path, "openapi:" + op.ID, s.Mutating, s.Destructive})
 	}
+}
+
+// addExtraRoutes compares the routes outside the OpenAPI document with the
+// catalog, and marks in covered the actions they map to.
+func (r *Report) addExtraRoutes(inv *inventory.Inventory, cat *actioncatalog.Catalog, covered map[string]bool) {
 	for _, er := range inv.Extra {
 		r.ExtraRoutes++
 		if _, ok := inv.Allow[er.ID]; ok {
@@ -134,18 +158,6 @@ func auditOf(inv *inventory.Inventory, cat *actioncatalog.Catalog) *Report {
 		covered[s.ID] = true
 		r.rows = append(r.rows, row{s.ID, er.Method + " /api" + er.Path, "route:" + er.ID, s.Mutating, s.Destructive})
 	}
-	for _, s := range cat.Actions() {
-		if !covered[s.ID] {
-			r.Gaps = append(r.Gaps, fmt.Sprintf("catalog action %s covers no Arcane route", s.ID))
-		}
-		if err := surfaceCheck(s); err != nil {
-			r.Gaps = append(r.Gaps, err.Error())
-		}
-	}
-	sort.Slice(r.rows, func(i, j int) bool {
-		return r.rows[i].id < r.rows[j].id || (r.rows[i].id == r.rows[j].id && r.rows[i].route < r.rows[j].route)
-	})
-	return r
 }
 
 // surfaceCheck verifies the names an action is reachable by on each

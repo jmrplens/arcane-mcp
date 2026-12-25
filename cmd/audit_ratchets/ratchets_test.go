@@ -5,6 +5,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"fmt"
 	"maps"
@@ -19,7 +20,7 @@ type mapTree struct {
 	readErr map[string]bool
 }
 
-func (m mapTree) file(p string) ([]byte, error) {
+func (m mapTree) file(_ context.Context, p string) ([]byte, error) {
 	if m.readErr[p] {
 		return nil, errors.New("git broke reading " + p)
 	}
@@ -30,7 +31,7 @@ func (m mapTree) file(p string) ([]byte, error) {
 	return []byte(s), nil
 }
 
-func (m mapTree) list(dir string) ([]string, error) {
+func (m mapTree) list(_ context.Context, dir string) ([]string, error) {
 	if m.readErr[dir] {
 		return nil, errors.New("git broke listing " + dir)
 	}
@@ -74,7 +75,7 @@ func TestCheckFloor(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			r := checkFloor(tt.base, tt.head)
+			r := checkFloor(context.Background(), tt.base, tt.head)
 			if r.failed != tt.failed || !strings.Contains(r.line, tt.want) || r.name != "e2e floor" {
 				t.Fatalf("checkFloor = %+v, want failed %v and %q", r, tt.failed, tt.want)
 			}
@@ -121,7 +122,7 @@ func TestCheckOverviews(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			r := checkOverviews(tt.base, tt.head)
+			r := checkOverviews(context.Background(), tt.base, tt.head)
 			if r.failed != tt.failed || !strings.Contains(r.line, tt.want) || r.name != "open domain overviews" {
 				t.Fatalf("checkOverviews = %+v, want failed %v and %q", r, tt.failed, tt.want)
 			}
@@ -135,7 +136,7 @@ func TestJudge(t *testing.T) {
 	head := floorTree(9, 2)
 	maps.Copy(head.files, overviews([]string{"a", "b"}).files)
 	var out bytes.Buffer
-	if !judge(base, head, true, &out) {
+	if !judge(context.Background(), base, head, true, &out) {
 		t.Fatal("a lowered floor and a grown count passed")
 	}
 	for _, want := range []string{
@@ -149,11 +150,11 @@ func TestJudge(t *testing.T) {
 		}
 	}
 	out.Reset()
-	if judge(base, base, true, &out) || strings.Contains(out.String(), "::error") || strings.Count(out.String(), "ok ") != 2 {
+	if judge(context.Background(), base, base, true, &out) || strings.Contains(out.String(), "::error") || strings.Count(out.String(), "ok ") != 2 {
 		t.Fatalf("the base against itself:\n%s", out.String())
 	}
 	out.Reset()
-	if !judge(base, head, false, &out) || strings.Contains(out.String(), "::error") {
+	if !judge(context.Background(), base, head, false, &out) || strings.Contains(out.String(), "::error") {
 		t.Fatalf("without -annotate:\n%s", out.String())
 	}
 }

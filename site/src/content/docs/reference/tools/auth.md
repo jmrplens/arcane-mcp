@@ -180,7 +180,7 @@ Change the current user's password
 - **Credentials:** user API key, environment access token, logged-in session
 - **Usage:** Changes the caller's own password: currentPassword is required in practice, newPassword must meet the password policy settings (authPasswordMinLength, authPasswordRequireUppercase, authPasswordRequireLowercase, authPasswordRequireNumber, authPasswordRequireSymbol), which settings.public shows any signed-in user. A wrong currentPassword fails with 401. Clears requiresPasswordChange and revokes every other session of the account (with an API key, all of them). Rate limited to 5 calls per minute per client IP. If this is the account in ARCANE_PASSWORD, update that setting or this server can no longer log in. To set another user's password use user.update.
 - **Related actions:** `user.update`, `settings.public`, `auth.logout_other_sessions`
-- **Example:** `{"currentPassword":"correct horse battery staple","newPassword":"Harbor-Lantern-42"}`
+- **Example:** `{"currentPassword":"Example-Password-42!","newPassword":"Example-Password-43!"}`
 
 **Parameters:**
 
@@ -203,7 +203,7 @@ Authenticate a user with username and password
 - **Access:** none (no authentication)
 - **Usage:** Checks a username (or account email) and password, against the local password or, for an account synced from LDAP while LDAP is on, against the directory. Returns status authenticated with token, refreshToken, expiresAt (authSessionTimeout minutes ahead, 1440 by default) and user, or status mfa_required with mfa.transactionId: pass it to passkey.mfa_begin then passkey.mfa_finish, or to passkey.recovery_code_use. An authenticated login opens a new session but only returns its tokens (with the web UI's cookies under cookies). This server keeps using its own configured credentials. A wrong password or unknown account fails with 401, a disabled account with 403, and 400 means local and LDAP sign-in are both off. Rate limited to 5 calls per minute per client IP, a budget this server's own session logins also use.
 - **Related actions:** `auth.refresh`, `passkey.mfa_begin`, `passkey.recovery_code_use`, `passkey.login_begin`
-- **Example:** `{"password":"correct horse battery staple","username":"jdoe"}`
+- **Example:** `{"password":"Example-Password-42!","username":"jdoe"}`
 - **Next steps:**
   - When status is mfa_required, finish the login before mfa.expiresAt: pass mfa.transactionId to `passkey.mfa_begin` and then `passkey.mfa_finish`, or to `passkey.recovery_code_use`.
   - When status is authenticated, keep refreshToken: `auth.refresh` exchanges it for a new token once expiresAt nears, and `auth.logout` with it ends the new session. Otherwise the session stays open until ARCANE_JWT_REFRESH_EXPIRY (7 days by default) after the login.
@@ -229,7 +229,7 @@ Clear authentication session
 - **Access:** none (no authentication)
 - **Usage:** Ends the session this server opened with ARCANE_USERNAME and ARCANE_PASSWORD (also when an API key is configured as well). The next call that needs a session logs in again. With only an API key there is no session: the call succeeds but ends nothing. A refreshToken (from auth.login or auth.refresh) revokes that token's session as well, whichever account it belongs to (the refresh and __Secure-refresh cookie parameters are the browser's way to send it). Returns a message. To revoke the account's other sessions use auth.logout_other_sessions.
 - **Related actions:** `auth.logout_other_sessions`, `auth.login`
-- **Example:** `{"refreshToken":"eyJhbGciOiJIUzUxMiIsInR5cCI6IkpXVCJ9.eyJhcHBfdmVyc2lvbiI6IjMuMi4xIiwiZXhwIjoxNzk3MTYzMjAwLCJpYXQiOjE3OTY1NTg0MDAsImp0aSI6IjVkMmI4ZjYxLTBjNGUtNGE5My1iN2Q4LTYxZjJlOWEwNGMzNyIsInNpZCI6ImE5ZTNjNWQyLTdiMTYtNGYwOC05YzRhLTNlODFkMGI2ZjI1NyIsInN1YiI6ImJyb3dzZXJfcmVmcmVzaCIsInVzZXJfaWQiOiJlNDdjMWI5MC0yZDVhLTRjNjMtOGYxZS05YTBiN2QzYzVlMjgifQ.NUNK4lxHZ2pWb8XRAGaTEaXwX-RzDCTz-O-DczECa4SF21tm5I5cq7k00F2gD4HQ0-iIVjjWqidsVHsVEOS6zA"}`
+- **Example:** `{"refreshToken":"eyJhbGciOiJIUzUxMiIsInR5cCI6IkpXVCJ9.eyJhcHBfdmVyc2lvbiI6IjMuMi4xIiwiZXhwIjoxNzk3MTYzMjAwLCJpYXQiOjE3OTY1NTg0MDAsImp0aSI6IjVkMmI4ZjYxLTBjNGUtNGE5My1iN2Q4LTYxZjJlOWEwNGMzNyIsInNpZCI6ImE5ZTNjNWQyLTdiMTYtNGYwOC05YzRhLTNlODFkMGI2ZjI1NyIsInN1YiI6ImJyb3dzZXJfcmVmcmVzaCIsInVzZXJfaWQiOiJlNDdjMWI5MC0yZDVhLTRjNjMtOGYxZS05YTBiN2QzYzVlMjgifQ.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}`
 
 **Parameters:**
 
@@ -468,7 +468,7 @@ Obtain a new access token using a refresh token
 - **Access:** none (no authentication)
 - **Usage:** Exchanges a refreshToken from auth.login (or an earlier auth.refresh) for a new token and refreshToken. The refresh token rotates, so the one passed in stops working, and it fails with 401 once its session was revoked (auth.logout, auth.logout_other_sessions, auth.change_password, or an administrator), once the account is disabled, or when no refreshToken is given. The refresh and __Secure-refresh cookie parameters are how browsers send the same token, so pass refreshToken instead. Rate limited to 30 calls per minute per client IP.
 - **Related actions:** `auth.login`
-- **Example:** `{"refreshToken":"eyJhbGciOiJIUzUxMiIsInR5cCI6IkpXVCJ9.eyJhcHBfdmVyc2lvbiI6IjMuMi4xIiwiZXhwIjoxNzk3MTYzMjAwLCJpYXQiOjE3OTY1NTg0MDAsImp0aSI6IjVkMmI4ZjYxLTBjNGUtNGE5My1iN2Q4LTYxZjJlOWEwNGMzNyIsInNpZCI6ImE5ZTNjNWQyLTdiMTYtNGYwOC05YzRhLTNlODFkMGI2ZjI1NyIsInN1YiI6ImJyb3dzZXJfcmVmcmVzaCIsInVzZXJfaWQiOiJlNDdjMWI5MC0yZDVhLTRjNjMtOGYxZS05YTBiN2QzYzVlMjgifQ.NUNK4lxHZ2pWb8XRAGaTEaXwX-RzDCTz-O-DczECa4SF21tm5I5cq7k00F2gD4HQ0-iIVjjWqidsVHsVEOS6zA"}`
+- **Example:** `{"refreshToken":"eyJhbGciOiJIUzUxMiIsInR5cCI6IkpXVCJ9.eyJhcHBfdmVyc2lvbiI6IjMuMi4xIiwiZXhwIjoxNzk3MTYzMjAwLCJpYXQiOjE3OTY1NTg0MDAsImp0aSI6IjVkMmI4ZjYxLTBjNGUtNGE5My1iN2Q4LTYxZjJlOWEwNGMzNyIsInNpZCI6ImE5ZTNjNWQyLTdiMTYtNGYwOC05YzRhLTNlODFkMGI2ZjI1NyIsInN1YiI6ImJyb3dzZXJfcmVmcmVzaCIsInVzZXJfaWQiOiJlNDdjMWI5MC0yZDVhLTRjNjMtOGYxZS05YTBiN2QzYzVlMjgifQ.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}`
 - **Next steps:**
   - Keep the refreshToken of this answer, since the one passed in no longer works: the next `auth.refresh` needs it, and so does `auth.logout` to end the session.
 

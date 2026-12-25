@@ -15,6 +15,7 @@ import (
 // (NormalizeProjectTag). None belongs to a real instance.
 const (
 	exampleProjectID    = "5b3e8f2a-7c41-4d9e-b6a0-2f8c1d7e9a43"
+	exampleProjectName  = "media-stack"
 	exampleService      = "web"
 	exampleTag          = "media"
 	exampleRelativePath = "config/settings.yaml"
@@ -189,12 +190,12 @@ var overlay = toolutil.Overlay{
 		RelatedActions: []string{ActionExport, "upload.session_create", ActionDeploy, ActionGet},
 		Params: map[string]toolutil.ParamNote{
 			"uploadId":  {Description: "ID of a complete upload session of kind project-archive: the id that `project.export` or `upload.session_create` returned. The session is consumed.", Example: exampleArchiveID},
-			"name":      {Description: "Name of the project to create, used exactly. A project directory of that name already present is refused with a conflict.", Example: "media-stack"},
+			"name":      {Description: "Name of the project to create, used exactly. A project directory of that name already present is refused with a conflict.", Example: exampleProjectName},
 			"projectId": {Description: "A new UUID for the new project, chosen by the caller (not the id of a project `project.list` shows) so that it can find the project again after an interrupted import. Left out, Arcane picks one.", Example: exampleProjectID},
 			"tags":      {Description: "Tags for the new project, as in `project.tags_update`.", Example: []any{exampleTag}},
 			"attached":  {Description: "Leave it unset: true stops and rolls back the import when the request ends, and this server gives one Arcane request ARCANE_MCP_TIMEOUT (60 seconds by default), so a large bundle would be rolled back. Unset, the import runs in the background of Arcane's activity."},
 		},
-		Example:   map[string]any{"uploadId": exampleArchiveID, "name": "media-stack"},
+		Example:   map[string]any{"uploadId": exampleArchiveID, "name": exampleProjectName},
 		NextSteps: []string{"Unless start was true, start it with `project.deploy` with action up and the returned id."},
 	},
 	ActionExportOptions: {
@@ -222,12 +223,12 @@ var overlay = toolutil.Overlay{
 		Params: map[string]toolutil.ParamNote{
 			"projectId":           {Description: projectIDNote, Example: exampleProjectID},
 			"targetEnvironmentId": {Description: targetEnvironmentNote, Example: exampleTargetEnvID},
-			"name":                {Description: transferNameNote, Example: "media-stack"},
+			"name":                {Description: transferNameNote, Example: exampleProjectName},
 			"mode":                {Description: "copy keeps the source as it was, move takes it down once the target succeeds (its files and volumes stay).", Example: "copy"},
 			"includeVolumes":      {Description: "true also copies the data of the project's named volumes, which stops the source while they are copied."},
 			"start":               {Description: "true deploys the project on the target after the copy."},
 		},
-		Example:   map[string]any{"projectId": exampleProjectID, "targetEnvironmentId": exampleTargetEnvID, "name": "media-stack", "mode": "copy"},
+		Example:   map[string]any{"projectId": exampleProjectID, "targetEnvironmentId": exampleTargetEnvID, "name": exampleProjectName, "mode": "copy"},
 		NextSteps: []string{"When allowed is true, run `project.transfer` with the same arguments. For a missing external volume or network, `project.transfer_resource_create` creates it on the target first."},
 	},
 	ActionTransfer: {
@@ -238,12 +239,12 @@ var overlay = toolutil.Overlay{
 		Params: map[string]toolutil.ParamNote{
 			"projectId":           {Description: projectIDNote, Example: exampleProjectID},
 			"targetEnvironmentId": {Description: targetEnvironmentNote, Example: exampleTargetEnvID},
-			"name":                {Description: transferNameNote, Example: "media-stack"},
+			"name":                {Description: transferNameNote, Example: exampleProjectName},
 			"mode":                {Description: "copy keeps the source running as before. move takes the source down (compose down, files and volumes kept) after the target succeeds, and needs confirm=true.", Example: "copy"},
 			"includeVolumes":      {Description: "true copies the data of the project's named volumes too: the source is taken down while they are copied (with mode copy it is started again afterwards). Needs confirm=true."},
 			"start":               {Description: "true deploys the project on the target after the copy."},
 		},
-		Example:   map[string]any{"projectId": exampleProjectID, "targetEnvironmentId": exampleTargetEnvID, "name": "media-stack", "mode": "copy"},
+		Example:   map[string]any{"projectId": exampleProjectID, "targetEnvironmentId": exampleTargetEnvID, "name": exampleProjectName, "mode": "copy"},
 		NextSteps: []string{"Follow the transfer with `activity.get` and the returned activityId (on the source environment), then find the new project with `project.list` on the target environment."},
 	},
 	ActionTransferResourceCreate: {
@@ -306,7 +307,7 @@ var overlay = toolutil.Overlay{
 			"composeContent":  {Description: "Full new text of the compose file, loaded with the project's env and override before anything is written: a file Compose cannot parse or resolve is refused, but since Arcane v3.2.0 a compose-spec schema violation is not (deploy and destroy then fail until it is fixed). Left out, the file is kept. A top-level name: in it renames the project.", Example: exampleCompose},
 			"envContent":      {Description: "Full new text of the project's .env file, as envContent in the answer of `project.compose`. Left out, the file is kept. On a project of a GitOps sync, since Arcane v3.5.0 leaving out a variable that the sync wrote also removes it from the envContent of the sync (`gitops.get`).", Example: "TZ=Europe/Madrid\nPUID=1000\n"},
 			"overrideContent": {Description: "Full new text of the compose override file (overrideFileName in `project.compose`), merged over the compose file at deploy. A blank string deletes the file, and left out it is kept."},
-			"name":            {Description: "New project name. The project must be stopped, its directory is renamed after the sanitized name and its named volumes are migrated. Since Arcane v3.5.0 the rename is refused when that directory is a projects directory or holds another project. A top-level name: in the compose file, sent or on disk, wins over it.", Example: "media-stack"},
+			"name":            {Description: "New project name. The project must be stopped, its directory is renamed after the sanitized name and its named volumes are migrated. Since Arcane v3.5.0 the rename is refused when that directory is a projects directory or holds another project. A top-level name: in the compose file, sent or on disk, wins over it.", Example: exampleProjectName},
 			// history.go currentSnapshot, checkComposeEdit (Arcane v3.4.1).
 			// Only the reads with the compose content fill composeHash
 			// (service.go GetProjectDetails): project.get answers none.

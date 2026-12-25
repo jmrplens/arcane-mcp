@@ -6,6 +6,7 @@ package openapi
 import (
 	"fmt"
 	"maps"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -261,51 +262,15 @@ func (b *schemaBuilder) addBody(contentType string, schema map[string]any, requi
 func (b *schemaBuilder) addJSONBody(schema map[string]any, required bool) ([]Binding, error) {
 	resolved := b.resolve(schema)
 	props, _ := resolved["properties"].(map[string]any)
-	flatten := typeIs(resolved, "object") && len(props) > 0
-	if flatten {
-		for name, ps := range props {
-			if b.dropped(name, ps) {
-				continue
-			}
-			if _, collide := b.props[name]; collide {
-				flatten = false
-				break
-			}
-		}
-	}
-	if !flatten {
-		// The body's root names no property, so a readOnly there (which
-		// a flattened body ignores), on its own keys, through its $ref or
-		// in its allOf, would mark the property that carries the body as
-		// one never to send (rootCopy).
-		body := b.rootCopy(schema)
-		if body == nil {
-			// A media type without a schema takes any JSON value.
-			body = map[string]any{}
-		}
-		if _, ok := body["description"]; !ok {
-			body["description"] = "Request body."
-		}
-		if err := b.addProperty("body", body, required); err != nil {
-			return nil, err
-		}
-		return []Binding{{Property: "body", In: InBodyWhole}}, nil
+	names := b.inputNames(props)
+	if !typeIs(resolved, "object") || len(props) == 0 || slices.ContainsFunc(names, b.declared) {
+		return b.addWholeBody(schema, required)
 	}
 
 	bodyRequired := map[string]bool{}
 	for _, r := range asStrings(resolved["required"]) {
 		bodyRequired[r] = true
 	}
-	names := make([]string, 0, len(props))
-	for name, ps := range props {
-		// Huma adds a read-only "$schema" link to every body schema, and
-		// marks the fields the server owns readOnly: never inputs.
-		if b.dropped(name, ps) {
-			continue
-		}
-		names = append(names, name)
-	}
-	sort.Strings(names)
 	bindings := make([]Binding, 0, len(names))
 	for _, name := range names {
 		ps, _ := props[name].(map[string]any)
@@ -322,6 +287,47 @@ func (b *schemaBuilder) addJSONBody(schema map[string]any, required bool) ([]Bin
 	return bindings, nil
 }
 
+// inputNames are the names of a body's properties that are inputs, sorted.
+// Huma adds a read-only "$schema" link to every body schema, and marks the
+// fields the server owns readOnly: never inputs (dropped).
+func (b *schemaBuilder) inputNames(props map[string]any) []string {
+	names := make([]string, 0, len(props))
+	for name, ps := range props {
+		if !b.dropped(name, ps) {
+			names = append(names, name)
+		}
+	}
+	sort.Strings(names)
+	return names
+}
+
+// declared reports whether the input schema has the property name already.
+func (b *schemaBuilder) declared(name string) bool {
+	_, has := b.props[name]
+	return has
+}
+
+// addWholeBody adds the request body as one property, body: a body that is
+// no object with properties, or with one that another input has the name of.
+func (b *schemaBuilder) addWholeBody(schema map[string]any, required bool) ([]Binding, error) {
+	// The body's root names no property, so a readOnly there (which
+	// a flattened body ignores), on its own keys, through its $ref or
+	// in its allOf, would mark the property that carries the body as
+	// one never to send (rootCopy).
+	body := b.rootCopy(schema)
+	if body == nil {
+		// A media type without a schema takes any JSON value.
+		body = map[string]any{}
+	}
+	if _, ok := body["description"]; !ok {
+		body["description"] = "Request body."
+	}
+	if err := b.addProperty("body", body, required); err != nil {
+		return nil, err
+	}
+	return []Binding{{Property: "body", In: InBodyWhole}}, nil
+}
+
 func (b *schemaBuilder) addMultipartBody(schema map[string]any) ([]Binding, error) {
 	resolved := b.resolve(schema)
 	props, _ := resolved["properties"].(map[string]any)
@@ -329,16 +335,8 @@ func (b *schemaBuilder) addMultipartBody(schema map[string]any) ([]Binding, erro
 	for _, r := range asStrings(resolved["required"]) {
 		req[r] = true
 	}
-	names := make([]string, 0, len(props))
-	for name, ps := range props {
-		if b.dropped(name, ps) {
-			continue
-		}
-		names = append(names, name)
-	}
-	sort.Strings(names)
 	var bindings []Binding
-	for _, name := range names {
+	for _, name := range b.inputNames(props) {
 		ps, _ := props[name].(map[string]any)
 		ps = b.resolve(ps)
 		binding := Binding{Property: name, In: InForm, Wire: name}

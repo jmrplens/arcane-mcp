@@ -45,6 +45,13 @@ const (
 	ActionWorkspaceUpdate        = "project.workspace_update"
 )
 
+// Values that several actions share.
+const (
+	pathAgentsIdProjectsProjectId = "/agents/{id}/projects/{projectId}"
+	sinceV310                     = "v3.1.0"
+	sinceV340                     = "v3.4.0"
+)
+
 // handWritten lists the actions this package must give a Handler and
 // InputSchema in its overlay: their routes are outside the OpenAPI document.
 var handWritten = []string{
@@ -93,7 +100,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		},
 		{
 			ID: ActionDestroy, Domain: Domain, Action: "destroy",
-			OperationID: "destroy-project", Method: "DELETE", Path: "/agents/{id}/projects/{projectId}",
+			OperationID: "destroy-project", Method: "DELETE", Path: pathAgentsIdProjectsProjectId,
 			Title:       "Destroy a project",
 			Description: "Destroy a Docker Compose project and optionally remove files/volumes",
 			Mutating:    true, Destructive: true, Idempotent: true,
@@ -108,7 +115,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		{
 			ID: ActionExport, Domain: Domain, Action: "export",
 			OperationID: "export-project-archive", Method: "POST", Path: "/agents/{id}/projects/{projectId}/export",
-			Since:       "v3.1.0",
+			Since:       sinceV310,
 			Title:       "Export project archive",
 			Description: "Package the project's directory as a tar.gz into a complete project-archive upload session. With volumes the session holds a project bundle with their data, which requires volumes:backup, stopProject also requires projects:down and projects:deploy.",
 			Mutating:    true, Destructive: false, Idempotent: false,
@@ -123,7 +130,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		},
 		{
 			ID: ActionGet, Domain: Domain, Action: "get",
-			OperationID: "get-project", Method: "GET", Path: "/agents/{id}/projects/{projectId}",
+			OperationID: "get-project", Method: "GET", Path: pathAgentsIdProjectsProjectId,
 			Title:       "Get a project",
 			Description: "Get a Docker Compose project by ID",
 			Mutating:    false, Destructive: false, Idempotent: true,
@@ -131,7 +138,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		{
 			ID: ActionImport, Domain: Domain, Action: "import",
 			OperationID: "import-project-archive", Method: "POST", Path: "/agents/{id}/projects/import",
-			Since:       "v3.1.0",
+			Since:       sinceV310,
 			Title:       "Import project archive",
 			Description: "Create a project from a complete project-archive upload session holding a project archive or a project bundle. A bundle's volumes are restored too, which requires volumes:create and volumes:upload. Start deploys the project and requires projects:deploy.",
 			Mutating:    true, Destructive: false, Idempotent: false,
@@ -146,7 +153,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		},
 		{
 			ID: ActionLifecycle, Domain: Domain, Action: "lifecycle",
-			OperationID: "project-action", Method: "POST", Path: "/agents/{id}/projects/{projectId}",
+			OperationID: "project-action", Method: "POST", Path: pathAgentsIdProjectsProjectId,
 			Title:       "Run project action",
 			Description: "Bring down, restart, archive, unarchive, or update services of a Docker Compose project. Restart and updateservices accept an optional services list (empty targets all services).",
 			Mutating:    true, Destructive: true, Idempotent: false,
@@ -165,7 +172,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		{
 			ID: ActionMetrics, Domain: Domain, Action: "metrics",
 			OperationID: "get-project-metrics", Method: "GET", Path: "/agents/{id}/projects/{projectId}/metrics",
-			Since:       "v3.4.0",
+			Since:       sinceV340,
 			Title:       "Get project metrics history",
 			Description: "Get CPU, memory, network, and block I/O history summed across a project's containers",
 			Mutating:    false, Destructive: false, Idempotent: true,
@@ -180,7 +187,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		{
 			ID: ActionRevisionGet, Domain: Domain, Action: "revision_get",
 			OperationID: "get-project-revision", Method: "GET", Path: "/agents/{id}/projects/{projectId}/revisions/{revisionId}",
-			Since:       "v3.4.0",
+			Since:       sinceV340,
 			Title:       "Get a project revision",
 			Description: "Get a saved Compose snapshot for a project revision",
 			Mutating:    false, Destructive: false, Idempotent: true,
@@ -188,7 +195,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		{
 			ID: ActionRevisionList, Domain: Domain, Action: "revision_list",
 			OperationID: "list-project-revisions", Method: "GET", Path: "/agents/{id}/projects/{projectId}/revisions",
-			Since:       "v3.4.0",
+			Since:       sinceV340,
 			Title:       "List project revisions",
 			Description: "List revision metadata newest first, without file contents",
 			Mutating:    false, Destructive: false, Idempotent: true,
@@ -217,7 +224,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		{
 			ID: ActionTransfer, Domain: Domain, Action: "transfer",
 			OperationID: "start-project-transfer", Method: "POST", Path: "/agents/{id}/projects/{projectId}/transfer",
-			Since:       "v3.1.0",
+			Since:       sinceV310,
 			Title:       "Copy or move a project to another environment",
 			Description: "Re-run the preflight checks and start the transfer. Progress is reported through the returned activity",
 			Mutating:    true, Destructive: true, Idempotent: false,
@@ -225,7 +232,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		{
 			ID: ActionTransferPreflight, Domain: Domain, Action: "transfer_preflight",
 			OperationID: "preflight-project-transfer", Method: "POST", Path: "/agents/{id}/projects/{projectId}/transfer/preflight",
-			Since:       "v3.1.0",
+			Since:       sinceV310,
 			Title:       "Check a project copy or move",
 			Description: "Report what copying or moving the project to another environment would do, without changing either environment",
 			Mutating:    false, Destructive: false, Idempotent: true,
@@ -233,14 +240,14 @@ func generatedSpecs() []toolutil.ActionSpec {
 		{
 			ID: ActionTransferResourceCreate, Domain: Domain, Action: "transfer_resource_create",
 			OperationID: "create-project-transfer-resource", Method: "POST", Path: "/agents/{id}/projects/{projectId}/transfer/resources",
-			Since:       "v3.1.0",
+			Since:       sinceV310,
 			Title:       "Create a missing external resource for a project transfer",
 			Description: "Create an external volume or network of the project on the target environment with the same driver, options, and labels it has on the source environment",
 			Mutating:    true, Destructive: false, Idempotent: false,
 		},
 		{
 			ID: ActionUpdate, Domain: Domain, Action: "update",
-			OperationID: "update-project", Method: "PATCH", Path: "/agents/{id}/projects/{projectId}",
+			OperationID: "update-project", Method: "PATCH", Path: pathAgentsIdProjectsProjectId,
 			Title:       "Update a project",
 			Description: "Update a Docker Compose project configuration",
 			Mutating:    true, Destructive: true, Idempotent: false,

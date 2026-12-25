@@ -93,6 +93,7 @@ func TestLoadOverviews_Rules(t *testing.T) {
 		{"untranslated questions", map[string]string{"domains/container.json": `{"overview": {"en": ["x"], "es": ["x"]}, "questions": {"en": ["1","2","3","4"], "es": ` + q3es + `}}`}, "the English and Spanish texts differ in paragraphs or questions"},
 		{"blank text", map[string]string{"domains/container.json": `{"overview": {"en": [" "], "es": ["x"]}, "questions": {"en": ` + q3en + `, "es": ` + q3es + `}}`}, "en holds an empty text"},
 		{"non-ASCII English", map[string]string{"domains/container.json": `{"overview": {"en": ["caf\u00e9"], "es": ["x"]}, "questions": {"en": ` + q3en + `, "es": ` + q3es + `}}`}, `holds 'é': write printable ASCII`},
+		{"non-ASCII first letter", map[string]string{"domains/container.json": `{"overview": {"en": ["\u00e9lan"], "es": ["x"]}, "questions": {"en": ` + q3en + `, "es": ` + q3es + `}}`}, `holds 'é': write printable ASCII`},
 		{"control character", map[string]string{"domains/container.json": `{"overview": {"en": ["a\tb"], "es": ["x"]}, "questions": {"en": ` + q3en + `, "es": ` + q3es + `}}`}, `holds '\t'`},
 		{"DEL", map[string]string{"domains/container.json": `{"overview": {"en": ["a\u007fb"], "es": ["x"]}, "questions": {"en": ` + q3en + `, "es": ` + q3es + `}}`}, `holds '\x7f'`},
 		{"semicolon in English", map[string]string{"domains/container.json": `{"overview": {"en": ["a; b"], "es": ["x"]}, "questions": {"en": ` + q3en + `, "es": ` + q3es + `}}`}, `en text "a; b" holds a semicolon: write a full stop, a colon or a comma (D47)`},

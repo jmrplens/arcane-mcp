@@ -349,10 +349,10 @@ func TestDelete_ConfirmNote_OnlyWithVolumes(t *testing.T) {
 		{map[string]any{"containerId": "web"}, false},
 	} {
 		note := s.ConfirmNoteFor(tc.args)
-		if got := strings.Contains(note, "named volumes"); got != tc.want {
+		if strings.Contains(note, "named volumes") != tc.want {
 			t.Errorf("ConfirmNoteFor(%v) = %q, want the note: %v", tc.args, note, tc.want)
 		}
-		if got := strings.Contains(note, "backup policies of the named volumes removed go too"); got != tc.want {
+		if strings.Contains(note, "backup policies of the named volumes removed go too") != tc.want {
 			t.Errorf("ConfirmNoteFor(%v) = %q, want the backup policies named: %v", tc.args, note, tc.want)
 		}
 	}

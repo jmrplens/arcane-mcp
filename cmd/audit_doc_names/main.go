@@ -129,26 +129,42 @@ func scan(t text, n names, allow func(source, name string) bool) []finding {
 		if reference {
 			line = maskParamPath(line)
 		}
-		for _, m := range dotted.FindAllStringSubmatchIndex(line, -1) {
-			domain, action := line[m[4]:m[5]], line[m[6]:m[7]]
-			rest := line[m[7]:]
-			if !n.domains[domain] || fileExtensions[action] || continuesName(rest) {
-				continue
-			}
-			id := domain + "." + action
+		for _, id := range actionIDs(line, n.domains) {
 			if !n.ids[id] && !allow(t.source, id) {
 				out = append(out, finding{source: t.source, line: i + 1, kind: "action ID", name: id})
 			}
 		}
-		for _, m := range toolName.FindAllStringSubmatchIndex(line, -1) {
-			name := line[m[4]:m[5]]
-			if strings.HasPrefix(line[m[5]:], "*") || strings.HasPrefix(line[m[5]:], "<") || strings.HasSuffix(name, "_") {
-				continue // a pattern: arcane_<domain>, arcane_container_*
-			}
+		for _, name := range toolNames(line) {
 			if !n.tools[name] && !allow(t.source, name) {
 				out = append(out, finding{source: t.source, line: i + 1, kind: "tool name", name: name})
 			}
 		}
+	}
+	return out
+}
+
+// actionIDs returns the words of line written as an action ID of one of
+// domains, known or not: a file name or a longer dotted name is none.
+func actionIDs(line string, domains map[string]bool) []string {
+	var out []string
+	for _, m := range dotted.FindAllStringSubmatchIndex(line, -1) {
+		domain, action := line[m[4]:m[5]], line[m[6]:m[7]]
+		if domains[domain] && !fileExtensions[action] && !continuesName(line[m[7]:]) {
+			out = append(out, domain+"."+action)
+		}
+	}
+	return out
+}
+
+// toolNames returns the words of line written as a tool name, known or not.
+func toolNames(line string) []string {
+	var out []string
+	for _, m := range toolName.FindAllStringSubmatchIndex(line, -1) {
+		name := line[m[4]:m[5]]
+		if strings.HasPrefix(line[m[5]:], "*") || strings.HasPrefix(line[m[5]:], "<") || strings.HasSuffix(name, "_") {
+			continue // a pattern: arcane_<domain>, arcane_container_*
+		}
+		out = append(out, name)
 	}
 	return out
 }
@@ -236,28 +252,38 @@ func servedTexts(cat *actioncatalog.Catalog) ([]text, error) {
 			out = append(out, text{source: "guide " + g.Slug + " " + surface, body: resources.GuideText(g, surface)})
 		}
 		for _, p := range prompts.Served(cat) {
-			given := map[string]string{}
-			for _, a := range p.Args {
-				given[a.Name] = "x1"
-				if a.Kind == prompts.KindSeverity {
-					given[a.Name] = "HIGH"
-				}
-			}
-			res, err := p.Build(cat, prompts.Options{Surface: surface}, given)
+			body, err := promptText(cat, p, surface)
 			if err != nil {
 				return nil, fmt.Errorf("prompt %s: %w", p.Name, err)
 			}
-			var body strings.Builder
-			body.WriteString(p.Description)
-			for _, m := range res.Messages {
-				if b, encErr := m.Content.MarshalJSON(); encErr == nil {
-					body.WriteString("\n" + string(b))
-				}
-			}
-			out = append(out, text{source: "prompt " + p.Name + " " + surface, body: body.String()})
+			out = append(out, text{source: "prompt " + p.Name + " " + surface, body: body})
 		}
 	}
 	return out, nil
+}
+
+// promptText is the description of p and the messages it builds on surface,
+// with a sample value for each of its arguments.
+func promptText(cat *actioncatalog.Catalog, p prompts.Prompt, surface string) (string, error) {
+	given := map[string]string{}
+	for _, a := range p.Args {
+		given[a.Name] = "x1"
+		if a.Kind == prompts.KindSeverity {
+			given[a.Name] = "HIGH"
+		}
+	}
+	res, err := p.Build(cat, prompts.Options{Surface: surface}, given)
+	if err != nil {
+		return "", err
+	}
+	var body strings.Builder
+	body.WriteString(p.Description)
+	for _, m := range res.Messages {
+		if b, encErr := m.Content.MarshalJSON(); encErr == nil {
+			body.WriteString("\n" + string(b))
+		}
+	}
+	return body.String(), nil
 }
 
 // siteTexts are the directories that hold the documentation site's prose,

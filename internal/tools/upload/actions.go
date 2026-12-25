@@ -5,6 +5,10 @@ package upload
 
 import "github.com/jmrplens/arcane-mcp/v3/internal/toolutil"
 
+// actionProjectImport consumes a project archive uploaded here. A domain
+// package imports no other one, so the ID is written here.
+const actionProjectImport = "project.import"
+
 // Example values the examples share, with the shapes Arcane v3.2.1 uses
 // (backend/internal/upload/service.go): an upload ID is the name of the
 // session's temporary directory, 16 lowercase hex digits (uploadIDPattern),
@@ -42,7 +46,7 @@ var overlay = toolutil.Overlay{
 	ActionSessionCreate: {
 		Usage:          "First step of every chunked file upload: creates an empty session on the node that serves the environment. kind picks the consumer and the permission: image for image.upload (needs images:upload), volume-backup for volume_backup.upload (volumes:upload), build-workspace for build.workspace_upload (build-workspaces:create) or project-archive for project.import (projects:create). Give filename and size in bytes. An image larger than the maxImageUploadSize setting (500 MiB by default) fails with 422, and so does, since Arcane v3.2.0, a project-archive or volume-backup session larger than the free space on the disk of Arcane's temporary directory less a reserve of 5% of that disk and at least 1 GiB. target names the volume a volume-backup upload will restore into, so a volumes:upload grant on that one volume is enough. chunkSize defaults to 10 MiB and must be 1 to 50 MiB (1048576 keeps each upload.chunk_put small). Returns id (the uploadId of every later call), chunkSize and totalChunks, with no chunk received yet. Use the same kind and environment for the chunks and the consuming action. A session never completed is purged 24 hours after its last write.",
 		Aliases:        []string{"chunked upload", "upload file", "start upload"},
-		RelatedActions: []string{ActionChunkPut, ActionSessionGet, ActionSessionDelete, "image.upload", "volume_backup.upload", "build.workspace_upload", "project.import"},
+		RelatedActions: []string{ActionChunkPut, ActionSessionGet, ActionSessionDelete, "image.upload", "volume_backup.upload", "build.workspace_upload", actionProjectImport},
 		Params: map[string]toolutil.ParamNote{
 			"kind": {
 				Description: "Which action will consume the file: image for `image.upload`, volume-backup for `volume_backup.upload`, build-workspace for `build.workspace_upload`, project-archive for `project.import`. It sets the file names allowed and the permission Arcane checks (images:upload, volumes:upload, build-workspaces:create or projects:create), and every later call for the session must pass the same kind.",
@@ -77,11 +81,11 @@ var overlay = toolutil.Overlay{
 		Aliases:        []string{"download upload chunk", "read chunk", "copy upload"},
 		RelatedActions: []string{ActionSessionGet, ActionChunkPut, ActionSessionDownload, "project.export"},
 		Params: map[string]toolutil.ParamNote{
-			"kind":     {Description: readKindNote, Example: "project-archive"},
+			"kind":     {Description: readKindNote, Example: projectArchiveKind},
 			"uploadId": {Description: uploadIDNote, Example: exampleUploadID},
 			"index":    {Description: "0-based position of the chunk, below the session's totalChunks (from `upload.session_get`). An index out of range fails with 422.", Example: 0},
 		},
-		Example: map[string]any{"kind": "project-archive", "uploadId": exampleUploadID, "index": 0},
+		Example: map[string]any{"kind": projectArchiveKind, "uploadId": exampleUploadID, "index": 0},
 		NextSteps: []string{
 			"Send the bytes as the same index of a session of the same kind, size and chunkSize on another environment with `upload.chunk_put` (contentBase64 for a blob, content for text), one index at a time, then consume it there.",
 			"Drop the source session with `upload.session_delete` once every chunk is copied, or it stays on disk until it is purged.",
@@ -95,7 +99,7 @@ var overlay = toolutil.Overlay{
 	ActionChunkPut: {
 		Usage:          "Sends chunk index (0-based, below totalChunks) of the session from upload.session_create, raw bytes as contentBase64 (or content for text). Every chunk must be exactly chunkSize bytes except the last, which holds the remainder, or the call fails with 422. Chunks may arrive in any order, and re-sending one overwrites it with the new bytes, which is harmless when they are the same. The result is the session, with receivedChunks and complete. When complete is true, pass the id as uploadId to image.upload, volume_backup.upload, build.workspace_upload or project.import. Those answer 409 while chunks are missing and keep the session when they refuse the call before reading the file (such as a permission, a volume-backup session whose target names another volume, or a project bundle project.import refuses after reading its manifest), but once they read it the session is used up, even if the import or restore then fails: send the file again in a new session. A session is purged 24 hours after its last write.",
 		Aliases:        []string{"send chunk", "resume upload"},
-		RelatedActions: []string{ActionSessionCreate, ActionSessionGet, "image.upload", "volume_backup.upload", "build.workspace_upload", "project.import"},
+		RelatedActions: []string{ActionSessionCreate, ActionSessionGet, "image.upload", "volume_backup.upload", "build.workspace_upload", actionProjectImport},
 		Params: map[string]toolutil.ParamNote{
 			"kind":     {Description: sessionKindNote, Example: "build-workspace"},
 			"uploadId": {Description: uploadIDNote, Example: exampleWorkspaceUploadID},
@@ -117,12 +121,12 @@ var overlay = toolutil.Overlay{
 	ActionSessionDownload: {
 		Usage:          "Streams the file of a complete project-archive session (the .tar.gz or .arcane.tar.gz project bundle project.export made, or one sent with upload.chunk_put) as an embedded blob, capped by ARCANE_MCP_MAX_DOWNLOAD_BYTES (4 MiB by default). Arcane deletes the session once it has read the whole file into the connection, so a second call answers 404 and project.import can no longer use it: import first, or copy it with upload.chunk_get instead. A session with chunks missing answers 409. The session's size is read first, and a file over the cap is refused before the download, so the session stays. That check reads the session, which needs projects:create: without it the file is downloaded unchecked, and one over the cap that fits Arcane's send buffers is gone with nothing delivered. Another kind answers 403, and the call needs projects:export in the environment or on the session's project.",
 		Aliases:        []string{"download project archive", "download export"},
-		RelatedActions: []string{"project.export", ActionChunkGet, ActionSessionGet, "project.import"},
+		RelatedActions: []string{"project.export", ActionChunkGet, ActionSessionGet, actionProjectImport},
 		Params: map[string]toolutil.ParamNote{
-			"kind":     {Description: readKindNote, Example: "project-archive"},
+			"kind":     {Description: readKindNote, Example: projectArchiveKind},
 			"uploadId": {Description: uploadIDNote, Example: exampleUploadID},
 		},
-		Example:     map[string]any{"kind": "project-archive", "uploadId": exampleUploadID},
+		Example:     map[string]any{"kind": projectArchiveKind, "uploadId": exampleUploadID},
 		NoNextSteps: "The answer is the archive file itself, and the session is gone once it was sent whole.",
 		Handler:     sessionDownload,
 	},

@@ -544,6 +544,24 @@ func TestUnit_New_FollowsTheCatalog(t *testing.T) {
 	}
 }
 
+// TestUnit_New_TemplatesAlone checks that a catalog that serves no prompt
+// with an argument still completes the variables of its resource templates.
+func TestUnit_New_TemplatesAlone(t *testing.T) {
+	var rest []string
+	for _, a := range catalog(t).Actions() {
+		if a.ID != "environment.list" && a.ID != "environment.get" {
+			rest = append(rest, a.ID)
+		}
+	}
+	h := New(buildCatalog(t, actioncatalog.Options{Exclude: rest}), nil, quiet)
+	if h == nil {
+		t.Fatal("no handler, though a template's variable completes")
+	}
+	if got, want := h.Targets(), []string{"resource arcane://environment/{environmentId}: environmentId"}; !slices.Equal(got, want) {
+		t.Errorf("targets = %q, want %q", got, want)
+	}
+}
+
 // TestUnit_Targets_CoverEveryIdentifierArgument checks that every identifier
 // argument of every prompt and every variable of every resource template is
 // completed over the full catalog, so a new argument cannot be forgotten.
@@ -692,11 +710,11 @@ func TestUnit_Extractors_OddShapes(t *testing.T) {
 		map[string]any{"name": "named", "id": "named"},
 	}}
 	var got []string
-	for _, it := range environments(data) {
+	for _, it := range idAndName(data) {
 		got = append(got, it.value)
 	}
 	if !slices.Equal(got, []string{"3", "only-id", "named"}) {
-		t.Errorf("environments = %q", got)
+		t.Errorf("idAndName = %q", got)
 	}
 	got = nil
 	for _, it := range nameAndID(data) {

@@ -80,18 +80,26 @@ func ValidateRendering(specs []ActionSpec) error {
 		}
 	}
 	for i := range specs {
-		for _, m := range actionRef.FindAllStringSubmatch(specs[i].Rendering.Empty, -1) {
-			if !declared[m[1]] {
-				errs = append(errs, fmt.Errorf("%s: empty-list text names %q, which is not a declared action", specs[i].ID, m[1]))
-			}
+		for _, id := range undeclaredRefs(specs[i].Rendering.Empty, declared) {
+			errs = append(errs, fmt.Errorf("%s: empty-list text names %q, which is not a declared action", specs[i].ID, id))
 		}
 		for _, sentence := range specs[i].NextSteps {
-			for _, m := range actionRef.FindAllStringSubmatch(sentence, -1) {
-				if !declared[m[1]] {
-					errs = append(errs, fmt.Errorf("%s: next step names %q, which is not a declared action", specs[i].ID, m[1]))
-				}
+			for _, id := range undeclaredRefs(sentence, declared) {
+				errs = append(errs, fmt.Errorf("%s: next step names %q, which is not a declared action", specs[i].ID, id))
 			}
 		}
 	}
 	return errors.Join(errs...)
+}
+
+// undeclaredRefs are the actions text names in backticks that declared does
+// not have, in the order it names them.
+func undeclaredRefs(text string, declared map[string]bool) []string {
+	var ids []string
+	for _, m := range actionRef.FindAllStringSubmatch(text, -1) {
+		if !declared[m[1]] {
+			ids = append(ids, m[1])
+		}
+	}
+	return ids
 }

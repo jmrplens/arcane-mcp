@@ -15,14 +15,16 @@ import "github.com/jmrplens/arcane-mcp/v3/internal/toolutil"
 // and a dot, then 32 random bytes in hex (types/enrollment.go
 // NewEnrollmentToken and children/enrollment/service.go secretLength, #5131),
 // and an environment created or enrolled since migration 00099 gets an
-// agent:// URL built from its name (service.go CreateEnvironment).
+// agent:// URL built from its name (service.go CreateEnvironment). The two
+// tokens repeat deadbeef and the enrollment token's ID one digit, so that
+// they read as examples.
 //
 //nolint:gosec // G101: example values, not credentials
 const (
 	exampleEnvironmentID   = "259558cc-cab6-4c04-9844-cec1354aa172"
-	exampleAPIKey          = "arc_88ab51b9b2094399615a4cf7708ed5669b6407c877a84cfa4dd09f6fe2a7988b"
-	exampleEnrollmentToken = "arc_etkn_aHR0cHM6Ly9hcmNhbmUuZXhhbXBsZS5jb20.4f1c9a52d8474b0e9a6f2c71e5d84b19c2e07a5d9b13f68e41a0d7c5b92e3f60"
-	exampleTokenID         = "c41f0b7e-2d9a-4e63-8a15-6b37d0e2f9c4"
+	exampleAPIKey          = "arc_deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef"
+	exampleEnrollmentToken = "arc_etkn_aHR0cHM6Ly9hcmNhbmUuZXhhbXBsZS5jb20.deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef"
+	exampleTokenID         = "33333333-3333-4333-8333-333333333333"
 	exampleRequestID       = "f3886a99-53fd-4919-9736-1f34fe69c0fa"
 	exampleAgentName       = "Build server"
 	exampleHostname        = "docker1.example.com"

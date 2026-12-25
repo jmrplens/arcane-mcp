@@ -17,6 +17,11 @@ const (
 	ActionTokenRotate = "scim.token_rotate"
 )
 
+// Values that several actions share.
+const (
+	sinceV350 = "v3.5.0"
+)
+
 // generatedSpecs returns the declarations derived from the Arcane spec
 // and api/actions.yaml. Operation and InputSchema are attached when the
 // catalog is built.
@@ -25,7 +30,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		{
 			ID: ActionConfig, Domain: Domain, Action: "config",
 			OperationID: "get-scim-config", Method: "GET", Path: "/scim/config",
-			Since:       "v3.5.0",
+			Since:       sinceV350,
 			Title:       "Get SCIM provisioning config",
 			Description: "Get the SCIM base URL and the current SCIM token metadata. Requires a global admin",
 			Mutating:    false, Destructive: false, Idempotent: true,
@@ -33,7 +38,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		{
 			ID: ActionTokenRevoke, Domain: Domain, Action: "token_revoke",
 			OperationID: "revoke-scim-token", Method: "DELETE", Path: "/scim/token",
-			Since:       "v3.5.0",
+			Since:       sinceV350,
 			Title:       "Revoke the SCIM token",
 			Description: "Revoke the SCIM bearer token so the identity provider can no longer provision users. Requires a global admin",
 			Mutating:    true, Destructive: true, Idempotent: true,
@@ -41,7 +46,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		{
 			ID: ActionTokenRotate, Domain: Domain, Action: "token_rotate",
 			OperationID: "rotate-scim-token", Method: "POST", Path: "/scim/token",
-			Since:       "v3.5.0",
+			Since:       sinceV350,
 			Title:       "Generate or rotate the SCIM token",
 			Description: "Revoke the current SCIM bearer token and return a new one. The token is only shown once. Requires a global admin",
 			Mutating:    true, Destructive: true, Idempotent: false,

@@ -85,7 +85,7 @@ func TestSecrets_V34Inputs(t *testing.T) {
 			if tc.asks {
 				hidesSecrets(t, "question", declinedQuestion(t, cat, deps(t, srv.URL), config.SurfaceDynamic, tc.id, tc.args))
 			}
-			if after := len(*calls); after != before {
+			if len(*calls) != before {
 				t.Errorf("a preview or a declined call reached Arcane: %v", (*calls)[before:])
 			}
 		})
@@ -137,7 +137,7 @@ func TestSecrets_V34WrongType(t *testing.T) {
 			if !strings.Contains(string(raw), tc.names) {
 				t.Errorf("the refusal does not name %s: %s", tc.names, raw)
 			}
-			if after := len(*calls); after != before {
+			if len(*calls) != before {
 				t.Errorf("the refused call reached Arcane: %v", (*calls)[before:])
 			}
 		})

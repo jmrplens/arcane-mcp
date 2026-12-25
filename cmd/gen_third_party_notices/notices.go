@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"go/build"
 	"io"
 	"os"
 	"os/exec"
@@ -27,12 +28,28 @@ type toolchain interface {
 	GOROOT() (string, error)
 }
 
-// goTool is the go command on PATH, which go.mod's toolchain line resolves to
-// the release's Go.
-type goTool struct{}
+// goTool is the go command of the toolchain at root, run by its path and not
+// searched for on PATH.
+type goTool struct{ root string }
 
-func (goTool) ListDeps(mainPkg string, t target) ([]byte, error) {
-	cmd := exec.CommandContext(context.Background(), "go", "list", "-deps", "-json=ImportPath,Dir,Standard,Module", mainPkg) //nolint:gosec // G204: the go command on a package pattern of this module
+// newGoTool is the go command of the toolchain that runs this generator:
+// GOROOT, or the root the go command built it from, which go.mod's toolchain
+// line resolved to the release's Go.
+func newGoTool() goTool { return goTool{root: build.Default.GOROOT} }
+
+// command is the toolchain's go command with args.
+func (g goTool) command(args ...string) (*exec.Cmd, error) {
+	if g.root == "" {
+		return nil, errors.New("the root of the Go toolchain is unknown: run the generator with go run and without -trimpath, or set GOROOT")
+	}
+	return exec.CommandContext(context.Background(), filepath.Join(g.root, "bin", "go"), args...), nil //nolint:gosec // G204: the toolchain's own go command
+}
+
+func (g goTool) ListDeps(mainPkg string, t target) ([]byte, error) {
+	cmd, err := g.command("list", "-deps", "-json=ImportPath,Dir,Standard,Module", mainPkg)
+	if err != nil {
+		return nil, err
+	}
 	cmd.Env = append(os.Environ(), "GOOS="+t.goos, "GOARCH="+t.goarch, "CGO_ENABLED=0", "GOFLAGS=-mod=readonly")
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
@@ -43,8 +60,12 @@ func (goTool) ListDeps(mainPkg string, t target) ([]byte, error) {
 	return out, nil
 }
 
-func (goTool) GOROOT() (string, error) {
-	out, err := exec.CommandContext(context.Background(), "go", "env", "GOROOT").Output()
+func (g goTool) GOROOT() (string, error) {
+	cmd, err := g.command("env", "GOROOT")
+	if err != nil {
+		return "", err
+	}
+	out, err := cmd.Output()
 	if err != nil {
 		return "", fmt.Errorf("go env GOROOT: %w", err)
 	}
@@ -122,29 +143,50 @@ func collect(modules map[string]*module, raw []byte, t target) error {
 		if p.Standard || p.Module == nil || p.Module.Main {
 			continue
 		}
-		path, version, dir := p.Module.Path, p.Module.Version, p.Module.Dir
-		if r := p.Module.Replace; r != nil {
-			if r.Version == "" {
-				return fmt.Errorf("module %s is replaced by the local directory %s; a release links only published modules", path, r.Path)
-			}
-			path, version, dir = r.Path, r.Version, r.Dir
-		}
-		if dir == "" {
-			return fmt.Errorf("module %s %s is not in the module cache (run go mod download)", path, version)
-		}
-		m := modules[path]
-		if m == nil {
-			m = &module{path: path, version: version, dir: dir, targets: map[string]bool{}, pkgDirs: map[string]string{}}
-			modules[path] = m
-		}
-		if m.version != version {
-			return fmt.Errorf("module %s is linked at %s and %s", path, m.version, version)
-		}
-		m.targets[t.String()] = true
-		if p.Dir != "" && p.Dir != m.dir {
-			m.pkgDirs[p.ImportPath] = p.Dir
+		err = addPackage(modules, p, t)
+		if err != nil {
+			return err
 		}
 	}
+}
+
+// addPackage folds one package of a published module that target t links
+// into modules. A module linked at two versions is refused.
+func addPackage(modules map[string]*module, p listedPackage, t target) error {
+	src, err := p.Module.published()
+	if err != nil {
+		return err
+	}
+	m := modules[src.Path]
+	if m == nil {
+		m = &module{path: src.Path, version: src.Version, dir: src.Dir, targets: map[string]bool{}, pkgDirs: map[string]string{}}
+		modules[src.Path] = m
+	}
+	if m.version != src.Version {
+		return fmt.Errorf("module %s is linked at %s and %s", src.Path, m.version, src.Version)
+	}
+	m.targets[t.String()] = true
+	if p.Dir != "" && p.Dir != m.dir {
+		m.pkgDirs[p.ImportPath] = p.Dir
+	}
+	return nil
+}
+
+// published is the module the code of m comes from: m itself, or the module
+// that replaces it. A replacement by a local directory is refused, and so is
+// a module whose directory the go command does not know.
+func (m *listedModule) published() (*listedModule, error) {
+	src := m
+	if r := m.Replace; r != nil {
+		if r.Version == "" {
+			return nil, fmt.Errorf("module %s is replaced by the local directory %s; a release links only published modules", m.Path, r.Path)
+		}
+		src = r
+	}
+	if src.Dir == "" {
+		return nil, fmt.Errorf("module %s %s is not in the module cache (run go mod download)", src.Path, src.Version)
+	}
+	return src, nil
 }
 
 // licenseFiles returns the license-like regular files directly in dir,

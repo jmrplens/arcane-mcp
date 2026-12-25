@@ -5,15 +5,31 @@ package swarm
 
 import "github.com/jmrplens/arcane-mcp/v3/internal/toolutil"
 
+// Actions of other domains that say which engines there are to join and which
+// have joined. A domain package imports no other one, so their IDs are
+// written here.
+const (
+	actionEnvironmentList = "environment.list"
+	actionSwarmNodeList   = "swarm_node.list"
+)
+
 // Example values the examples share, none of a real cluster. Environment IDs
 // are random version 4 UUIDs (Arcane makes them with uuid.New). The join
 // token and the unlock key keep only Docker's prefixes, SWMTKN-1 and
 // SWMKEY-1: a value with the full shape of a real one is refused by GitHub's
 // push protection, for this repository and for anyone who copies it.
-// Addresses are in 192.0.2.0/24, the documentation range (RFC 5737).
+// Addresses are in the documentation ranges (RFC 5737): the nodes' in
+// 192.0.2.0/24, and the address pools in the other two, since the overlay
+// networks carved from them must not overlap the nodes' network. There are
+// two pools because one /24 has room for the ingress network alone at the
+// default subnetSize. The listen address is the default, every interface on
+// Docker's swarm port.
 //
 //nolint:gosec // G101: example values, not credentials
 const (
+	exampleListenAddr           = "0.0.0.0:2377"
+	exampleAddrPool             = "198.51.100.0/24"
+	exampleSecondAddrPool       = "203.0.113.0/24"
 	exampleWorkerEnvironmentID  = "cffc0374-aff5-4c25-b9bf-3272a380d284"
 	exampleManagerEnvironmentID = "659512cf-4af1-4077-b064-1e8eb7923369"
 	exampleJoinToken            = "SWMTKN-1-example-worker-token"
@@ -105,7 +121,7 @@ var overlay = toolutil.Overlay{
 			"When Arcane cannot read the engine, it answers the last state it stored, with enabled alone. " +
 			"swarm.info and the other cluster reads additionally need a manager.",
 		Aliases:        []string{"is swarm mode enabled", "is this a swarm manager"},
-		RelatedActions: []string{ActionInfo, ActionInit, ActionJoin, ActionUnlock, "swarm_node.get", "environment.list"},
+		RelatedActions: []string{ActionInfo, ActionInit, ActionJoin, ActionUnlock, "swarm_node.get", actionEnvironmentList},
 		Example:        map[string]any{"environmentId": exampleManagerEnvironmentID},
 		NextSteps: []string{
 			"When enabled is false, start a swarm here with `swarm.init` or join an existing one with `swarm.join_environments` called on the manager's environment. If `swarm.init` then answers 409, the engine is still joining or locked, and a locked manager needs `swarm.unlock`.",
@@ -119,7 +135,7 @@ var overlay = toolutil.Overlay{
 		Usage: managerOnlyNote + " " +
 			"Returns id (the clusterId of swarm.status), createdAt, updatedAt, rootRotationInProgress and spec (Name, Labels, Orchestration, Raft, Dispatcher, CAConfig, EncryptionConfig.AutoLockManagers, TaskDefaults), the starting point for swarm.spec_update. " +
 			"Join tokens are not included (swarm.join_tokens), nor is the version index.",
-		RelatedActions: []string{ActionStatus, ActionSpecUpdate, ActionJoinTokens, "swarm_node.list"},
+		RelatedActions: []string{ActionStatus, ActionSpecUpdate, ActionJoinTokens, actionSwarmNodeList},
 		Example:        map[string]any{"environmentId": exampleManagerEnvironmentID},
 		NextSteps:      []string{"To change the cluster settings, send the returned spec back with only your changes to `swarm.spec_update`: it replaces the whole spec."},
 	},
@@ -145,11 +161,11 @@ var overlay = toolutil.Overlay{
 		},
 		Params: map[string]toolutil.ParamNote{
 			"spec":             {Description: specNote + " Pass {} for Docker's defaults."},
-			"listenAddr":       {Description: listenAddrNote, Example: "0.0.0.0:2377"},
+			"listenAddr":       {Description: listenAddrNote, Example: exampleListenAddr},
 			"advertiseAddr":    {Description: advertiseAddrNote, Example: exampleAdvertiseAddr},
 			"dataPathAddr":     {Description: dataPathAddrNote, Example: "eth1"},
 			"dataPathPort":     {Description: "UDP port of the overlay (VXLAN) data traffic of every node of the new swarm, 1024 to 49151, fixed at init. Left out or 0, Docker uses 4789.", Example: 7789},
-			"defaultAddrPool":  {Description: "CIDR pools that overlay networks without a subnet of their own get one from. Arcane clears host bits and fails the call on a value that is not a CIDR. Left out, Docker uses 10.0.0.0/8.", Example: []any{"10.20.0.0/16"}},
+			"defaultAddrPool":  {Description: "CIDR pools that overlay networks without a subnet of their own get one from. Arcane clears host bits and fails the call on a value that is not a CIDR. Each of those networks, the ingress network included, takes one subnet of subnetSize, so a single /24 pool at the default of 24 has room for one network. Left out, Docker uses 10.0.0.0/8.", Example: []any{exampleAddrPool, exampleSecondAddrPool}},
 			"subnetSize":       {Description: "Prefix length of each overlay subnet carved from the default address pools, 24 for /24 networks. With defaultAddrPool set, Docker uses 24 when it is left out or 0, and refuses a value above 29 or below a pool's own prefix length.", Example: 26},
 			"forceNewCluster":  {Description: "Rebuild a single-manager swarm from this engine's existing swarm state, the recovery for a swarm that lost its manager quorum: the other managers are dropped and must join again. It also skips Arcane's 409 check that the engine is not in a swarm yet. true needs confirmation."},
 			"autoLockManagers": {Description: "Turn on autolock: a restarted manager stays locked until `swarm.unlock` gets the key that `swarm.unlock_key` returns."},
@@ -176,11 +192,11 @@ var overlay = toolutil.Overlay{
 			"On a remote environment (any but \"0\") Arcane then asks the engine for its role up to six times, a second apart, each waiting up to 5 seconds for a slow agent. If the engine does not report it, the call fails with 'joined swarm but could not verify the node role' although the engine joined, so check swarm.status before trying again (a second join answers 409). " +
 			"Returns only a message, and the node shows up in swarm_node.list once ready. swarm.join_environments does the same without handling tokens and also binds the node to its environment.",
 		Aliases:        []string{"docker swarm join", "add node to swarm"},
-		RelatedActions: []string{ActionJoinTokens, "swarm_node.list", ActionJoinEnvironments, ActionStatus, "environment.list"},
+		RelatedActions: []string{ActionJoinTokens, actionSwarmNodeList, ActionJoinEnvironments, ActionStatus, actionEnvironmentList},
 		Params: map[string]toolutil.ParamNote{
 			"joinToken":     {Description: "Join token from `swarm.join_tokens` on a manager's environment: the worker token joins this engine as a worker, the manager token as a manager. Arcane removes it from error messages.", Example: exampleJoinToken},
 			"remoteAddrs":   {Description: "Addresses of one or more managers of the swarm, host:port on the swarm port (2377 unless changed), as managerAddress in `swarm_node.list` of the manager's environment shows them. They must be reachable from this engine.", Example: []any{exampleManagerAddr}},
-			"listenAddr":    {Description: listenAddrNote, Example: "0.0.0.0:2377"},
+			"listenAddr":    {Description: listenAddrNote, Example: exampleListenAddr},
 			"advertiseAddr": {Description: joinAdvertiseAddrNote, Example: exampleAdvertiseAddr},
 			"dataPathAddr":  {Description: dataPathAddrNote, Example: "eth1"},
 			"availability":  {Description: availabilityNote, Example: "active"},
@@ -201,7 +217,7 @@ var overlay = toolutil.Overlay{
 		Usage: "Call on the manager's environment to list the Arcane environments swarm.join_environments can add: enabled, visible, not the local environment 0, not the manager itself and not already bound to a node of this swarm. " +
 			"Each item has environmentId, environmentName, environmentType (always agent: every remote environment of Arcane v3 is an agent) and status (online, offline, ...). Empty when the environment is not an active swarm manager, and the call fails when Arcane cannot inspect the manager's engine. " +
 			"Needs swarm:join on the manager (403 otherwise), and only environments where the caller also has swarm:join are listed. A candidate that is already in another swarm is listed but fails to join.",
-		RelatedActions: []string{ActionJoinEnvironments, ActionStatus, "environment.list", "swarm_node.list"},
+		RelatedActions: []string{ActionJoinEnvironments, ActionStatus, actionEnvironmentList, actionSwarmNodeList},
 		Example:        map[string]any{"environmentId": exampleManagerEnvironmentID},
 		NextSteps:      []string{"Pass the chosen environmentId values, each with a role, as targets to `swarm.join_environments` on this same environment."},
 	},
@@ -211,7 +227,7 @@ var overlay = toolutil.Overlay{
 		Usage: "Returns the worker and manager join tokens (SWMTKN-...) of the swarm this environment manages, for swarm.join (with managerAddress from swarm_node.list). Treat them as secrets. " +
 			managerOnlyNote + " Arcane checks the swarm:unlock permission for this read. Replace leaked tokens with swarm.join_tokens_rotate.",
 		Aliases:        []string{"docker swarm join-token"},
-		RelatedActions: []string{ActionJoin, ActionJoinTokensRotate, "swarm_node.list"},
+		RelatedActions: []string{ActionJoin, ActionJoinTokensRotate, actionSwarmNodeList},
 		Example:        map[string]any{"environmentId": exampleManagerEnvironmentID},
 		NextSteps:      []string{"Pass the worker or manager token as joinToken to `swarm.join` on the environment of the engine to add, with the managers' addresses (managerAddress in `swarm_node.list`) as remoteAddrs."},
 	},
@@ -230,7 +246,7 @@ var overlay = toolutil.Overlay{
 			timeoutNote + " " +
 			"The departed node stays in swarm_node.list as down on the remaining managers until swarm_node.delete removes it.",
 		Aliases:        []string{"docker swarm leave"},
-		RelatedActions: []string{"swarm_node.role_change", "swarm_node.delete", "swarm_node.list", ActionStatus},
+		RelatedActions: []string{"swarm_node.role_change", "swarm_node.delete", actionSwarmNodeList, ActionStatus},
 		ConfirmNote: &toolutil.ConfirmNote{
 			Text: "Docker force-removes the containers of this node's swarm tasks and forgets the swarm on this engine. Forcing out the last manager loses the whole swarm: its services, secrets and configs.",
 		},
@@ -355,7 +371,7 @@ var overlay = toolutil.Overlay{
 			"targets[].environmentId": {Description: "Environment whose engine joins the swarm, from `swarm.join_candidates` on this manager. A hidden or disabled environment, or one active in another swarm, gets a failed result, and one already in this swarm is bound and reported already_member.", Example: exampleWorkerEnvironmentID},
 			"targets[].role":          {Description: "Join as worker or manager: it picks the join token Arcane sends. Any other value fails the whole call with 400.", Example: "worker"},
 			"targets[].availability":  {Description: availabilityNote, Example: "active"},
-			"targets[].listenAddr":    {Description: listenAddrNote + " Applied on the target's engine.", Example: "0.0.0.0:2377"},
+			"targets[].listenAddr":    {Description: listenAddrNote + " Applied on the target's engine.", Example: exampleListenAddr},
 			"targets[].advertiseAddr": {Description: "Address other nodes reach the target node at, IP or interface with an optional port (192.0.2.21 or eth0). Left out, the manager takes it from the address the target connects from.", Example: exampleAdvertiseAddr},
 			"targets[].dataPathAddr":  {Description: "IP or interface the target uses for overlay data traffic between containers, apart from management traffic. Left out, its advertise address is used.", Example: "eth1"},
 		},

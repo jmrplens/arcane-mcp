@@ -194,7 +194,7 @@ func FuzzEscapeInline(f *testing.F) {
 			if strings.ContainsAny(got, "\n\r") {
 				t.Fatalf("%s(%q) = %q spans lines", name, s, got)
 			}
-			if again := toolutil.NormalizeText(got); again != got {
+			if toolutil.NormalizeText(got) != got {
 				t.Fatalf("%s(%q) = %q changes under NormalizeText", name, s, got)
 			}
 			if problem := lineProblemFor(got, s); problem != "" {

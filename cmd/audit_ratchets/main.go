@@ -60,16 +60,16 @@ func runMain(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 		return 1
 	}
 	_, _ = fmt.Fprintf(stdout, "%s: %s against the merge base %s of %s\n", toolName, short(hashes[1]), short(fork), *base)
-	if judge(tree{ctx, *dir, fork}, tree{ctx, *dir, hashes[1]}, *annotate, stdout) {
+	if judge(ctx, tree{*dir, fork}, tree{*dir, hashes[1]}, *annotate, stdout) {
 		return 1
 	}
 	return 0
 }
 
 // judge prints every ratchet's verdict and reports whether one failed.
-func judge(base, head reader, annotate bool, stdout io.Writer) bool {
+func judge(ctx context.Context, base, head reader, annotate bool, stdout io.Writer) bool {
 	failed := false
-	for _, r := range []result{checkFloor(base, head), checkOverviews(base, head)} {
+	for _, r := range []result{checkFloor(ctx, base, head), checkOverviews(ctx, base, head)} {
 		verdict := "ok"
 		if r.failed {
 			verdict, failed = "FAIL", true

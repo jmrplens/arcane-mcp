@@ -22,6 +22,11 @@ const (
 	ActionTest                 = "notification.test"
 )
 
+// Values that several actions share.
+const (
+	pathNotificationsSettingsProvider = "/notifications/settings/{provider}"
+)
+
 // generatedSpecs returns the declarations derived from the Arcane spec
 // and api/actions.yaml. Operation and InputSchema are attached when the
 // catalog is built.
@@ -52,14 +57,14 @@ func generatedSpecs() []toolutil.ActionSpec {
 		},
 		{
 			ID: ActionSettingsDelete, Domain: Domain, Action: "settings_delete",
-			OperationID: "delete-notification-settings", Method: "DELETE", Path: "/notifications/settings/{provider}",
+			OperationID: "delete-notification-settings", Method: "DELETE", Path: pathNotificationsSettingsProvider,
 			Title:       "Delete notification settings",
 			Description: "Delete notification settings",
 			Mutating:    true, Destructive: true, Idempotent: true,
 		},
 		{
 			ID: ActionSettingsGet, Domain: Domain, Action: "settings_get",
-			OperationID: "get-notification-settings", Method: "GET", Path: "/notifications/settings/{provider}",
+			OperationID: "get-notification-settings", Method: "GET", Path: pathNotificationsSettingsProvider,
 			Title:       "Get notification settings by provider",
 			Description: "Get notification settings by provider",
 			Mutating:    false, Destructive: false, Idempotent: true,
@@ -80,7 +85,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		},
 		{
 			ID: ActionTest, Domain: Domain, Action: "test",
-			OperationID: "notification-settings-action", Method: "POST", Path: "/notifications/settings/{provider}",
+			OperationID: "notification-settings-action", Method: "POST", Path: pathNotificationsSettingsProvider,
 			Title:       "Test notification",
 			Description: "Test notification",
 			Mutating:    true, Destructive: false, Idempotent: false,

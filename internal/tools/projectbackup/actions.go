@@ -40,6 +40,10 @@ const (
 	remoteEnvNote  = " On a remote environment the call runs on that environment's agent, which keeps its own backups."
 	volumeKeysNote = "Compose keys (the names under volumes: in the compose file), as `project_backup.options` lists them, not Docker volume names."
 	repositoryNote = " Project and volume backups share the environment's backup repository."
+	// needsReadNote and needsBackupNote close the usage with the permission
+	// the route asks for.
+	needsReadNote   = " Needs projects:read."
+	needsBackupNote = " Needs projects:backup."
 	// bindKeysNote follows volumeKeysNote: a bind mount (Arcane v3.4.0) has
 	// no compose key, bundle/service.go gives it its source path as key.
 	bindKeysNote = " A bind mount (since Arcane v3.4.0) is named by its key there, the absolute host path."
@@ -58,7 +62,7 @@ var overlay = toolutil.Overlay{
 			"policyId of the policy that scheduled it (a project policy's id, or global-project:<policy>:<project> for a global one), localSnapshotId, remoteSnapshotId, " +
 			"s3DestinationName and remoteAvailable (whether S3 still holds the copy, left out when unknown), the volumes it lists with included true for those whose data it holds (kind bind is a host directory, its key the host path), " +
 			"files (whether it holds the project files), size, stoppedContainers, error and completedAt. " +
-			"The project is not looked up: an unknown projectId gives an empty list, and the backups of a destroyed project stay listed under its old ID." + remoteEnvNote + " Needs projects:read.",
+			"The project is not looked up: an unknown projectId gives an empty list, and the backups of a destroyed project stay listed under its old ID." + remoteEnvNote + needsReadNote,
 		RelatedActions: []string{ActionGet, ActionCreate, ActionRestore, ActionRestoreAsNew, "project.list"},
 		Params:         map[string]toolutil.ParamNote{"projectId": {Description: "ID of the project, from `project.list`. An unknown ID gives an empty list, not 404.", Example: exampleProjectID}},
 		Example:        map[string]any{"environmentId": exampleEnvironmentID, "projectId": exampleProjectID},
@@ -67,7 +71,7 @@ var overlay = toolutil.Overlay{
 	ActionGet: {
 		Usage: "One backup of the project as Arcane stores it: status (running, succeeded or failed), error, trigger, destination, policyId, the snapshot IDs, the volumes it lists (included true for those whose data it holds, kind bind for a host directory), " +
 			"files, size, stoppedContainers, createdAt and completedAt. Unlike `project_backup.list` it leaves out s3DestinationName and remoteAvailable, and unlike `project_backup.create` the activityId." +
-			notFoundNote + remoteEnvNote + " Needs projects:read.",
+			notFoundNote + remoteEnvNote + needsReadNote,
 		RelatedActions: []string{ActionList, ActionRestore, ActionDelete},
 		Params:         map[string]toolutil.ParamNote{"projectId": {Description: projectIDNote, Example: exampleProjectID}, "backupId": {Description: backupIDNote, Example: exampleBackupID}},
 		Example:        map[string]any{"environmentId": exampleEnvironmentID, "projectId": exampleProjectID, "backupId": exampleBackupID},
@@ -84,7 +88,7 @@ var overlay = toolutil.Overlay{
 			"A local_s3 backup whose S3 copy fails still ends succeeded, with destination local and the error kept. " +
 			"The files are read through the project folder as Arcane's own container mounts it: an Arcane that runs in a container the Docker daemon it manages does not hold (DOCKER_HOST pointing at another daemon) " +
 			"finds no container of its own, and every backup it starts ends failed with failed to inspect Arcane container mounts. " +
-			"Refused with 400 when the project's compose files cannot be loaded, and with " + busyNote + "." + repositoryNote + remoteEnvNote + " Needs projects:backup.",
+			"Refused with 400 when the project's compose files cannot be loaded, and with " + busyNote + "." + repositoryNote + remoteEnvNote + needsBackupNote,
 		Aliases:        []string{"backup project", "snapshot project"},
 		RelatedActions: []string{ActionOptions, ActionGet, ActionList, "activity.get", "s3_destination.list"},
 		Params: map[string]toolutil.ParamNote{
@@ -99,7 +103,7 @@ var overlay = toolutil.Overlay{
 		Usage: "Deletes one backup of the project and forgets its snapshots in the local repository and on S3, so it can no longer be restored. " +
 			"The S3 copy of a backup another Arcane instance wrote (recorded by `backup.project_discover`) is left on S3, and when the S3 repository is gone only the reference is dropped. " +
 			"When a snapshot cannot be forgotten the call fails and the backup stays, with destination narrowed to the copy that is left." +
-			notFoundNote + " Refused with " + busyNote + "." + remoteEnvNote + " Needs projects:backup.",
+			notFoundNote + " Refused with " + busyNote + "." + remoteEnvNote + needsBackupNote,
 		Aliases:        []string{"remove project backup"},
 		RelatedActions: []string{ActionList, ActionGet},
 		ConfirmNote: &toolutil.ConfirmNote{
@@ -171,7 +175,7 @@ var overlay = toolutil.Overlay{
 		Usage: "The project's own scheduled backup policies, each with id, schedule, enabled, retentionCount, localEnabled, s3Enabled, s3DestinationId and s3DestinationName, stopContainers, " +
 			"volumes (left out when the policy takes every volume) and lastRun, the newest backup it took. s3Available says whether any S3 destination exists. " +
 			"The project is not looked up: an unknown projectId gives an empty list. Global policies that cover every or selected projects are `backup.project_config_get`'s." +
-			remoteEnvNote + " Needs projects:read.",
+			remoteEnvNote + needsReadNote,
 		RelatedActions: []string{ActionPoliciesUpdate, "backup.project_config_get"},
 		Params:         map[string]toolutil.ParamNote{"projectId": {Description: projectIDNote, Example: exampleProjectID}},
 		Example:        map[string]any{"environmentId": exampleEnvironmentID, "projectId": exampleProjectID},
@@ -185,7 +189,7 @@ var overlay = toolutil.Overlay{
 			"and a volume key the project does not have or whose data is outside Docker are refused with 400. " +
 			"A bind mount is backed up only when volumes names its host path (since Arcane v3.4.0), and a run that finds it no longer mounted skips it and backs up the rest. " +
 			"stopContainers defaults to true and then also needs projects:down and projects:deploy (403 otherwise). An id that is no policy of this project, or the same id twice, is refused with 400 (500 on Arcane older than v3.5.0). " +
-			"An unknown project gives 404. An enabled project policy makes the global project policies skip this project. Returns the resulting policies." + remoteEnvNote + " Needs projects:backup.",
+			"An unknown project gives 404. An enabled project policy makes the global project policies skip this project. Returns the resulting policies." + remoteEnvNote + needsBackupNote,
 		RelatedActions: []string{ActionPoliciesGet, ActionOptions, "s3_destination.list", "backup.project_config_update"},
 		Params: map[string]toolutil.ParamNote{
 			"projectId":                  {Description: projectIDNote, Example: exampleProjectID},
@@ -214,7 +218,7 @@ var overlay = toolutil.Overlay{
 			"Arcane's own container counts as one: a directory inside the projects directory it mounts is backed up but cannot be restored in place. " +
 			"Left out, together with any directory inside them or holding them, are the project folder (backed up with the files), the host directory of Arcane's own backups and system paths such as /etc, /run and /var/lib/docker. " +
 			"So are read-only ones, sockets and a directory inside another listed one (backed up with it). Naming one of these in volumes is refused with 400. " +
-			"`project.export_options` is the same answer without the bind mounts." + remoteEnvNote + " Needs projects:backup.",
+			"`project.export_options` is the same answer without the bind mounts." + remoteEnvNote + needsBackupNote,
 		RelatedActions: []string{ActionCreate, ActionPoliciesUpdate, "project.export_options"},
 		Params:         map[string]toolutil.ParamNote{"projectId": {Description: projectIDNote, Example: exampleProjectID}},
 		Example:        map[string]any{"environmentId": exampleEnvironmentID, "projectId": exampleProjectID},

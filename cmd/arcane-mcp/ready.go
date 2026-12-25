@@ -30,6 +30,15 @@ const (
 	readinessCacheFor = 5 * time.Second
 )
 
+// What /readyz says, in both forms, of a server that cannot do useful work,
+// and the reasons that are not a failed check: shutdown has begun, or none
+// of several instances answers.
+const (
+	statusNotReady   = "not ready"
+	reasonStopping   = "shutting down"
+	reasonNoInstance = "no Arcane instance answers"
+)
+
 // readiness answers /readyz: 200 when the server can do useful work, that is
 // it is not shutting down and Arcane answers its health check
 // (GET /api/health, which needs no credential); 503 otherwise. /healthz is
@@ -91,22 +100,15 @@ func (rd *readiness) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		rd.serveJSON(w, r)
 		return
 	}
-	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-	w.Header().Set("Cache-Control", "no-store")
-	select {
-	case <-rd.stopping:
-		w.WriteHeader(http.StatusServiceUnavailable)
-		_, _ = io.WriteString(w, "not ready: shutting down\n")
+	if isClosed(rd.stopping) {
+		writePlain(w, http.StatusServiceUnavailable, plainNotReady(reasonStopping))
 		return
-	default:
 	}
 	if err := rd.check(r.Context()); err != nil {
-		w.WriteHeader(http.StatusServiceUnavailable)
-		_, _ = io.WriteString(w, "not ready: "+err.Error()+"\n")
+		writePlain(w, http.StatusServiceUnavailable, plainNotReady(err.Error()))
 		return
 	}
-	w.WriteHeader(http.StatusOK)
-	_, _ = io.WriteString(w, "ready\n")
+	writePlain(w, http.StatusOK, "ready\n")
 }
 
 // serveJSON is ServeHTTP's JSON form: the same status code, with the
@@ -115,7 +117,7 @@ func (rd *readiness) serveJSON(w http.ResponseWriter, r *http.Request) {
 	ans := readyzAnswer{Status: "ready", CatalogVersion: catalogVersion.String()}
 	code := http.StatusOK
 	if isClosed(rd.stopping) {
-		ans.Status, ans.Reason, code = "not ready", "shutting down", http.StatusServiceUnavailable
+		ans.Status, ans.Reason, code = statusNotReady, reasonStopping, http.StatusServiceUnavailable
 		ans.versionState = rd.version.cached()
 		writeJSON(w, code, ans)
 		return
@@ -127,7 +129,7 @@ func (rd *readiness) serveJSON(w http.ResponseWriter, r *http.Request) {
 	wg.Go(func() { ans.versionState = rd.version.get(ctx) })
 	wg.Wait()
 	if err != nil {
-		ans.Status, ans.Reason, code = "not ready", err.Error(), http.StatusServiceUnavailable
+		ans.Status, ans.Reason, code = statusNotReady, err.Error(), http.StatusServiceUnavailable
 	}
 	writeJSON(w, code, ans)
 }
@@ -234,14 +236,9 @@ func (rs *readinessSet) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		rs.serveJSON(w, r)
 		return
 	}
-	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-	w.Header().Set("Cache-Control", "no-store")
-	select {
-	case <-rs.stopping:
-		w.WriteHeader(http.StatusServiceUnavailable)
-		_, _ = io.WriteString(w, "not ready: shutting down\n")
+	if isClosed(rs.stopping) {
+		writePlain(w, http.StatusServiceUnavailable, plainNotReady(reasonStopping))
 		return
-	default:
 	}
 	ctx := r.Context()
 	errs := make([]error, len(rs.checks))
@@ -263,14 +260,11 @@ func (rs *readinessSet) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	switch {
 	case up == len(errs):
-		w.WriteHeader(http.StatusOK)
-		_, _ = io.WriteString(w, "ready\n"+lines.String())
+		writePlain(w, http.StatusOK, "ready\n"+lines.String())
 	case up > 0:
-		w.WriteHeader(http.StatusOK)
-		_, _ = io.WriteString(w, "degraded\n"+lines.String())
+		writePlain(w, http.StatusOK, "degraded\n"+lines.String())
 	default:
-		w.WriteHeader(http.StatusServiceUnavailable)
-		_, _ = io.WriteString(w, "not ready: no Arcane instance answers\n"+lines.String())
+		writePlain(w, http.StatusServiceUnavailable, plainNotReady(reasonNoInstance)+lines.String())
 	}
 }
 
@@ -280,9 +274,9 @@ func (rs *readinessSet) serveJSON(w http.ResponseWriter, r *http.Request) {
 	ans := readyzSetAnswer{CatalogVersion: catalogVersion.String(), Instances: make([]readyzInstance, len(rs.checks))}
 	if isClosed(rs.stopping) {
 		for i, rd := range rs.checks {
-			ans.Instances[i] = readyzInstance{Name: rs.names[i], Status: "shutting down", versionState: rd.version.cached()}
+			ans.Instances[i] = readyzInstance{Name: rs.names[i], Status: reasonStopping, versionState: rd.version.cached()}
 		}
-		ans.Status, ans.Reason = "not ready", "shutting down"
+		ans.Status, ans.Reason = statusNotReady, reasonStopping
 		writeJSON(w, http.StatusServiceUnavailable, ans)
 		return
 	}
@@ -313,7 +307,7 @@ func (rs *readinessSet) serveJSON(w http.ResponseWriter, r *http.Request) {
 	case up > 0:
 		ans.Status = "degraded"
 	default:
-		ans.Status, ans.Reason, code = "not ready", "no Arcane instance answers", http.StatusServiceUnavailable
+		ans.Status, ans.Reason, code = statusNotReady, reasonNoInstance, http.StatusServiceUnavailable
 	}
 	writeJSON(w, code, ans)
 }
@@ -345,6 +339,17 @@ type readyzInstance struct {
 	// Status is "ok", or what failed (as in the plain form's line).
 	Status string `json:"status"`
 	versionState
+}
+
+// plainNotReady is the plain form's first line when the answer is 503.
+func plainNotReady(reason string) string { return statusNotReady + ": " + reason + "\n" }
+
+// writePlain answers text as plain text with code, never cached.
+func writePlain(w http.ResponseWriter, code int, text string) {
+	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	w.WriteHeader(code)
+	_, _ = io.WriteString(w, text)
 }
 
 // writeJSON answers v as JSON with code, never cached.

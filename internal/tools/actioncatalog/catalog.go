@@ -54,61 +54,109 @@ func Build(specs []toolutil.ActionSpec, opts Options) (*Catalog, error) {
 		withheld:      map[string]string{},
 		withheldAlias: map[string]string{},
 	}
-	exclude := map[string]bool{}
-	for _, e := range opts.Exclude {
-		if e = strings.TrimSpace(e); e != "" {
-			exclude[e] = true
-		}
-	}
-	seen := map[string]bool{}
-	matched := map[string]bool{}
-	rendered := map[string]string{}
+	exclude := newExclusions(opts.Exclude)
+	names := declaredNames{ids: map[string]bool{}, tools: map[string]string{}}
 	for i := range specs {
 		s := specs[i]
 		if err := s.Validate(); err != nil {
 			return nil, fmt.Errorf("actioncatalog: %w", err)
 		}
-		if seen[s.ID] {
-			return nil, fmt.Errorf("actioncatalog: duplicate action %q", s.ID)
+		if err := names.claim(s.ID); err != nil {
+			return nil, err
 		}
-		seen[s.ID] = true
-		// "a_b.c" and "a.b_c" render to the same individual tool name.
-		name := IndividualToolName(s.ID)
-		if other, dup := rendered[name]; dup {
-			return nil, fmt.Errorf("actioncatalog: %s and %s both render as tool %q", other, s.ID, name)
-		}
-		rendered[name] = s.ID
-
-		withheldAliases := []string{name, MetaToolName(s.Domain) + "." + s.Action, s.OperationID}
-		excluded := false
-		for _, n := range []string{s.ID, s.Domain, MetaToolName(s.Domain), name} {
-			if exclude[n] {
-				excluded = true
-				matched[n] = true
-			}
-		}
-		switch {
-		case excluded:
-			c.withhold(s.ID, WithheldExcluded, withheldAliases)
-			continue
-		case opts.ReadOnly && s.Mutating:
-			c.withhold(s.ID, WithheldReadOnly, withheldAliases)
-			continue
-		}
-		sp := &s
-		c.ordered = append(c.ordered, sp)
-		c.byID[s.ID] = sp
-		c.byDomain[s.Domain] = append(c.byDomain[s.Domain], sp)
+		c.place(&s, exclude, opts.ReadOnly)
 	}
-	for e := range exclude {
-		if !matched[e] {
-			c.unmatched = append(c.unmatched, e)
-		}
-	}
-	sort.Strings(c.unmatched)
+	c.unmatched = exclude.unmatched()
 	for _, e := range c.unmatched {
 		slog.Warn("ARCANE_MCP_EXCLUDE_TOOLS entry matches no action, domain or tool, so it hides nothing. Use an action ID (container.delete), a domain (container) or a tool name (arcane_container, arcane_container_delete)", "entry", e)
 	}
+	c.index()
+	return c, nil
+}
+
+// exclusions are the entries of Options.Exclude, each with whether it has
+// named an action so far.
+type exclusions map[string]bool
+
+// newExclusions reads the entries, trimmed, and drops the empty ones.
+func newExclusions(entries []string) exclusions {
+	x := exclusions{}
+	for _, e := range entries {
+		if e = strings.TrimSpace(e); e != "" {
+			x[e] = false
+		}
+	}
+	return x
+}
+
+// match reports whether an entry is one of names, and marks every entry
+// that is as having named an action.
+func (x exclusions) match(names ...string) bool {
+	excluded := false
+	for _, n := range names {
+		if _, listed := x[n]; listed {
+			excluded = true
+			x[n] = true
+		}
+	}
+	return excluded
+}
+
+// unmatched are the entries that named no action, sorted.
+func (x exclusions) unmatched() []string {
+	var out []string
+	for e, matched := range x {
+		if !matched {
+			out = append(out, e)
+		}
+	}
+	sort.Strings(out)
+	return out
+}
+
+// declaredNames are the names the actions seen so far have taken: their
+// IDs, and their individual tool names with the ID that has each.
+type declaredNames struct {
+	ids   map[string]bool
+	tools map[string]string
+}
+
+// claim takes the names of the action id, or fails when an earlier action
+// has one of them.
+func (n declaredNames) claim(id string) error {
+	if n.ids[id] {
+		return fmt.Errorf("actioncatalog: duplicate action %q", id)
+	}
+	n.ids[id] = true
+	// "a_b.c" and "a.b_c" render to the same individual tool name.
+	name := IndividualToolName(id)
+	if other, dup := n.tools[name]; dup {
+		return fmt.Errorf("actioncatalog: %s and %s both render as tool %q", other, id, name)
+	}
+	n.tools[name] = id
+	return nil
+}
+
+// place puts s among the actions served or, when an exclusion names it or
+// read-only mode removes it, among those withheld.
+func (c *Catalog) place(s *toolutil.ActionSpec, exclude exclusions, readOnly bool) {
+	name, metaTool := IndividualToolName(s.ID), MetaToolName(s.Domain)
+	withheldAliases := []string{name, metaTool + "." + s.Action, s.OperationID}
+	switch {
+	case exclude.match(s.ID, s.Domain, metaTool, name):
+		c.withhold(s.ID, WithheldExcluded, withheldAliases)
+	case readOnly && s.Mutating:
+		c.withhold(s.ID, WithheldReadOnly, withheldAliases)
+	default:
+		c.ordered = append(c.ordered, s)
+		c.byID[s.ID] = s
+		c.byDomain[s.Domain] = append(c.byDomain[s.Domain], s)
+	}
+}
+
+// index orders the actions placed, lists their domains and records every
+// surface's name for each action.
+func (c *Catalog) index() {
 	sort.Slice(c.ordered, func(i, j int) bool { return c.ordered[i].ID < c.ordered[j].ID })
 	for d, list := range c.byDomain {
 		sort.Slice(list, func(i, j int) bool { return list[i].ID < list[j].ID })
@@ -122,7 +170,6 @@ func Build(specs []toolutil.ActionSpec, opts Options) (*Catalog, error) {
 		c.aliases[MetaToolName(s.Domain)+"."+s.Action] = s.ID
 		c.aliases[s.OperationID] = s.ID
 	}
-	return c, nil
 }
 
 // UnmatchedExclusions returns the exclusion entries that matched no action,

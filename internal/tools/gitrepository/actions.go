@@ -30,6 +30,12 @@ const (
 	exampleCredentialHost = "git.example.com"
 )
 
+// Actions of other domains that several actions here relate to.
+const (
+	actionEnvironmentSync = "environment.sync"
+	actionGitOpsCreate    = "gitops.create"
+)
+
 // credentialIDNote is the credentialId of git_repository.create and update
 // (gitrepo/service.go and credentials.go validateBinding,
 // repositoryCredential, handler.go:135 and :185 at Arcane v3.4.1).
@@ -95,7 +101,7 @@ var overlay = toolutil.Overlay{
 	ActionCreate: {
 		Usage:          "Registers a git repository on this Arcane instance (manager-wide, not per environment). Requires name, url and either authType (none, http or ssh) or credentialId, a saved credential that several repositories share (Arcane v3.4.0 or later): a missing one, a url that embeds a password, or a signingKey that does not parse or unlock fails with 400 naming the field. For http pass username and token (never in the url). For ssh pass sshKey and optionally sshHostKeyVerification (strict, accept_new (default) or skip). With credentialId pass none of them. Optional commitAuthorName/commitAuthorEmail (default Arcane <arcane@localhost>) and an armored OpenPGP signingKey (+ signingKeyPassphrase) apply to commits Arcane pushes, provider tunes the web UI's links, and enabled defaults to true. Nothing is contacted on save, so run git_repository.test next. Names are not unique. The result's id feeds gitops.create (repositoryId). " + pushNote,
 		Aliases:        []string{"add git repo", "connect github repository"},
-		RelatedActions: []string{ActionTest, ActionBranches, ActionCredentialCreate, "gitops.create", "environment.sync"},
+		RelatedActions: []string{ActionTest, ActionBranches, ActionCredentialCreate, actionGitOpsCreate, actionEnvironmentSync},
 		Params: map[string]toolutil.ParamNote{
 			"name":                   {Description: "Display name of the repository configuration, matched by the search of `git_repository.list`. Names need not be unique, but `gitops.import` finds the repository by name and takes the first match, so keep names distinct when you import. Surrounding whitespace is trimmed.", Example: exampleRepositoryName},
 			"url":                    {Description: urlNote, Example: exampleRepositoryURL},
@@ -129,7 +135,7 @@ var overlay = toolutil.Overlay{
 		// returns them (D10, as credential_update). username is readable.
 		Usage:          "Partial update of a repository configuration by id (from git_repository.list): only the fields sent change. Sending token, sshKey or signingKey as an empty string clears it, and binding a saved credential with credentialId (since Arcane v3.4.0) erases the stored username, token and SSH key. A repository with a saved credential refuses a token, username or sshKey of its own (400) until credentialId null or an empty string, which may go in the same call, detaches it, and its secret is changed for every repository at once with git_repository.credential_update. No action can read a stored secret back, so a call with token, sshKey, signingKey, signingKeyPassphrase or credentialId needs confirm=true, while any other change does not. Changing url while a token or SSH key is stored fails with 400 (Changing repository URL requires re-entering the token, or the sshKey) unless that credential is sent in the same call, and a url that embeds a password fails with 400 too. enabled false keeps the repository out of image builds and, since Arcane v3.2.1, out of GitOps syncs (refused or skipped). An unknown id fails with 404. Returns the updated repository. Re-run git_repository.test after changing credentials. " + pushNote,
 		Aliases:        []string{"rotate git token", "disable git repository"},
-		RelatedActions: []string{ActionGet, ActionTest, ActionCredentialList, ActionCredentialUpdate, "environment.sync"},
+		RelatedActions: []string{ActionGet, ActionTest, ActionCredentialList, ActionCredentialUpdate, actionEnvironmentSync},
 		DestructiveWhen: []toolutil.DestructiveCondition{
 			{Param: "token", Present: true},
 			{Param: "sshKey", Present: true},
@@ -171,7 +177,7 @@ var overlay = toolutil.Overlay{
 		// environment/service.go:1391-1400), then the local syncs, each
 		// refusal a 409 with its own message.
 		Usage:          "Deletes a repository configuration by id (from git_repository.list), with its stored token, SSH key and signing key. Since Arcane v3.3.0 it is refused with 409 while a GitOps sync uses it, on this instance (repository is used by sync configuration(s)) or on any remote environment (still referenced by environment <name>), and while a remote environment cannot be asked (cannot verify git repository references on environment <name>, restore connectivity before deleting). Find the syncs with gitops.list with repositoryId=<id> on each environment and remove them with gitops.delete first. An unknown id gives 404 Failed to delete git repository. An Arcane older than v3.3.0 checks only this instance's syncs, answers that refusal with the generic Failed to delete git repository, and the next push to each agent then deletes the agent's copy with the GitOps syncs that use it. A saved credential the repository used stays (git_repository.credential_delete). " + pushNote,
-		RelatedActions: []string{ActionList, "gitops.list", "gitops.delete", ActionCredentialDelete, "environment.sync"},
+		RelatedActions: []string{ActionList, "gitops.list", "gitops.delete", ActionCredentialDelete, actionEnvironmentSync},
 		ConfirmNote: &toolutil.ConfirmNote{
 			Text: "The token, SSH key and signing key stored in the repository go with the configuration and Arcane keeps no copy (a saved credential it used stays). The next push to each agent, in the background since Arcane v3.4.0, deletes the agent's copy too.",
 		},
@@ -231,7 +237,7 @@ var overlay = toolutil.Overlay{
 	ActionCredentialUpdate: {
 		Usage:          "Changes a saved Git credential by id (from git_repository.credential_list): only the fields sent change, and a new secret applies at once to every repository that uses the credential. A manager then pushes it to every remote environment in the background (environment.sync pushes to one and waits). The stored secret cannot be read back, so a call with username, token, sshKey or sshKeyPassphrase needs confirm=true, while one that only renames it does not. host and authType cannot change (400, create another credential), a name already used fails with 409, and an unknown id or one a manager pushed to this instance with 404. Needs Arcane v3.4.0 or later.",
 		Aliases:        []string{"rotate git credential", "change saved git token"},
-		RelatedActions: []string{ActionCredentialList, ActionTest, ActionCredentialCreate, "environment.sync"},
+		RelatedActions: []string{ActionCredentialList, ActionTest, ActionCredentialCreate, actionEnvironmentSync},
 		DestructiveWhen: []toolutil.DestructiveCondition{
 			{Param: "username", Present: true},
 			{Param: "token", Present: true},
@@ -276,7 +282,7 @@ var overlay = toolutil.Overlay{
 	},
 	ActionBranches: {
 		Usage:          "Lists the remote's branches live (a remote ref listing, like git ls-remote, with the stored credentials, no clone, cut after 60 s) for the repository id from git_repository.list. branches[] holds name and isDefault, the default branch (the one the remote HEAD points to) first, then the others by name. Use a name as branch for git_repository.browse_files, git_repository.test or gitops.create. Fails with 400 when the remote is unreachable or the credentials are wrong, and with 404 when the id is unknown (400 on an Arcane older than v3.5.0).",
-		RelatedActions: []string{ActionList, ActionBrowseFiles, "gitops.create"},
+		RelatedActions: []string{ActionList, ActionBrowseFiles, actionGitOpsCreate},
 		Params: map[string]toolutil.ParamNote{
 			"id": {Description: "ID of the repository configuration whose remote is listed, from `git_repository.list` or `git_repository.create`.", Example: exampleRepositoryID},
 		},
@@ -285,7 +291,7 @@ var overlay = toolutil.Overlay{
 	},
 	ActionBrowseFiles: {
 		Usage:          "Lists the files of one branch at a path: Arcane makes a shallow clone of branch with the stored credentials (within gitOperationTimeout, 300 s by default), lists the direct entries of path (the root when empty) and discards the clone. Each entry has name, path, type (file or directory) and size in bytes, .git left out. Pass branch (Arcane answers 400 without it), names come from git_repository.branches. A path that is a file or does not exist, an unreachable remote or wrong credentials fail with 400, and an unknown id with 404 (400 on an Arcane older than v3.5.0). Works on a disabled repository too.",
-		RelatedActions: []string{ActionBranches, "gitops.create"},
+		RelatedActions: []string{ActionBranches, actionGitOpsCreate},
 		Params: map[string]toolutil.ParamNote{
 			"id":     {Description: "ID of the repository configuration to browse, from `git_repository.list` or `git_repository.create`.", Example: exampleRepositoryID},
 			"branch": {Description: "Branch name to clone and list, from `git_repository.branches` (a branch, not a tag or commit). Required by Arcane although the schema marks it optional: without it the call fails with 400.", Example: exampleBranch},
@@ -300,7 +306,7 @@ var overlay = toolutil.Overlay{
 		// by one, then the unlisted repositories no sync uses deleted in
 		// one transaction and the others kept, answered with 409.
 		Usage:          "Manager-to-agent push: replaces the whole repository set of the instance it runs on (the instance this server calls, manager or agent) with the given list, deleting every repository not listed. Since Arcane v3.3.0 an unlisted repository that a GitOps sync of this instance uses is kept, and the call then answers 409 (repositories [<ids>] are used by sync configuration(s) and were not deleted) after applying everything else. An Arcane older than v3.3.0 deletes it anyway, and the database deletes those syncs with it (the foreign key cascades). Listed repositories that already exist are overwritten field by field, so an omitted token, sshKey, signingKey, provider or description clears the stored one. Unlike git_repository.create, a url with a password is not refused, and no event is recorded. To push a manager's repositories to an agent use environment.sync instead.",
-		RelatedActions: []string{"environment.sync", ActionList},
+		RelatedActions: []string{actionEnvironmentSync, ActionList},
 		ConfirmNote: &toolutil.ConfirmNote{
 			Text: "Every repository of this instance whose id is not listed is deleted with its credentials, but one a GitOps sync of this instance uses (an Arcane older than v3.3.0 deletes that one too, with its syncs). A listed repository loses every field and credential its item leaves out. Since Arcane v3.4.0 a saved credential a manager pushed here is deleted too when credentials does not list it, unless a repository kept for a GitOps sync uses it.",
 		},

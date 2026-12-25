@@ -81,6 +81,10 @@ func TestScanFigures_ReleasedChangelog_IsHistory(t *testing.T) {
 			t.Errorf("%s: findings on lines %v, want %v", source, got, want)
 		}
 	}
+	history := text{source: "site/src/content/docs/changelog.md", body: "## v3.0.0 (2026-12-24)\n\n450 actions\n"}
+	if got := scanFigures(history, fixed, func(string, string) bool { return false }); len(got) != 0 {
+		t.Errorf("a changelog that opens with a release: findings %v, want none", got)
+	}
 }
 
 func TestFigureFinding_String_NamesTheCatalogFigure(t *testing.T) {

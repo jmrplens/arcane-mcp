@@ -7,14 +7,12 @@ import "github.com/jmrplens/arcane-mcp/v3/internal/toolutil"
 
 // Example values the examples share, with the shapes Arcane v3.2.1 uses
 // (backend/internal/apikey, types/apikey.go): a key ID and an environment
-// ID are random version 4 UUIDs (database.BaseModel BeforeCreate,
-// uuid.New), a permission a resource:action string of
-// backend/pkg/authz/catalog.go, an expiry an RFC 3339 date-time. None is a
-// real instance.
-//
-//nolint:gosec // G101: example values, not credentials
+// ID are version 4 UUIDs (database.BaseModel BeforeCreate, uuid.New; the
+// key's repeats one digit, so that it reads as an example), a permission a
+// resource:action string of backend/pkg/authz/catalog.go, an expiry an
+// RFC 3339 date-time. None is a real instance.
 const (
-	exampleAPIKeyID       = "b7e2c4d1-6a3f-4f8e-9c21-5d0a7e3b9f46"
+	exampleAPIKeyID       = "11111111-1111-4111-8111-111111111111"
 	exampleEnvironmentID  = "e1a9d6c3-2b7f-4d50-8e4a-93c6f1b20d7e"
 	exampleKeyName        = "CI deploy pipeline"
 	examplePersonalName   = "Laptop scripts"
@@ -30,6 +28,13 @@ var exampleGrants = []any{
 	map[string]any{"permission": exampleGlobalPerm},
 	map[string]any{"permission": exampleEnvScopedPerm, "environmentId": exampleEnvironmentID},
 }
+
+// Paths of a grant's fields, which api_key.create, api_key.my_create and
+// api_key.update all take.
+const (
+	paramPermission            = "permissions[].permission"
+	paramPermissionEnvironment = "permissions[].environmentId"
+)
 
 // Notes several actions share. The grant checks are CreateApiKey and
 // UpdateApiKey in backend/internal/apikey/service.go at v3.4.1:
@@ -115,8 +120,8 @@ var overlay = toolutil.Overlay{
 			"expiresAt":   {Description: expiresAtNote, Example: exampleExpiresAt},
 			"permissions": {Description: "The key's grants, at least one: an empty or missing list fails with 400. " +
 				"The answer lists what was stored, the permissions each grant requires included."},
-			"permissions[].permission":    {Description: permissionNote, Example: exampleEnvScopedPerm},
-			"permissions[].environmentId": {Description: environmentIDNote, Example: exampleEnvironmentID},
+			paramPermission:            {Description: permissionNote, Example: exampleEnvScopedPerm},
+			paramPermissionEnvironment: {Description: environmentIDNote, Example: exampleEnvironmentID},
 		},
 		Example: map[string]any{"name": exampleKeyName, "description": exampleKeyDescription, "expiresAt": exampleExpiresAt, "permissions": exampleGrants},
 		NextSteps: []string{
@@ -133,12 +138,12 @@ var overlay = toolutil.Overlay{
 		Aliases:        []string{"personal access token"},
 		RelatedActions: []string{ActionMyList, ActionCreate},
 		Params: map[string]toolutil.ParamNote{
-			"name":                        {Description: "Display name of the personal key, 1 to 255 characters, shown by `api_key.my_list`. Needed: left out or blank, the call is refused. Spaces around it are trimmed, and names need not be unique.", Example: examplePersonalName},
-			"description":                 {Description: "Free text shown with the key, up to 1000 characters, trimmed.", Example: "Scripts on my workstation"},
-			"expiresAt":                   {Description: expiresAtNote, Example: exampleExpiresAt},
-			"permissions":                 {Description: "Ignored: a personal key carries no grants and acts with its owner's current role permissions. Use `api_key.create` for a key limited to a list."},
-			"permissions[].permission":    {Description: "Ignored, as the whole list is: nothing is stored or checked for a personal key."},
-			"permissions[].environmentId": {Description: "Ignored, as the whole list is: a personal key acts in every environment of `environment.list` where its owner's roles reach."},
+			"name":                     {Description: "Display name of the personal key, 1 to 255 characters, shown by `api_key.my_list`. Needed: left out or blank, the call is refused. Spaces around it are trimmed, and names need not be unique.", Example: examplePersonalName},
+			"description":              {Description: "Free text shown with the key, up to 1000 characters, trimmed.", Example: "Scripts on my workstation"},
+			"expiresAt":                {Description: expiresAtNote, Example: exampleExpiresAt},
+			"permissions":              {Description: "Ignored: a personal key carries no grants and acts with its owner's current role permissions. Use `api_key.create` for a key limited to a list."},
+			paramPermission:            {Description: "Ignored, as the whole list is: nothing is stored or checked for a personal key."},
+			paramPermissionEnvironment: {Description: "Ignored, as the whole list is: a personal key acts in every environment of `environment.list` where its owner's roles reach."},
 		},
 		Example: map[string]any{"name": examplePersonalName, "expiresAt": exampleExpiresAt},
 		NextSteps: []string{
@@ -204,8 +209,8 @@ var overlay = toolutil.Overlay{
 			"expiresAt":   {Description: "New expiry, an RFC 3339 date-time. Omitted, the current expiry stays. null removes it, so the key never expires. A time in the past disables the key at once.", Example: exampleExpiresAt},
 			"permissions": {Description: "The complete new list of grants, replacing the stored one (read it with `api_key.get` and send it back with your change). " +
 				"Omitted, the grants stay. An empty list or null removes them all, leaving the key with no permission. A personal key (kind personal) refuses any list with 400, a key with no owner (no userId) with 403."},
-			"permissions[].permission":    {Description: permissionNote, Example: exampleEnvScopedPerm},
-			"permissions[].environmentId": {Description: environmentIDNote, Example: exampleEnvironmentID},
+			paramPermission:            {Description: permissionNote, Example: exampleEnvScopedPerm},
+			paramPermissionEnvironment: {Description: environmentIDNote, Example: exampleEnvironmentID},
 		},
 		Example: map[string]any{"id": exampleAPIKeyID, "expiresAt": exampleExpiresAt, "permissions": exampleGrants},
 		// A permissions list, even empty or null, replaces every grant of

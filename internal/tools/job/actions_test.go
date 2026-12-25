@@ -82,12 +82,12 @@ func TestRunAndLifecycle_DestructiveOnlyForPruneAutoUpdateGitOpsSyncAndPlugins(t
 				t.Errorf("%s DestructiveFor(%v) = %v, want %v", id, tc.args, got, tc.want)
 			}
 			note := s.ConfirmNoteFor(tc.args)
-			if got := strings.Contains(note, "scheduled-prune removes from the whole environment what the prune settings select") &&
-				strings.Contains(note, "auto-update pulls newer images and recreates every container") &&
-				strings.Contains(note, "auto-patch builds patched images and, when the imageAutoPatchDeploy setting is on, recreates the containers") &&
-				strings.Contains(note, "A gitops-sync:<syncId> child runs that GitOps sync unless it is skipped") &&
-				strings.Contains(note, "redeploys it when it is running or redeployAfterSync is on") &&
-				strings.Contains(note, "A plugin-<pluginId>.<command> job runs a scheduled command of an installed plugin"); got != tc.want {
+			if containsAll(note, "scheduled-prune removes from the whole environment what the prune settings select",
+				"auto-update pulls newer images and recreates every container",
+				"auto-patch builds patched images and, when the imageAutoPatchDeploy setting is on, recreates the containers",
+				"A gitops-sync:<syncId> child runs that GitOps sync unless it is skipped",
+				"redeploys it when it is running or redeployAfterSync is on",
+				"A plugin-<pluginId>.<command> job runs a scheduled command of an installed plugin") != tc.want {
 				t.Errorf("%s ConfirmNoteFor(%v) = %q, want the note: %v", id, tc.args, note, tc.want)
 			}
 		}
@@ -101,6 +101,16 @@ func TestRunAndLifecycle_DestructiveOnlyForPruneAutoUpdateGitOpsSyncAndPlugins(t
 			t.Errorf("job.run_lifecycle note %q lacks %q", note, want)
 		}
 	}
+}
+
+// containsAll reports whether text holds every one of the sentences.
+func containsAll(text string, sentences ...string) bool {
+	for _, s := range sentences {
+		if !strings.Contains(text, s) {
+			return false
+		}
+	}
+	return true
 }
 
 // The sentences that hold what Arcane v3.2.1 does (internal/job, the run

@@ -35,6 +35,11 @@ const (
 	ActionSwarmTaskHostnames = "container.swarm_task_hostnames"
 )
 
+// Values that several actions share.
+const (
+	pathAgentsIdContainersContainerId = "/agents/{id}/containers/{containerId}"
+)
+
 // handWritten lists the actions this package must give a Handler and
 // InputSchema in its overlay: their routes are outside the OpenAPI document.
 var handWritten = []string{
@@ -78,7 +83,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		},
 		{
 			ID: ActionDelete, Domain: Domain, Action: "delete",
-			OperationID: "delete-container", Method: "DELETE", Path: "/agents/{id}/containers/{containerId}",
+			OperationID: "delete-container", Method: "DELETE", Path: pathAgentsIdContainersContainerId,
 			Title:       "Delete container",
 			Description: "Delete container",
 			Mutating:    true, Destructive: true, Idempotent: true,
@@ -110,14 +115,14 @@ func generatedSpecs() []toolutil.ActionSpec {
 		},
 		{
 			ID: ActionGet, Domain: Domain, Action: "get",
-			OperationID: "get-container", Method: "GET", Path: "/agents/{id}/containers/{containerId}",
+			OperationID: "get-container", Method: "GET", Path: pathAgentsIdContainersContainerId,
 			Title:       "Get container",
 			Description: "Get container",
 			Mutating:    false, Destructive: false, Idempotent: true,
 		},
 		{
 			ID: ActionLifecycle, Domain: Domain, Action: "lifecycle",
-			OperationID: "container-action", Method: "POST", Path: "/agents/{id}/containers/{containerId}",
+			OperationID: "container-action", Method: "POST", Path: pathAgentsIdContainersContainerId,
 			Title:       "Run container lifecycle action",
 			Description: "Start, stop, restart, kill, pause, or unpause a container. Kill accepts an optional signal (default SIGKILL).",
 			Mutating:    true, Destructive: true, Idempotent: false,

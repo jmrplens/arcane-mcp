@@ -122,6 +122,21 @@ func writeFullAction(b *strings.Builder, s *toolutil.ActionSpec) {
 		b.WriteString(" " + sentence(d))
 	}
 	b.WriteString("\n\n")
+	writeActionFacts(b, s)
+	writeActionParams(b, s)
+	if s.InputSchema != nil {
+		fmt.Fprintf(b, "\nInput schema: `%s`\n", toolutil.JSONText(s.InputSchema, ""))
+	}
+	if s.OutputSchema != nil {
+		fmt.Fprintf(b, "\nOutput schema: `%s`\n", toolutil.JSONText(s.OutputSchema, ""))
+	}
+	b.WriteString("\n")
+}
+
+// writeActionFacts lists what the catalog says of an action, one line per
+// fact: what a call does, the tools that run it, and each of its release,
+// access, usage, related actions, example and next steps that it has.
+func writeActionFacts(b *strings.Builder, s *toolutil.ActionSpec) {
 	fmt.Fprintf(b, "- Behavior: %s\n", behavior(s))
 	fmt.Fprintf(b, "- Tools: `arcane_execute_action` with `\"action\": %q`, `%s` with `\"action\": %q`, `%s`\n", s.ID, actioncatalog.MetaToolName(s.Domain), s.Action, actioncatalog.IndividualToolName(s.ID))
 	if s.Since != "" {
@@ -142,26 +157,27 @@ func writeFullAction(b *strings.Builder, s *toolutil.ActionSpec) {
 	for _, step := range s.NextSteps {
 		fmt.Fprintf(b, "- Next step: %s\n", oneLine(step))
 	}
-	if params := toolutil.SchemaParams(s.InputSchema); len(params) > 0 {
-		b.WriteString("\nParameters:\n\n")
-		for _, p := range params {
-			if p.Nested() && !p.Described() {
-				continue
-			}
-			fmt.Fprintf(b, "- `%s` (%s)", p.Path, paramFacts(p))
-			if d := oneLine(p.Description()); d != "" {
-				b.WriteString(": " + d)
-			}
-			b.WriteString("\n")
+}
+
+// writeActionParams lists an action's parameters with their facts and
+// descriptions, a nested one only once it has a description. Nothing for
+// an action without parameters.
+func writeActionParams(b *strings.Builder, s *toolutil.ActionSpec) {
+	params := toolutil.SchemaParams(s.InputSchema)
+	if len(params) == 0 {
+		return
+	}
+	b.WriteString("\nParameters:\n\n")
+	for _, p := range params {
+		if p.Nested() && !p.Described() {
+			continue
 		}
+		fmt.Fprintf(b, "- `%s` (%s)", p.Path, paramFacts(p))
+		if d := oneLine(p.Description()); d != "" {
+			b.WriteString(": " + d)
+		}
+		b.WriteString("\n")
 	}
-	if s.InputSchema != nil {
-		fmt.Fprintf(b, "\nInput schema: `%s`\n", toolutil.JSONText(s.InputSchema, ""))
-	}
-	if s.OutputSchema != nil {
-		fmt.Fprintf(b, "\nOutput schema: `%s`\n", toolutil.JSONText(s.OutputSchema, ""))
-	}
-	b.WriteString("\n")
 }
 
 // writeResourcesAndPrompts lists the resources, resource templates and

@@ -21,6 +21,11 @@ const (
 	ActionUpdate   = "user.update"
 )
 
+// Values that several actions share.
+const (
+	pathUsersUserId = "/users/{userId}"
+)
+
 // generatedSpecs returns the declarations derived from the Arcane spec
 // and api/actions.yaml. Operation and InputSchema are attached when the
 // catalog is built.
@@ -42,14 +47,14 @@ func generatedSpecs() []toolutil.ActionSpec {
 		},
 		{
 			ID: ActionDelete, Domain: Domain, Action: "delete",
-			OperationID: "deleteUser", Method: "DELETE", Path: "/users/{userId}",
+			OperationID: "deleteUser", Method: "DELETE", Path: pathUsersUserId,
 			Title:       "Delete a user",
 			Description: "Delete a user by ID",
 			Mutating:    true, Destructive: true, Idempotent: true,
 		},
 		{
 			ID: ActionGet, Domain: Domain, Action: "get",
-			OperationID: "getUser", Method: "GET", Path: "/users/{userId}",
+			OperationID: "getUser", Method: "GET", Path: pathUsersUserId,
 			Title:       "Get a user",
 			Description: "Get a user by ID",
 			Mutating:    false, Destructive: false, Idempotent: true,
@@ -71,7 +76,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		},
 		{
 			ID: ActionUpdate, Domain: Domain, Action: "update",
-			OperationID: "updateUser", Method: "PATCH", Path: "/users/{userId}",
+			OperationID: "updateUser", Method: "PATCH", Path: pathUsersUserId,
 			Title:       "Update a user",
 			Description: "Update an existing user's information",
 			Mutating:    true, Destructive: false, Idempotent: false,

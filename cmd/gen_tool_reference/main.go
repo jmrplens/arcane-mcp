@@ -26,6 +26,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -349,23 +350,12 @@ func fileHolds(path string, content []byte) bool {
 // syncDir writes want into dir and removes pages the catalog no longer has, or
 // in check mode reports the differences.
 func syncDir(dir string, want map[string][]byte, check bool) ([]string, error) {
+	existing, err := pagesIn(dir)
+	if err != nil {
+		return nil, err
+	}
 	var stale []string
-	existing := map[string]bool{}
-	entries, err := os.ReadDir(dir)
-	if err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return nil, fmt.Errorf("list %s: %w", dir, err)
-	}
-	for _, e := range entries {
-		if !e.IsDir() && strings.HasSuffix(e.Name(), ".md") {
-			existing[e.Name()] = true
-		}
-	}
-	names := make([]string, 0, len(want))
-	for n := range want {
-		names = append(names, n)
-	}
-	sort.Strings(names)
-	for _, name := range names {
+	for _, name := range slices.Sorted(maps.Keys(want)) {
 		path := filepath.Join(dir, name)
 		if check {
 			if !fileHolds(path, want[name]) {
@@ -380,7 +370,7 @@ func syncDir(dir string, want map[string][]byte, check bool) ([]string, error) {
 			return nil, fmt.Errorf("write %s: %w", path, err)
 		}
 	}
-	for name := range existing {
+	for _, name := range existing {
 		if _, ok := want[name]; ok {
 			continue
 		}
@@ -395,6 +385,22 @@ func syncDir(dir string, want map[string][]byte, check bool) ([]string, error) {
 	}
 	sort.Strings(stale)
 	return stale, nil
+}
+
+// pagesIn is the names of the Markdown files in dir, none when dir does not
+// exist.
+func pagesIn(dir string) ([]string, error) {
+	entries, err := os.ReadDir(dir)
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return nil, fmt.Errorf("list %s: %w", dir, err)
+	}
+	var names []string
+	for _, e := range entries {
+		if !e.IsDir() && strings.HasSuffix(e.Name(), ".md") {
+			names = append(names, e.Name())
+		}
+	}
+	return names, nil
 }
 
 // route is one Arcane route an action covers.
@@ -588,18 +594,42 @@ func behaviorLine(w behaviorWords, s *toolutil.ActionSpec) string {
 func byArgumentText(w accessWords, a toolutil.Access) string {
 	parts := make([]string, 0, len(a.ByValue))
 	for _, v := range a.ByValue {
-		sub := a.ForValue(v.Value)
-		perms := make([]string, 0, len(sub.Permissions))
-		for _, p := range sub.Permissions {
-			where := w.inEnvironment
-			if p.Resolved == toolutil.ResolvedGlobal {
-				where = w.global
-			}
-			perms = append(perms, "`"+p.Name+"` "+where)
-		}
-		parts = append(parts, "`"+v.Value+"`: "+strings.Join(perms, " "+w.and+" "))
+		parts = append(parts, "`"+v.Value+"`: "+grantsText(w, a.ForValue(v.Value).Permissions))
 	}
 	return fmt.Sprintf(w.byArgument, a.Argument) + " " + strings.Join(parts, ", ")
+}
+
+// grantsText lists permissions, all of them needed, each with where a grant
+// satisfies it.
+func grantsText(w accessWords, permissions []toolutil.Permission) string {
+	grants := make([]string, 0, len(permissions))
+	for _, p := range permissions {
+		where := w.inEnvironment
+		if p.Resolved == toolutil.ResolvedGlobal {
+			where = w.global
+		}
+		grants = append(grants, "`"+p.Name+"` "+where)
+	}
+	return strings.Join(grants, " "+w.and+" ")
+}
+
+// permissionText says which permissions the action needs and where a grant
+// satisfies each, those its argument chooses by value, and the built-in
+// roles that hold them.
+func permissionText(w accessWords, a toolutil.Access) string {
+	noun, rolesLabel := w.permission, w.roles
+	if len(a.Permissions) > 1 {
+		noun, rolesLabel = w.permissions, w.rolesAll
+	}
+	text := noun + " " + grantsText(w, a.Permissions)
+	if a.Argument != "" {
+		text = byArgumentText(w, a)
+		rolesLabel = w.rolesAll
+	}
+	if roles := a.Roles(); len(roles) > 0 {
+		text += ". " + rolesLabel + ": `" + strings.Join(roles, "`, `") + "`"
+	}
+	return text
 }
 
 // writeAccess writes what Arcane requires of the credential for the
@@ -612,26 +642,7 @@ func writeAccess(b *strings.Builder, w accessWords, a toolutil.Access) {
 	var text string
 	switch a.Class {
 	case toolutil.AccessPermission:
-		perms := make([]string, 0, len(a.Permissions))
-		for _, p := range a.Permissions {
-			where := w.inEnvironment
-			if p.Resolved == toolutil.ResolvedGlobal {
-				where = w.global
-			}
-			perms = append(perms, "`"+p.Name+"` "+where)
-		}
-		noun, rolesLabel := w.permission, w.roles
-		if len(perms) > 1 {
-			noun, rolesLabel = w.permissions, w.rolesAll
-		}
-		text = noun + " " + strings.Join(perms, " "+w.and+" ")
-		if a.Argument != "" {
-			text = byArgumentText(w, a)
-			rolesLabel = w.rolesAll
-		}
-		if roles := a.Roles(); len(roles) > 0 {
-			text += ". " + rolesLabel + ": `" + strings.Join(roles, "`, `") + "`"
-		}
+		text = permissionText(w, a)
 	case toolutil.AccessAdmin:
 		text = w.admin
 	case toolutil.AccessAuthenticated:

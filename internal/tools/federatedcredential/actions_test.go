@@ -4,7 +4,9 @@
 package federatedcredential_test
 
 import (
+	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"io"
 	"maps"
@@ -421,5 +423,36 @@ func TestTokenExchange_PostsAnonymousForm(t *testing.T) {
 	}
 	if _, err := spec.Run(context.Background(), &toolutil.Deps{}, map[string]any{"subjectToken": 5}); err == nil {
 		t.Fatal("bad args accepted")
+	}
+}
+
+// TestSubjectTokenExample: the subjectToken example is a JWT with the issuer
+// and the audience of the trust rule federated_credential.create shows, whose
+// subject the rule matches, and a signature of zero bytes that no key makes.
+func TestSubjectTokenExample(t *testing.T) {
+	token, _ := spec(t, federatedcredential.ActionTokenExchange).Example["subjectToken"].(string)
+	parts := strings.Split(token, ".")
+	if len(parts) != 3 {
+		t.Fatalf("subjectToken example %q is not a compact JWT", token)
+	}
+	payload, err := base64.RawURLEncoding.DecodeString(parts[1])
+	if err != nil {
+		t.Fatal(err)
+	}
+	var claims struct{ Iss, Aud, Sub string }
+	if err = json.Unmarshal(payload, &claims); err != nil {
+		t.Fatal(err)
+	}
+	rule := spec(t, federatedcredential.ActionCreate).Example
+	if claims.Iss != rule["issuerUrl"] || !reflect.DeepEqual([]any{claims.Aud}, rule["audiences"]) {
+		t.Errorf("claims %+v do not fit the rule %v", claims, rule)
+	}
+	glob, _ := rule["subjectMatch"].(string)
+	if prefix, ok := strings.CutSuffix(glob, "*"); !ok || !strings.HasPrefix(claims.Sub, prefix) {
+		t.Errorf("sub %q does not match %q", claims.Sub, glob)
+	}
+	signature, err := base64.RawURLEncoding.DecodeString(parts[2])
+	if err != nil || !bytes.Equal(signature, make([]byte, 256)) {
+		t.Errorf("signature = %x (%v), want 256 zero bytes, the size of RS256 with a 2048-bit key", signature, err)
 	}
 }

@@ -155,6 +155,10 @@ const (
 // exists to be read before anything is committed or paid for.
 func dryRunExempt(name string) bool { return name == fakeProviderRule || name == dirtyTreeRule }
 
+// duplicateRowRule names the refusal judge makes itself, after the rules: a
+// row this fold or the record already publishes.
+const duplicateRowRule = "duplicate-row"
+
 var rules = []rule{
 	{
 		Name: fakeProviderRule,
@@ -260,7 +264,7 @@ func ruleNames() string {
 	for _, r := range rules {
 		names = append(names, r.Name)
 	}
-	return strings.Join(append(names, "duplicate-row"), ", ")
+	return strings.Join(append(names, duplicateRowRule), ", ")
 }
 
 // candidates scores every shard into the row it would publish.
@@ -297,20 +301,7 @@ func caseResults(verdicts []modelscore.Verdict) []caseResult {
 			c = &caseResult{Case: v.Case, Kind: v.Kind}
 			byCase[v.Case] = c
 		}
-		if v.Excluded != "" {
-			c.Excluded++
-			continue
-		}
-		c.Attempts++
-		if v.Pass {
-			c.Passes++
-			continue
-		}
-		for _, n := range v.Notes {
-			if !slices.Contains(c.Notes, n) && len(c.Notes) < 3 {
-				c.Notes = append(c.Notes, n)
-			}
-		}
+		c.count(v)
 	}
 	var out []caseResult
 	for _, id := range modelcorpus.IDs() {
@@ -319,6 +310,26 @@ func caseResults(verdicts []modelscore.Verdict) []caseResult {
 		}
 	}
 	return out
+}
+
+// count adds one verdict: an excluded attempt apart, any other as an
+// attempt, passed or failed, with up to three distinct notes on how it
+// failed.
+func (c *caseResult) count(v modelscore.Verdict) {
+	if v.Excluded != "" {
+		c.Excluded++
+		return
+	}
+	c.Attempts++
+	if v.Pass {
+		c.Passes++
+		return
+	}
+	for _, n := range v.Notes {
+		if !slices.Contains(c.Notes, n) && len(c.Notes) < 3 {
+			c.Notes = append(c.Notes, n)
+		}
+	}
 }
 
 // judge applies the rules to the candidates. claimed holds the keys the
@@ -343,10 +354,10 @@ func judge(cands []candidate, claimed map[string]bool, replace, dryRun bool) (ro
 		}
 		switch {
 		case seen[name]:
-			refusals = append(refusals, refusal{Key: name, Rule: "duplicate-row", Reason: "two shards of this fold publish the same row"})
+			refusals = append(refusals, refusal{Key: name, Rule: duplicateRowRule, Reason: "two shards of this fold publish the same row"})
 			continue
 		case claimed[name] && !replace:
-			refusals = append(refusals, refusal{Key: name, Rule: "duplicate-row", Reason: "the record already publishes this row; pass -replace to replace it with this run"})
+			refusals = append(refusals, refusal{Key: name, Rule: duplicateRowRule, Reason: "the record already publishes this row; pass -replace to replace it with this run"})
 			continue
 		}
 		seen[name] = true

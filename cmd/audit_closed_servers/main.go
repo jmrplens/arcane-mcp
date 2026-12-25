@@ -235,24 +235,37 @@ func derivedNames(body *ast.BlockStmt, server string, closedAt token.Pos) map[st
 		}
 		switch s := n.(type) {
 		case *ast.AssignStmt:
-			for i, lhs := range s.Lhs {
-				rhs := s.Rhs[0]
-				if len(s.Rhs) == len(s.Lhs) {
-					rhs = s.Rhs[i]
-				}
-				if id, ok := lhs.(*ast.Ident); ok {
-					mark(id, rhs)
-				}
-			}
+			assigned(s, mark)
 		case *ast.ValueSpec:
-			for i, id := range s.Names {
-				if i < len(s.Values) {
-					mark(id, s.Values[i])
-				}
-			}
+			declared(s, mark)
 		}
 	})
 	return derived
+}
+
+// assigned calls visit on every plain variable an assignment writes, with
+// the expression its value comes from: the one of its position, or the only
+// one there is (v, err := f()).
+func assigned(s *ast.AssignStmt, visit func(*ast.Ident, ast.Expr)) {
+	for i, lhs := range s.Lhs {
+		rhs := s.Rhs[0]
+		if len(s.Rhs) == len(s.Lhs) {
+			rhs = s.Rhs[i]
+		}
+		if id, ok := lhs.(*ast.Ident); ok {
+			visit(id, rhs)
+		}
+	}
+}
+
+// declared calls visit on every variable a var declaration gives a value of
+// its own, with that value.
+func declared(s *ast.ValueSpec, visit func(*ast.Ident, ast.Expr)) {
+	for i, id := range s.Names {
+		if i < len(s.Values) {
+			visit(id, s.Values[i])
+		}
+	}
 }
 
 // fromURL reports whether e is computed from server.URL or from a variable

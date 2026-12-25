@@ -25,19 +25,39 @@ var statsOne = livestream.SamplesSpec{
 // Example values the examples share. Container IDs are 64 lower-case hex
 // characters, the full ID Docker assigns and container.list returns (these
 // two are random). Names follow Docker's naming rule, images are full
-// references, and hosts sit under example.com.
+// references, and hosts sit under example.com. exampleHostIP publishes a
+// port on the host alone, and the addresses on a network come from the
+// documentation ranges (RFC 5737 and RFC 3849).
 const (
-	exampleContainerID  = "40fde72c4c784f767cc78d0c0a9f2f019d922bb81b1f526ce15d0e5c054bcee3"
-	exampleContainerID2 = "6f2f27804d20f32acbcf399da7ecbdecb2ee0493616ba95fc69a9848a416af27"
-	exampleName         = "web-frontend"
-	exampleImage        = "nginx:1.27-alpine"
-	exampleNetwork      = "frontend-net"
+	exampleContainerID   = "40fde72c4c784f767cc78d0c0a9f2f019d922bb81b1f526ce15d0e5c054bcee3"
+	exampleContainerID2  = "6f2f27804d20f32acbcf399da7ecbdecb2ee0493616ba95fc69a9848a416af27"
+	exampleName          = "web-frontend"
+	exampleImage         = "nginx:1.27-alpine"
+	exampleNetwork       = "frontend-net"
+	exampleTimeZone      = "TZ=Europe/Madrid"
+	exampleBind          = "/srv/web/html:/usr/share/nginx/html:ro"
+	exampleRestartPolicy = "unless-stopped"
+	exampleHostIP        = "127.0.0.1"
+	exampleIPv4          = "192.0.2.10"
+	exampleIPv6          = "2001:db8:20::10"
+)
+
+// Lists and maps that the examples of container.create and container.edit
+// share.
+var (
+	exampleCommand     = []any{"python", "app.py", "--port", "8000"}
+	exampleEnvironment = []any{exampleTimeZone, "NGINX_PORT=80"}
+	exampleLabels      = map[string]any{"com.example.team": "web"}
 )
 
 // containerIDNote describes the containerId of every action whose Arcane
 // route passes it to the Docker API, which takes a full ID, a unique ID
-// prefix or a name.
-const containerIDNote = "ID or name of the container, from `container.list` (its id or one of its names)."
+// prefix or a name. runningContainerIDNote is that of the actions Docker
+// refuses on a stopped container.
+const (
+	containerIDNote        = "ID or name of the container, from `container.list` (its id or one of its names)."
+	runningContainerIDNote = containerIDNote + " The container must be running."
+)
 
 // pruneNote is what the pruneAfterUpdating setting adds to a redeploy and an
 // edit (container/service.go:1200 and PruneAfterUpdate and RemoveImage in
@@ -74,8 +94,8 @@ const (
 	restartNameNote  = "Restart policy: no, always, unless-stopped or on-failure."
 	restartCountNote = "Restarts to attempt before giving up, used only with on-failure. 0 means no limit."
 
-	endpointIPv4Note = "Static IPv4 address on this network, such as 172.20.0.10. Docker accepts one only on a user-defined network with a subnet. An address that does not parse is refused."
-	endpointIPv6Note = "Static IPv6 address on this network, such as fd00:20::10. Docker accepts one only on a user-defined network with an IPv6 subnet. An address that does not parse is refused."
+	endpointIPv4Note = "Static IPv4 address on this network, such as " + exampleIPv4 + ". Docker accepts one only on a user-defined network with a subnet. An address that does not parse is refused."
+	endpointIPv6Note = "Static IPv6 address on this network, such as " + exampleIPv6 + ". Docker accepts one only on a user-defined network with an IPv6 subnet. An address that does not parse is refused."
 )
 
 // overlay refines the generated declarations of the container domain:
@@ -134,7 +154,7 @@ var overlay = toolutil.Overlay{
 		Aliases:        []string{"docker exec", "container shell", "terminal"},
 		RelatedActions: []string{ActionList, ActionProcesses, ActionLogs, ActionAttach},
 		Params: map[string]toolutil.ParamNote{
-			"containerId": {Description: containerIDNote + " The container must be running.", Example: exampleName},
+			"containerId": {Description: runningContainerIDNote, Example: exampleName},
 		},
 		Example:     map[string]any{"containerId": exampleName, "command": "cat /etc/os-release"},
 		NoNextSteps: "The answer is the command's output and exit code, which is the whole result of the run.",
@@ -155,7 +175,7 @@ var overlay = toolutil.Overlay{
 		Aliases:        []string{"docker attach", "container console", "send input to container"},
 		RelatedActions: []string{ActionExec, ActionLogs, ActionGet, ActionList},
 		Params: map[string]toolutil.ParamNote{
-			"containerId": {Description: containerIDNote + " The container must be running.", Example: exampleName},
+			"containerId": {Description: runningContainerIDNote, Example: exampleName},
 		},
 		Example:     map[string]any{"containerId": exampleName, "input": "list\n", "seconds": 5},
 		NoNextSteps: "The answer is what the main process printed in the window, which is the whole result of the call.",
@@ -288,22 +308,22 @@ var overlay = toolutil.Overlay{
 			"name":  {Description: "Name of the new container, unique on the host: letters, digits and _ . - after a leading letter or digit, as Docker requires.", Example: exampleName},
 			"image": {Description: "Image reference to run, such as nginx:1.27-alpine or registry.example.com/acme/app:1.4.2. Pulled first when it is not present locally, with credentials or the registries saved in Arcane.", Example: exampleImage},
 
-			"cmd":         {Description: "Command and arguments to run, one per item, replacing the image's CMD. Alias of command, which wins when it is not empty.", Example: []any{"python", "app.py", "--port", "8000"}},
-			"command":     {Description: "Command and arguments to run, one per item, replacing the image's CMD. Same as cmd, and wins over it when not empty.", Example: []any{"python", "app.py", "--port", "8000"}},
+			"cmd":         {Description: "Command and arguments to run, one per item, replacing the image's CMD. Alias of command, which wins when it is not empty.", Example: exampleCommand},
+			"command":     {Description: "Command and arguments to run, one per item, replacing the image's CMD. Same as cmd, and wins over it when not empty.", Example: exampleCommand},
 			"entrypoint":  {Description: "Entrypoint, one item per argument, replacing the image's ENTRYPOINT.", Example: []any{"/docker-entrypoint.sh"}},
-			"env":         {Description: "Environment variables as KEY=value items, added to the image's. Alias of environment, which wins when it is not empty.", Example: []any{"TZ=Europe/Madrid"}},
-			"environment": {Description: "Environment variables as KEY=value items, added to the image's. Same as env, and wins over it when not empty.", Example: []any{"TZ=Europe/Madrid", "NGINX_PORT=80"}},
+			"env":         {Description: "Environment variables as KEY=value items, added to the image's. Alias of environment, which wins when it is not empty.", Example: []any{exampleTimeZone}},
+			"environment": {Description: "Environment variables as KEY=value items, added to the image's. Same as env, and wins over it when not empty.", Example: exampleEnvironment},
 			"workingDir":  {Description: "Working directory of the command inside the container. Left out, the image's WORKDIR.", Example: "/usr/share/nginx/html"},
 			"user":        {Description: "User the process runs as: a name or UID, optionally followed by :group or :GID. Left out, the image's user.", Example: "1000:1000"},
-			"labels":      {Description: "Labels to set on the container, a map of key to value. Arcane also sets com.arcane.created=true.", Example: map[string]any{"com.example.team": "web"}},
+			"labels":      {Description: "Labels to set on the container, a map of key to value. Arcane also sets com.arcane.created=true.", Example: exampleLabels},
 			"hostname":    {Description: "Hostname inside the container, a valid RFC 1123 hostname (letters, digits and hyphens in dot-separated labels, not an IPv4 address), otherwise refused. Left out, Docker uses the first 12 characters of the container ID.", Example: "web01"},
 			"domainname":  {Description: "Domain name inside the container, which with hostname forms its fully qualified name.", Example: "example.com"},
 
 			"ports":         {Description: "Shortcut to publish TCP ports: a map from container port to host port, such as 80 to 8080. Keys are bare port numbers (no protocol). Use hostConfig.portBindings for UDP or a host IP.", Example: map[string]any{"80": "8080"}},
 			"exposedPorts":  {Description: "Ports to expose without publishing them, a map from port (8080, or 8080/udp, TCP when no protocol is given) to an empty object. Ports from ports and hostConfig.portBindings are exposed already.", Example: map[string]any{"9000/tcp": map[string]any{}}},
-			"volumes":       {Description: "Shortcut for bind mounts in Docker's -v syntax, source:target with optional :ro, where source is a host path or a volume name. Ignored when hostConfig.binds is set.", Example: []any{"/srv/web/html:/usr/share/nginx/html:ro"}},
+			"volumes":       {Description: "Shortcut for bind mounts in Docker's -v syntax, source:target with optional :ro, where source is a host path or a volume name. Ignored when hostConfig.binds is set.", Example: []any{exampleBind}},
 			"networks":      {Description: "Names of networks to connect the container to, from `network.list`, with default settings. Ignored when networkingConfig.endpointsConfig lists any network.", Example: []any{exampleNetwork}},
-			"restartPolicy": {Description: "Shortcut for the restart policy: no, always, unless-stopped or on-failure (with no retry limit). Ignored when hostConfig.restartPolicy is set. Left out, Docker's default no.", Example: "unless-stopped"},
+			"restartPolicy": {Description: "Shortcut for the restart policy: no, always, unless-stopped or on-failure (with no retry limit). Ignored when hostConfig.restartPolicy is set. Left out, Docker's default no.", Example: exampleRestartPolicy},
 			"privileged":    {Description: "Run the container privileged, with every capability and access to the host's devices. hostConfig.privileged wins when it is set."},
 			"autoRemove":    {Description: "Remove the container as soon as it exits. hostConfig.autoRemove wins when it is set."},
 			"memory":        {Description: "Memory limit in bytes, such as 536870912 for 512 MiB. Wins over hostConfig.memory when above 0.", Example: 536870912},
@@ -332,14 +352,14 @@ var overlay = toolutil.Overlay{
 			"healthcheck.startInterval": {Description: hcStartIntervalNote, Example: 2},
 
 			"hostConfig":                                 {Description: "Docker-style host settings. Its fields win over the top-level shortcuts (binds over volumes, restartPolicy over the restartPolicy string, privileged and autoRemove when set), except memory and nanoCpus, where a top-level memory or cpus above 0 wins."},
-			"hostConfig.binds":                           {Description: "Bind mounts in Docker's -v syntax, source:target with optional :ro, where source is a host path or a volume name. When not empty, the top-level volumes is ignored.", Example: []any{"/srv/web/html:/usr/share/nginx/html:ro", "web-cache:/var/cache/nginx"}},
+			"hostConfig.binds":                           {Description: "Bind mounts in Docker's -v syntax, source:target with optional :ro, where source is a host path or a volume name. When not empty, the top-level volumes is ignored.", Example: []any{exampleBind, "web-cache:/var/cache/nginx"}},
 			"hostConfig.mounts":                          {Description: "Typed mounts (bind or volume), added to the binds."},
 			"hostConfig.mounts[].type":                   {Description: mountTypeNote, Example: "volume"},
 			"hostConfig.mounts[].source":                 {Description: mountSourceNote, Example: "web-cache"},
 			"hostConfig.mounts[].target":                 {Description: mountTargetNote, Example: "/var/cache/nginx"},
 			"hostConfig.mounts[].readOnly":               {Description: mountReadOnlyNote},
-			"hostConfig.portBindings":                    {Description: "Published ports: a map from container port (8080, or 8080/udp, TCP when no protocol is given) to the list of host bindings. Added to the ports shortcut.", Example: map[string]any{"443/tcp": []any{map[string]any{"hostIp": "127.0.0.1", "hostPort": "8443"}}}},
-			"hostConfig.portBindings{}[].hostIp":         {Description: portBindingHostIPNote, Example: "127.0.0.1"},
+			"hostConfig.portBindings":                    {Description: "Published ports: a map from container port (8080, or 8080/udp, TCP when no protocol is given) to the list of host bindings. Added to the ports shortcut.", Example: map[string]any{"443/tcp": []any{map[string]any{"hostIp": exampleHostIP, "hostPort": "8443"}}}},
+			"hostConfig.portBindings{}[].hostIp":         {Description: portBindingHostIPNote, Example: exampleHostIP},
 			"hostConfig.portBindings{}[].hostPort":       {Description: portBindingHostPortNote, Example: "8443"},
 			"hostConfig.publishAllPorts":                 {Description: "Publish every exposed port, the image's included, on a random free host port."},
 			"hostConfig.networkMode":                     {Description: "Docker network mode: bridge, host, none, container: followed by another container's name or ID, or the name of a network from `network.list`.", Example: "host"},
@@ -359,13 +379,13 @@ var overlay = toolutil.Overlay{
 			"networkingConfig":                               {Description: "Docker-style network attachments with per-network aliases and static addresses. When it lists any network, the top-level networks is ignored."},
 			"networkingConfig.endpointsConfig":               {Description: "Map from the name of a network, from `network.list`, to the container's settings on that network.", Example: map[string]any{exampleNetwork: map[string]any{"aliases": []any{"web"}}}},
 			"networkingConfig.endpointsConfig{}.aliases":     {Description: "DNS names other containers on this network can reach the container by.", Example: []any{"web"}},
-			"networkingConfig.endpointsConfig{}.ipv4Address": {Description: endpointIPv4Note, Example: "172.20.0.10"},
-			"networkingConfig.endpointsConfig{}.ipv6Address": {Description: endpointIPv6Note, Example: "fd00:20::10"},
+			"networkingConfig.endpointsConfig{}.ipv4Address": {Description: endpointIPv4Note, Example: exampleIPv4},
+			"networkingConfig.endpointsConfig{}.ipv6Address": {Description: endpointIPv6Note, Example: exampleIPv6},
 		},
 		Example: map[string]any{
 			"name": exampleName, "image": exampleImage,
-			"ports": map[string]any{"80": "8080"}, "env": []any{"TZ=Europe/Madrid"},
-			"restartPolicy": "unless-stopped", "labels": map[string]any{"com.example.team": "web"},
+			"ports": map[string]any{"80": "8080"}, "env": []any{exampleTimeZone},
+			"restartPolicy": exampleRestartPolicy, "labels": exampleLabels,
 		},
 		NextSteps: []string{"The container is already started: pass the returned id to `container.logs` to see it come up, or to `container.get` for its state."},
 	},
@@ -401,10 +421,10 @@ var overlay = toolutil.Overlay{
 			"containerId": {Description: containerIDNote + " A Compose-managed container is refused.", Example: exampleName},
 			"name":        {Description: "New name of the container. Empty or left out keeps the current name, and a name another container holds is refused.", Example: "web-frontend-v2"},
 			"image":       {Description: "Image reference to run instead of the current one, such as nginx:1.27-alpine. Pulled only when not present locally, so a newer build of the same tag needs `container.redeploy`. Empty or left out keeps the current image.", Example: exampleImage},
-			"command":     {Description: "The full command and arguments, one per item, replacing the current command. Left out, the current command is kept.", Example: []any{"python", "app.py", "--port", "8000"}},
+			"command":     {Description: "The full command and arguments, one per item, replacing the current command. Left out, the current command is kept.", Example: exampleCommand},
 			"entrypoint":  {Description: "The full entrypoint, one item per argument, replacing the current one. Left out, the current entrypoint is kept.", Example: []any{"/docker-entrypoint.sh"}},
-			"environment": {Description: "The full list of KEY=value variables, replacing the current list: start from the environment that `container.edit_config` returns. A value that `container.get` hides must be sent as it really is: a copied marker is refused. Left out, the current variables are kept.", Example: []any{"TZ=Europe/Madrid", "NGINX_PORT=80"}},
-			"labels":      {Description: "The full label map, replacing the current labels: start from the labels that `container.edit_config` returns. Left out, the current labels are kept.", Example: map[string]any{"com.example.team": "web"}},
+			"environment": {Description: "The full list of KEY=value variables, replacing the current list: start from the environment that `container.edit_config` returns. A value that `container.get` hides must be sent as it really is: a copied marker is refused. Left out, the current variables are kept.", Example: exampleEnvironment},
+			"labels":      {Description: "The full label map, replacing the current labels: start from the labels that `container.edit_config` returns. Left out, the current labels are kept.", Example: exampleLabels},
 			"user":        {Description: "User the process runs as, a name or UID optionally followed by :group or :GID, replacing the current one. Left out, kept.", Example: "1000:1000"},
 			"workingDir":  {Description: "Working directory of the command inside the container, replacing the current one. Left out, kept.", Example: "/usr/share/nginx/html"},
 			"hostname":    {Description: "Hostname inside the container. A new value must be a valid RFC 1123 hostname (letters, digits and hyphens in dot-separated labels, not an IPv4 address), otherwise refused. An empty string clears it, and Docker then uses the start of the new container ID. Left out, a hostname set explicitly is kept, and one Docker assigned (the start of the old ID) becomes the start of the new ID.", Example: "web01"},
@@ -426,17 +446,17 @@ var overlay = toolutil.Overlay{
 			"healthcheck.startInterval": {Description: hcStartIntervalNote, Example: 2},
 
 			"hostConfig":                                 {Description: "Host settings to change. Each field sent replaces the current value whole and each field left out is kept. Settings not listed here (DNS, devices, log driver, ulimits, network mode) always carry over."},
-			"hostConfig.binds":                           {Description: "The full list of bind mounts in Docker's -v syntax, source:target with optional :ro, replacing the current list. An empty list removes them all.", Example: []any{"/srv/web/html:/usr/share/nginx/html:ro"}},
+			"hostConfig.binds":                           {Description: "The full list of bind mounts in Docker's -v syntax, source:target with optional :ro, replacing the current list. An empty list removes them all.", Example: []any{exampleBind}},
 			"hostConfig.mounts":                          {Description: "The full list of typed mounts, replacing the current list. An entry with the type and target of a current mount keeps that mount's other options."},
 			"hostConfig.mounts[].type":                   {Description: mountTypeNote, Example: "volume"},
 			"hostConfig.mounts[].source":                 {Description: mountSourceNote, Example: "web-cache"},
 			"hostConfig.mounts[].target":                 {Description: mountTargetNote, Example: "/var/cache/nginx"},
 			"hostConfig.mounts[].readOnly":               {Description: mountReadOnlyNote},
 			"hostConfig.portBindings":                    {Description: "The full map of published ports, replacing the current one: container port (8080, or 8080/udp, TCP when no protocol is given) to its host bindings. Exposed ports become these keys plus the ports the container exposed without publishing them.", Example: map[string]any{"80/tcp": []any{map[string]any{"hostPort": "8080"}}}},
-			"hostConfig.portBindings{}[].hostIp":         {Description: portBindingHostIPNote, Example: "127.0.0.1"},
+			"hostConfig.portBindings{}[].hostIp":         {Description: portBindingHostIPNote, Example: exampleHostIP},
 			"hostConfig.portBindings{}[].hostPort":       {Description: portBindingHostPortNote, Example: "8080"},
 			"hostConfig.restartPolicy":                   {Description: "Restart policy replacing the current one, name and retry count together (a count left out becomes 0)."},
-			"hostConfig.restartPolicy.name":              {Description: restartNameNote, Example: "unless-stopped"},
+			"hostConfig.restartPolicy.name":              {Description: restartNameNote, Example: exampleRestartPolicy},
 			"hostConfig.restartPolicy.maximumRetryCount": {Description: restartCountNote, Example: 5},
 			"hostConfig.privileged":                      {Description: "Run the container privileged, with every capability and access to the host's devices. Left out, the current setting is kept."},
 			"hostConfig.autoRemove":                      {Description: "Remove the container as soon as it exits. Left out, the current setting is kept."},
@@ -451,10 +471,10 @@ var overlay = toolutil.Overlay{
 			"networkingConfig":                               {Description: "The full set of networks the recreated container joins: a current network left out is not joined again, and a network that stays keeps its other settings. Left out, the current networks are kept. Ignored for a container in host, none or container: network mode."},
 			"networkingConfig.endpointsConfig":               {Description: "Map from the name of a network, from `network.list`, to the container's settings on it. Start from the networks that `container.edit_config` returns.", Example: map[string]any{exampleNetwork: map[string]any{"aliases": []any{"web"}}}},
 			"networkingConfig.endpointsConfig{}.aliases":     {Description: "The full list of DNS names other containers on this network reach the container by: an alias left out is dropped.", Example: []any{"web"}},
-			"networkingConfig.endpointsConfig{}.ipv4Address": {Description: endpointIPv4Note, Example: "172.20.0.10"},
-			"networkingConfig.endpointsConfig{}.ipv6Address": {Description: endpointIPv6Note, Example: "fd00:20::10"},
+			"networkingConfig.endpointsConfig{}.ipv4Address": {Description: endpointIPv4Note, Example: exampleIPv4},
+			"networkingConfig.endpointsConfig{}.ipv6Address": {Description: endpointIPv6Note, Example: exampleIPv6},
 		},
-		Example:   map[string]any{"containerId": exampleName, "environment": []any{"TZ=Europe/Madrid", "NGINX_PORT=80"}, "hostConfig": map[string]any{"restartPolicy": map[string]any{"name": "unless-stopped"}}},
+		Example:   map[string]any{"containerId": exampleName, "environment": exampleEnvironment, "hostConfig": map[string]any{"restartPolicy": map[string]any{"name": exampleRestartPolicy}}},
 		NextSteps: []string{"The container is recreated under a new id: use the returned id (or the name) in later calls, and read its startup with `container.logs`."},
 		Handler:   withoutSecretEnv,
 	},
@@ -463,7 +483,7 @@ var overlay = toolutil.Overlay{
 		Aliases:        []string{"docker top"},
 		RelatedActions: []string{ActionStats, ActionExec, ActionGet},
 		Params: map[string]toolutil.ParamNote{
-			"containerId": {Description: containerIDNote + " The container must be running.", Example: exampleName},
+			"containerId": {Description: runningContainerIDNote, Example: exampleName},
 		},
 		Example:     map[string]any{"containerId": exampleName},
 		NoNextSteps: "The answer is the process table itself, a read with nothing to carry over.",

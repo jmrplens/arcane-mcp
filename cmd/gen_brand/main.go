@@ -430,6 +430,7 @@ func (t textLine) svg() string {
 }
 
 func (c card) svg() string {
+	const closeGroup = "  </g>\n"
 	r := &rng{s: c.Seed}
 	var b strings.Builder
 	fmt.Fprintf(&b, "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 %s %s\" width=\"%s\" height=\"%s\" role=\"img\" aria-label=\"%s\">\n",
@@ -437,16 +438,16 @@ func (c card) svg() string {
 	fmt.Fprintf(&b, "  <rect width=\"%s\" height=\"%s\" fill=\"%s\"/>\n", num(c.W), num(c.H), ground)
 	fmt.Fprintf(&b, "  <g fill=\"%s\" stroke-width=\"1.5\" stroke-linejoin=\"round\" stroke-linecap=\"round\">\n", ground)
 	b.WriteString(c.traces(r))
-	b.WriteString("  </g>\n")
+	b.WriteString(closeGroup)
 	if s := c.slots(r); s != "" {
 		b.WriteString("  <g stroke-width=\"1\">\n")
 		b.WriteString(s)
-		b.WriteString("  </g>\n")
+		b.WriteString(closeGroup)
 	}
 	fmt.Fprintf(&b, "  <rect x=\"0.5\" y=\"0.5\" width=\"%s\" height=\"%s\" fill=\"none\" stroke=\"%s\"/>\n", num(c.W-1), num(c.H-1), hairline)
 	fmt.Fprintf(&b, "  <g transform=\"translate(%s %s) scale(%s)\">\n", num(c.MarkX), num(c.MarkY), num(c.MarkScale))
 	b.WriteString(mark.body(darkColors, "    "))
-	b.WriteString("  </g>\n")
+	b.WriteString(closeGroup)
 	for _, t := range c.Text {
 		b.WriteString(t.svg())
 	}

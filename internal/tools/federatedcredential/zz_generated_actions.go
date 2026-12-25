@@ -20,6 +20,11 @@ const (
 	ActionUpdate        = "federated_credential.update"
 )
 
+// Values that several actions share.
+const (
+	pathFederatedCredentialsId = "/federated/credentials/{id}"
+)
+
 // handWritten lists the actions this package must give a Handler and
 // InputSchema in its overlay: their routes are outside the OpenAPI document.
 var handWritten = []string{
@@ -40,14 +45,14 @@ func generatedSpecs() []toolutil.ActionSpec {
 		},
 		{
 			ID: ActionDelete, Domain: Domain, Action: "delete",
-			OperationID: "delete-federated-credential", Method: "DELETE", Path: "/federated/credentials/{id}",
+			OperationID: "delete-federated-credential", Method: "DELETE", Path: pathFederatedCredentialsId,
 			Title:       "Delete a federated credential",
 			Description: "Delete a workload identity federation trust rule and its service user",
 			Mutating:    true, Destructive: true, Idempotent: true,
 		},
 		{
 			ID: ActionGet, Domain: Domain, Action: "get",
-			OperationID: "get-federated-credential", Method: "GET", Path: "/federated/credentials/{id}",
+			OperationID: "get-federated-credential", Method: "GET", Path: pathFederatedCredentialsId,
 			Title:       "Get a federated credential",
 			Description: "Get details of a workload identity federation trust rule",
 			Mutating:    false, Destructive: false, Idempotent: true,
@@ -65,7 +70,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		},
 		{
 			ID: ActionUpdate, Domain: Domain, Action: "update",
-			OperationID: "update-federated-credential", Method: "PATCH", Path: "/federated/credentials/{id}",
+			OperationID: "update-federated-credential", Method: "PATCH", Path: pathFederatedCredentialsId,
 			Title:       "Update a federated credential",
 			Description: "Update a workload identity federation trust rule",
 			Mutating:    true, Destructive: false, Idempotent: false,

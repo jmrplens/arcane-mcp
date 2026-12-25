@@ -391,7 +391,7 @@ func TestParse_VendoredDocument_V3ReadOnlyInputs(t *testing.T) {
 	// the path's environment.
 	for _, id := range []string{"update-project", "create-volume", "create-swarm-secret", "ignore-vulnerability", "create-webhook"} {
 		op, _ := s.Operation(id)
-		if b := bindingOf(op, "body"); b != nil {
+		if bindingOf(op, "body") != nil {
 			t.Errorf("%s: whole body bound, want the body flattened", id)
 		}
 		if b := bindingOf(op, openapi.EnvironmentProperty); b == nil || b.In != openapi.InPath {

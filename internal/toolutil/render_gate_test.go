@@ -308,7 +308,7 @@ func checkRendering(t *testing.T, spec *toolutil.ActionSpec, name string, fixtur
 	label := fmt.Sprintf("%s/%s/%s", spec.ID, name, opts.Surface)
 	before := toolutil.JSONText(fixture, "")
 	res := toolutil.Finish(spec, &toolutil.Result{Data: fixture}, opts)
-	if got := toolutil.JSONText(res.StructuredContent, ""); got != before {
+	if toolutil.JSONText(res.StructuredContent, "") != before {
 		t.Fatalf("%s: structured content changed", label)
 	}
 	text := resultText(t, res)

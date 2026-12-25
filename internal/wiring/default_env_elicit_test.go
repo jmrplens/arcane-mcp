@@ -42,7 +42,7 @@ func TestElicitation_FilterEnvironmentIsNoDefault(t *testing.T) {
 			t.Run(surface+"/"+tt.id, func(t *testing.T) {
 				before := len(*calls)
 				got := declinedQuestion(t, cat, deps(t, srv.URL), surface, tt.id, tt.args)
-				if after := len(*calls); after != before {
+				if len(*calls) != before {
 					t.Fatalf("a declined call reached Arcane: %v", (*calls)[before:])
 				}
 				for _, w := range tt.want {

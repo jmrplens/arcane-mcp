@@ -563,7 +563,7 @@ func TestDo_FinalUnauthorized_NotReplayed(t *testing.T) {
 			renewals := f.logins + f.refreshs
 			f.mu.Unlock()
 			// The first request logs in; only a replay renews again.
-			if got := renewals > 1; got != tc.wantRenewal {
+			if (renewals > 1) != tc.wantRenewal {
 				t.Fatalf("logins+refreshes = %d, want renewal %v", renewals, tc.wantRenewal)
 			}
 		})

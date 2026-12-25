@@ -919,6 +919,24 @@ func bindHTTPAuthFlags(fs *flag.FlagSet, c *HTTPAuthConfig) {
 // token, a configured key or a login would never be used, and an operator
 // who set one expects it to be.
 func (c *Config) validateHTTPAuth() []error {
+	errs := c.validateAuthMode()
+	if c.HTTPAuthCacheTTL <= 0 {
+		errs = append(errs, errors.New("ARCANE_MCP_HTTP_AUTH_CACHE_TTL must be positive"))
+	}
+	errs = append(errs, c.validateAuthBudget()...)
+	errs = append(errs, c.validateTrustedProxies()...)
+	if c.HTTPAuth == HTTPAuthToken && c.HTTPAuthCacheTTL != DefaultHTTPAuthCacheTTL {
+		errs = append(errs, errors.New("ARCANE_MCP_HTTP_AUTH_CACHE_TTL applies only to ARCANE_MCP_HTTP_AUTH=apikey; unset it or set the mode"))
+	}
+	if c.HTTPAuthMaxFailures == 0 && !c.DiscoveryRateLimited() && len(c.HTTPTrustedProxies) > 0 {
+		errs = append(errs, errors.New("ARCANE_MCP_HTTP_TRUSTED_PROXIES only decides whom the auth-failure budget and the server card's rate limit charge; ARCANE_MCP_HTTP_AUTH_MAX_FAILURES=0 turns off the first, and ARCANE_MCP_HTTP_DISCOVERY_RATE_LIMIT_RPS=0 or ARCANE_MCP_HTTP_SERVER_CARD=off the second; unset one of them"))
+	}
+	return append(errs, c.validateRateLimit()...)
+}
+
+// validateAuthMode checks the authentication mode, and in apikey mode the
+// credentials it would never use.
+func (c *Config) validateAuthMode() []error {
 	var errs []error
 	switch c.HTTPAuth {
 	case HTTPAuthToken:
@@ -936,17 +954,12 @@ func (c *Config) validateHTTPAuth() []error {
 	default:
 		errs = append(errs, fmt.Errorf("ARCANE_MCP_HTTP_AUTH %s must be token or apikey", quoted(c.HTTPAuth)))
 	}
-	if c.HTTPAuthCacheTTL <= 0 {
-		errs = append(errs, errors.New("ARCANE_MCP_HTTP_AUTH_CACHE_TTL must be positive"))
-	}
-	errs = append(errs, c.validateAuthBudget()...)
-	errs = append(errs, c.validateTrustedProxies()...)
-	if c.HTTPAuth == HTTPAuthToken && c.HTTPAuthCacheTTL != DefaultHTTPAuthCacheTTL {
-		errs = append(errs, errors.New("ARCANE_MCP_HTTP_AUTH_CACHE_TTL applies only to ARCANE_MCP_HTTP_AUTH=apikey; unset it or set the mode"))
-	}
-	if c.HTTPAuthMaxFailures == 0 && !c.DiscoveryRateLimited() && len(c.HTTPTrustedProxies) > 0 {
-		errs = append(errs, errors.New("ARCANE_MCP_HTTP_TRUSTED_PROXIES only decides whom the auth-failure budget and the server card's rate limit charge; ARCANE_MCP_HTTP_AUTH_MAX_FAILURES=0 turns off the first, and ARCANE_MCP_HTTP_DISCOVERY_RATE_LIMIT_RPS=0 or ARCANE_MCP_HTTP_SERVER_CARD=off the second; unset one of them"))
-	}
+	return errs
+}
+
+// validateRateLimit checks the rate limit of one Arcane key's requests.
+func (c *Config) validateRateLimit() []error {
+	var errs []error
 	if c.HTTPRateLimitRPS < 0 || math.IsNaN(c.HTTPRateLimitRPS) || math.IsInf(c.HTTPRateLimitRPS, 0) {
 		errs = append(errs, errors.New("ARCANE_MCP_HTTP_RATE_LIMIT_RPS must be a number, 0 or more"))
 	}
@@ -1121,57 +1134,90 @@ func parseInstances(raw string) ([]Instance, []error) {
 	var out []Instance
 	var errs []error
 	entries := splitList(raw)
-	notQuoted := ""
+	list := instanceList{several: len(entries) > 1, names: map[string]bool{}, urls: map[string]bool{}}
 	if sign := secretSign(raw); sign != "" {
-		notQuoted = "(not quoted: ARCANE_URL has " + sign + ", so it may hold a password or a key)"
+		list.notQuoted = "(not quoted: ARCANE_URL has " + sign + ", so it may hold a password or a key)"
 	}
-	secret := notQuoted != ""
-	names := map[string]bool{}
-	urls := map[string]bool{}
 	for i, e := range entries {
-		where := "ARCANE_URL"
-		if secret && len(entries) > 1 {
-			where = fmt.Sprintf("ARCANE_URL entry %d", i+1)
-		}
-		name, u, named := strings.Cut(e, "=")
-		if !named || !ValidInstanceName(name) {
-			if len(entries) > 1 {
-				const rule = "with several instances every entry is name=url (names: lowercase letters, digits, - and _)"
-				if secret {
-					errs = append(errs, fmt.Errorf("%s: %s, and this one is not %s", where, rule, notQuoted))
-				} else {
-					errs = append(errs, fmt.Errorf("%s: %s, not %q", where, rule, truncateValue(e)))
-				}
-				continue
-			}
-			name, u = "", e
-		}
-		u = strings.TrimSpace(u)
-		// A list is checked here in full. A single bare URL (the only entry
-		// without a name: in a list one is refused above) is checked here
-		// for its scheme and host, before the catalog is built, and the
-		// rest by the Arcane client at start-up, as before.
-		check := checkInstanceURL
-		if name == "" {
-			check = checkBareURL
-		}
-		if err := check(u, notQuoted); err != nil {
+		where := list.where(i)
+		in, err := list.read(e)
+		if err != nil {
 			errs = append(errs, fmt.Errorf("%s: %w", where, err))
 			continue
 		}
-		norm := strings.TrimRight(u, "/")
-		switch {
-		case names[name] && name != "":
-			errs = append(errs, fmt.Errorf("%s: the name %q is listed twice", where, name))
-		case urls[norm] && secret:
-			errs = append(errs, fmt.Errorf("%s: the URL is listed twice %s", where, notQuoted))
-		case urls[norm]:
-			errs = append(errs, fmt.Errorf("%s: %q is listed twice", where, truncateValue(u)))
+		// An entry listed twice is an error and is kept all the same: what
+		// is checked next counts the instances.
+		if err = list.add(in); err != nil {
+			errs = append(errs, fmt.Errorf("%s: %w", where, err))
 		}
-		names[name], urls[norm] = true, true
-		out = append(out, Instance{Name: name, URL: u})
+		out = append(out, in)
 	}
 	return out, errs
+}
+
+// instanceList is what parseInstances knows of the whole ARCANE_URL while it
+// reads the entries, and the names and URLs it has read.
+type instanceList struct {
+	several bool
+	// notQuoted says why no error quotes the value, "" when one may.
+	notQuoted   string
+	names, urls map[string]bool
+}
+
+// where is what an error about entry i starts with: its number only when
+// the value is one of several that no error may quote.
+func (l *instanceList) where(i int) string {
+	if l.notQuoted != "" && l.several {
+		return fmt.Sprintf("ARCANE_URL entry %d", i+1)
+	}
+	return "ARCANE_URL"
+}
+
+// read reads one entry: name=url, or a bare URL when it is the only one.
+//
+// A list is checked here in full. A single bare URL is checked here for its
+// scheme and host, before the catalog is built, and the rest by the Arcane
+// client at start-up, as before.
+func (l *instanceList) read(entry string) (Instance, error) {
+	name, u, named := strings.Cut(entry, "=")
+	check := checkInstanceURL
+	if !named || !ValidInstanceName(name) {
+		if l.several {
+			return Instance{}, l.unnamed(entry)
+		}
+		name, u, check = "", entry, checkBareURL
+	}
+	in := Instance{Name: name, URL: strings.TrimSpace(u)}
+	if err := check(in.URL, l.notQuoted); err != nil {
+		return Instance{}, err
+	}
+	return in, nil
+}
+
+// unnamed is the refusal of a list's entry that is not name=url.
+func (l *instanceList) unnamed(entry string) error {
+	const rule = "with several instances every entry is name=url (names: lowercase letters, digits, - and _)"
+	if l.notQuoted != "" {
+		return fmt.Errorf("%s, and this one is not %s", rule, l.notQuoted)
+	}
+	return fmt.Errorf("%s, not %q", rule, truncateValue(entry))
+}
+
+// add records in, and returns an error when its name or its URL (without
+// trailing slashes) is listed already.
+func (l *instanceList) add(in Instance) error {
+	norm := strings.TrimRight(in.URL, "/")
+	sameName, sameURL := l.names[in.Name], l.urls[norm]
+	l.names[in.Name], l.urls[norm] = true, true
+	switch {
+	case sameName:
+		return fmt.Errorf("the name %q is listed twice", in.Name)
+	case sameURL && l.notQuoted != "":
+		return fmt.Errorf("the URL is listed twice %s", l.notQuoted)
+	case sameURL:
+		return fmt.Errorf("%q is listed twice", truncateValue(in.URL))
+	}
+	return nil
 }
 
 // checkBareURL accepts an http or https URL with a host. A value with no
@@ -1215,11 +1261,12 @@ var mistypedScheme = regexp.MustCompile(`^(?i:https?)(?::[/\\]*|//+)`)
 // (IPv6 in brackets), and a port when a colon follows it.
 var plainHost = regexp.MustCompile(`^(?:\[.+\]|[\pL\pN_][\pL\pN._-]*)(?::\d+)?$`)
 
-// namesAHost reports whether rest, written after "http://", is a base URL
-// Arcane could be at. What is left of a mistyped scheme ("http/arcane",
-// "htp//arcane") and a lone number (a port without its host) are not a host.
+// namesAHost reports whether rest, written after "http://" or "https://", is
+// a base URL Arcane could be at (url.Parse reads both the same). What is left
+// of a mistyped scheme ("http/arcane", "htp//arcane") and a lone number (a
+// port without its host) are not a host.
 func namesAHost(rest string) bool {
-	u, err := url.Parse("http://" + rest)
+	u, err := url.Parse("https://" + rest)
 	if err != nil || strings.HasPrefix(u.Path, "//") || !plainHost.MatchString(u.Host) {
 		return false
 	}
@@ -1627,7 +1674,7 @@ func listenerFromEnvironment() (ListenerConfig, error) {
 	c.HTTPSocketMode = mode
 	c.HTTPDrainDelay, err = envDuration("ARCANE_MCP_HTTP_DRAIN_DELAY", 0)
 	errs = append(errs, err)
-	if raw := env("ARCANE_MCP_HTTP_ALLOW_PLAINTEXT", ""); raw != "" {
+	if env("ARCANE_MCP_HTTP_ALLOW_PLAINTEXT", "") != "" {
 		var allowed bool
 		allowed, err = envSwitch("ARCANE_MCP_HTTP_ALLOW_PLAINTEXT", false)
 		c.HTTPAllowPlaintext = plaintextOf(allowed)
@@ -1668,9 +1715,13 @@ func (f socketModeFlag) Set(s string) error {
 	return nil
 }
 
+// tlsCertFlag is the --http-tls-cert flag, which the server and --probe
+// (LoadProbeTarget) both take.
+const tlsCertFlag = "http-tls-cert"
+
 // bindListenerFlags adds the flags of ListenerConfig to fs.
 func bindListenerFlags(fs *flag.FlagSet, c *ListenerConfig) {
-	fs.StringVar(&c.HTTPTLSCert, "http-tls-cert", c.HTTPTLSCert, "PEM certificate to serve HTTPS with, reloaded on change (ARCANE_MCP_HTTP_TLS_CERT)")
+	fs.StringVar(&c.HTTPTLSCert, tlsCertFlag, c.HTTPTLSCert, "PEM certificate to serve HTTPS with, reloaded on change (ARCANE_MCP_HTTP_TLS_CERT)")
 	fs.StringVar(&c.HTTPTLSKey, "http-tls-key", c.HTTPTLSKey, "PEM private key of the certificate (ARCANE_MCP_HTTP_TLS_KEY)")
 	fs.Var(socketModeFlag{&c.HTTPSocketMode}, "http-socket-mode", "permission of the unix socket when the HTTP address is a path, octal (ARCANE_MCP_HTTP_SOCKET_MODE)")
 	fs.DurationVar(&c.HTTPDrainDelay, "http-drain-delay", c.HTTPDrainDelay, "after SIGTERM, how long /readyz answers 503 before the server stops accepting (ARCANE_MCP_HTTP_DRAIN_DELAY)")
@@ -1782,7 +1833,7 @@ func LoadProbeTarget(args []string) (ProbeTarget, []string, error) {
 	fs := flag.NewFlagSet("arcane-mcp --probe", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
 	fs.StringVar(&t.Addr, "http", "", "")
-	fs.StringVar(&t.TLSCert, "http-tls-cert", "", "")
+	fs.StringVar(&t.TLSCert, tlsCertFlag, "", "")
 	envFile := fs.String(EnvFileFlag, "", "")
 	ready := fs.Bool("ready", false, "")
 	timeout := fs.Duration("timeout", 0, "")
@@ -1797,7 +1848,7 @@ func LoadProbeTarget(args []string) (ProbeTarget, []string, error) {
 	if !given["http"] {
 		t.Addr = env("ARCANE_MCP_HTTP_ADDR", "")
 	}
-	if !given["http-tls-cert"] {
+	if !given[tlsCertFlag] {
 		t.TLSCert = env("ARCANE_MCP_HTTP_TLS_CERT", "")
 	}
 	if err := checkListenAddr(t.Addr); err != nil {

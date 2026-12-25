@@ -19,6 +19,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/jmrplens/arcane-mcp/v3/internal/tools/actioncatalog"
 )
@@ -128,17 +129,7 @@ func overviewProblems(o Overview, cat *actioncatalog.Catalog) []string {
 	}
 	var probs []string
 	for _, lang := range Langs {
-		paras, questions := o.Overview[lang], o.Questions[lang]
-		if len(paras) == 0 {
-			probs = append(probs, fmt.Sprintf("overview.%s is empty (or write {\"open\": true})", lang))
-		}
-		if len(questions) < minQuestions || len(questions) > maxQuestions {
-			probs = append(probs, fmt.Sprintf("questions.%s has %d questions, want %d to %d", lang, len(questions), minQuestions, maxQuestions))
-		}
-		texts := append(slices.Clone(paras), questions...)
-		for _, t := range texts {
-			probs = append(probs, textProblems(lang, t, cat)...)
-		}
+		probs = append(probs, languageProblems(o, lang, cat)...)
 	}
 	if len(o.Overview["en"]) != len(o.Overview["es"]) || len(o.Questions["en"]) != len(o.Questions["es"]) {
 		probs = append(probs, "the English and Spanish texts differ in paragraphs or questions: translate one into the other")
@@ -146,14 +137,34 @@ func overviewProblems(o Overview, cat *actioncatalog.Catalog) []string {
 	if en, es := namedActions(o, "en"), namedActions(o, "es"); !slices.Equal(en, es) {
 		probs = append(probs, fmt.Sprintf("the English text names %v and the Spanish %v: name the same actions", en, es))
 	}
-	for lang := range o.Overview {
-		if !slices.Contains(Langs, lang) {
-			probs = append(probs, "overview."+lang+" is not a language of the site")
-		}
+	probs = append(probs, strayLanguages("overview", o.Overview)...)
+	return append(probs, strayLanguages("questions", o.Questions)...)
+}
+
+// languageProblems holds what a written overview says in lang to the rules
+// of one language: its paragraphs, how many questions, and every text.
+func languageProblems(o Overview, lang string, cat *actioncatalog.Catalog) []string {
+	var probs []string
+	paras, questions := o.Overview[lang], o.Questions[lang]
+	if len(paras) == 0 {
+		probs = append(probs, fmt.Sprintf("overview.%s is empty (or write {\"open\": true})", lang))
 	}
-	for lang := range o.Questions {
+	if len(questions) < minQuestions || len(questions) > maxQuestions {
+		probs = append(probs, fmt.Sprintf("questions.%s has %d questions, want %d to %d", lang, len(questions), minQuestions, maxQuestions))
+	}
+	for _, t := range append(slices.Clone(paras), questions...) {
+		probs = append(probs, textProblems(lang, t, cat)...)
+	}
+	return probs
+}
+
+// strayLanguages are the problems of a file's member field ("overview" or
+// "questions") that has texts in a language the site does not.
+func strayLanguages(field string, texts map[string][]string) []string {
+	var probs []string
+	for lang := range texts {
 		if !slices.Contains(Langs, lang) {
-			probs = append(probs, "questions."+lang+" is not a language of the site")
+			probs = append(probs, field+"."+lang+" is not a language of the site")
 		}
 	}
 	return probs
@@ -173,11 +184,9 @@ func textProblems(lang, t string, cat *actioncatalog.Catalog) []string {
 		probs = append(probs, fmt.Sprintf("%s text %.40q holds a semicolon: write a full stop, a colon or a comma (D47)", lang, t))
 	}
 	if lang == "en" {
-		for _, r := range t {
-			if r < 0x20 || r > 0x7e {
-				probs = append(probs, fmt.Sprintf("the English text %.40q holds %q: write printable ASCII", t, r))
-				break
-			}
+		if i := strings.IndexFunc(t, notPrintableASCII); i >= 0 {
+			r, _ := utf8.DecodeRuneInString(t[i:])
+			probs = append(probs, fmt.Sprintf("the English text %.40q holds %q: write printable ASCII", t, r))
 		}
 	}
 	for _, m := range actionInText.FindAllStringSubmatch(t, -1) {
@@ -185,6 +194,16 @@ func textProblems(lang, t string, cat *actioncatalog.Catalog) []string {
 			probs = append(probs, fmt.Sprintf("%s names %s, which is not an action", lang, m[1]))
 		}
 	}
+	return append(probs, linkProblems(lang, t, cat)...)
+}
+
+// notPrintableASCII reports whether r is outside printable ASCII.
+func notPrintableASCII(r rune) bool { return r < 0x20 || r > 0x7e }
+
+// linkProblems holds the links into the site of one text of lang to the
+// rules: each stays in its language, and a reference page names a domain.
+func linkProblems(lang, t string, cat *actioncatalog.Catalog) []string {
+	var probs []string
 	for _, m := range siteLink.FindAllStringSubmatch(t, -1) {
 		target := m[1]
 		if strings.HasPrefix(target, "es/") != (lang == "es") {

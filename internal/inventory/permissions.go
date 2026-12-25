@@ -265,6 +265,15 @@ func servedProse(s string) string {
 // site cited twice by the reviews or by one note, a middleware reviewed
 // twice or without a reason.
 func (n *PermissionNotes) Check(actions map[string]bool) error {
+	errs := n.checkNotes(actions)
+	errs = append(errs, n.checkReviewed()...)
+	errs = append(errs, n.checkMiddlewares()...)
+	return errors.Join(errs...)
+}
+
+// checkNotes checks each note: its action, one of actions and noted once,
+// its text, its sources and the credentials it narrows to.
+func (n *PermissionNotes) checkNotes(actions map[string]bool) []error {
 	var errs []error
 	seen := map[string]bool{}
 	for _, note := range n.Notes {
@@ -284,6 +293,13 @@ func (n *PermissionNotes) Check(actions map[string]bool) error {
 		errs = append(errs, checkSources("the note of "+note.Action, note.Sources)...)
 		errs = append(errs, note.checkCredentials()...)
 	}
+	return errs
+}
+
+// checkReviewed checks each reviewed entry: its reason, its sources, and no
+// site reviewed twice.
+func (n *PermissionNotes) checkReviewed() []error {
+	var errs []error
 	reviewed := map[string]bool{}
 	for i, r := range n.Reviewed {
 		what := fmt.Sprintf("reviewed entry %d", i+1)
@@ -301,6 +317,13 @@ func (n *PermissionNotes) Check(actions map[string]bool) error {
 			reviewed[s] = true
 		}
 	}
+	return errs
+}
+
+// checkMiddlewares checks each reviewed middleware: its name, reviewed
+// once, and its reason.
+func (n *PermissionNotes) checkMiddlewares() []error {
+	var errs []error
 	mws := map[string]bool{}
 	for _, m := range n.Middlewares {
 		if mws[m.Name] {
@@ -311,7 +334,7 @@ func (n *PermissionNotes) Check(actions map[string]bool) error {
 			errs = append(errs, fmt.Errorf("permission-notes.yaml: middleware %q needs a name and a reason", m.Name))
 		}
 	}
-	return errors.Join(errs...)
+	return errs
 }
 
 func checkSources(what string, sources []string) []error {
@@ -583,23 +606,31 @@ func checkVocabulary(vocab map[string]PermissionInfo) []error {
 	}
 	sort.Strings(names)
 	for _, name := range names {
-		info := vocab[name]
-		if info.Scope != ScopeGlobal && info.Scope != ScopeEnvironment {
-			errs = append(errs, fmt.Errorf("permissions.yaml: permission %q has scope %q, not global or environment", name, info.Scope))
-		}
-		if !sort.StringsAreSorted(info.Roles) {
-			errs = append(errs, fmt.Errorf("permissions.yaml: the roles of %q are not sorted", name))
-		}
-		if !slices.Contains(info.Roles, BuiltInAdminRole) {
-			errs = append(errs, fmt.Errorf("permissions.yaml: %s, which holds every permission, does not hold %q", BuiltInAdminRole, name))
-		}
-		if len(info.ResourceTypes) > 0 && info.Scope != ScopeEnvironment {
-			errs = append(errs, fmt.Errorf("permissions.yaml: %q is global, yet lists resource types %v", name, info.ResourceTypes))
-		}
-		for _, rt := range info.ResourceTypes {
-			if !slices.Contains(ResourceTypes, rt) {
-				errs = append(errs, fmt.Errorf("permissions.yaml: %q lists resource type %q, which is none of %v", name, rt, ResourceTypes))
-			}
+		errs = append(errs, vocab[name].check(name)...)
+	}
+	return errs
+}
+
+// check checks the vocabulary's entry for the permission name: its scope,
+// its roles, sorted and with the built-in administrator, and its resource
+// types, known ones and only on an environment permission.
+func (info PermissionInfo) check(name string) []error {
+	var errs []error
+	if info.Scope != ScopeGlobal && info.Scope != ScopeEnvironment {
+		errs = append(errs, fmt.Errorf("permissions.yaml: permission %q has scope %q, not global or environment", name, info.Scope))
+	}
+	if !sort.StringsAreSorted(info.Roles) {
+		errs = append(errs, fmt.Errorf("permissions.yaml: the roles of %q are not sorted", name))
+	}
+	if !slices.Contains(info.Roles, BuiltInAdminRole) {
+		errs = append(errs, fmt.Errorf("permissions.yaml: %s, which holds every permission, does not hold %q", BuiltInAdminRole, name))
+	}
+	if len(info.ResourceTypes) > 0 && info.Scope != ScopeEnvironment {
+		errs = append(errs, fmt.Errorf("permissions.yaml: %q is global, yet lists resource types %v", name, info.ResourceTypes))
+	}
+	for _, rt := range info.ResourceTypes {
+		if !slices.Contains(ResourceTypes, rt) {
+			errs = append(errs, fmt.Errorf("permissions.yaml: %q lists resource type %q, which is none of %v", name, rt, ResourceTypes))
 		}
 	}
 	return errs
@@ -682,6 +713,29 @@ func (inv *Inventory) checkArgument(id string, a ActionAccess, routes []string) 
 	if a.Access != AccessPermission && a.Access != AccessAdmin {
 		errs = append(errs, fmt.Errorf("permissions.yaml: %s has access %s and an argument that chooses its permission", id, a.Access))
 	}
+	errs = append(errs, a.checkValues(id)...)
+	for _, route := range routes {
+		op, ok := inv.Spec.Operation(route)
+		if !ok {
+			continue
+		}
+		enum, found := inputEnum(op.InputSchema(), a.Argument)
+		if !found {
+			errs = append(errs, fmt.Errorf("permissions.yaml: %s chooses its permission by %s, which operation %s takes as no argument with listed values", id, a.Argument, route))
+			continue
+		}
+		if strings.Join(enum, " ") != strings.Join(sortedMapKeys(a.Values), " ") {
+			errs = append(errs, fmt.Errorf("permissions.yaml: %s has values %v for %s, operation %s allows %v", id, sortedMapKeys(a.Values), a.Argument, route, enum))
+		}
+	}
+	return errs
+}
+
+// checkValues checks the permissions of each value of the entry's argument:
+// some and sorted for each, not the same for all, and together exactly the
+// entry's Permissions.
+func (a ActionAccess) checkValues(id string) []error {
+	var errs []error
 	union := map[string]bool{}
 	distinct := map[string]bool{}
 	for v, perms := range a.Values {
@@ -698,20 +752,6 @@ func (inv *Inventory) checkArgument(id string, a ActionAccess, routes []string) 
 	}
 	if want := sortedMapKeys(union); strings.Join(want, " ") != strings.Join(a.Permissions, " ") {
 		errs = append(errs, fmt.Errorf("permissions.yaml: %s lists permissions %v, its values need %v", id, a.Permissions, want))
-	}
-	for _, route := range routes {
-		op, ok := inv.Spec.Operation(route)
-		if !ok {
-			continue
-		}
-		enum, found := inputEnum(op.InputSchema(), a.Argument)
-		if !found {
-			errs = append(errs, fmt.Errorf("permissions.yaml: %s chooses its permission by %s, which operation %s takes as no argument with listed values", id, a.Argument, route))
-			continue
-		}
-		if strings.Join(enum, " ") != strings.Join(sortedMapKeys(a.Values), " ") {
-			errs = append(errs, fmt.Errorf("permissions.yaml: %s has values %v for %s, operation %s allows %v", id, sortedMapKeys(a.Values), a.Argument, route, enum))
-		}
 	}
 	return errs
 }
@@ -763,11 +803,27 @@ func (inv *Inventory) checkRouteAccess(id string, a ActionAccess, route string, 
 func (p *Permissions) Marshal() []byte {
 	var b bytes.Buffer
 	b.WriteString(permissionsHeader)
+	p.writeCounts(&b)
+	fmt.Fprintf(&b, "arcane: %s\npermissions:\n", p.Arcane)
+	for _, name := range sortedMapKeys(p.Vocabulary) {
+		b.WriteString(vocabularyLine(name, p.Vocabulary[name]))
+	}
+	b.WriteString("actions:\n")
+	for _, id := range sortedMapKeys(p.Actions) {
+		writeActionLine(&b, id, p.Actions[id])
+	}
+	return b.Bytes()
+}
+
+// writeCounts writes the counts of the header, as comments: the actions by
+// access class and by credentials, the permissions, and the actions with a
+// global-only permission or one chosen by an argument.
+func (p *Permissions) writeCounts(b *bytes.Buffer) {
 	counts := map[string]int{}
 	for _, a := range p.Actions {
 		counts[a.Access]++
 	}
-	fmt.Fprintf(&b, "#\n# %d actions: %d need a permission, %d a global administrator, %d a\n# signed-in caller, %d no authentication. %d permissions, %d of them\n# environment-scoped.\n",
+	fmt.Fprintf(b, "#\n# %d actions: %d need a permission, %d a global administrator, %d a\n# signed-in caller, %d no authentication. %d permissions, %d of them\n# environment-scoped.\n",
 		len(p.Actions), counts[AccessPermission], counts[AccessAdmin], counts[AccessAuthenticated], counts[AccessPublic],
 		len(p.Vocabulary), p.envScoped())
 	byCreds, global, byArgument := map[string]int{}, 0, 0
@@ -788,36 +844,32 @@ func (p *Permissions) Marshal() []byte {
 		if i == 0 {
 			sep = ""
 		}
-		fmt.Fprintf(&b, "%s %d %s", sep, byCreds[k], k)
+		fmt.Fprintf(b, "%s %d %s", sep, byCreds[k], k)
 	}
-	fmt.Fprintf(&b, ".\n# %d with a permission only a global grant satisfies, %d with permissions chosen\n# by an argument.\n", global, byArgument)
-	fmt.Fprintf(&b, "arcane: %s\npermissions:\n", p.Arcane)
-	for _, name := range sortedMapKeys(p.Vocabulary) {
-		b.WriteString(vocabularyLine(name, p.Vocabulary[name]))
+	fmt.Fprintf(b, ".\n# %d with a permission only a global grant satisfies, %d with permissions chosen\n# by an argument.\n", global, byArgument)
+}
+
+// writeActionLine writes the permissions.yaml line of the action id: its
+// access and routes, and each of the other fields that it has.
+func writeActionLine(b *bytes.Buffer, id string, a ActionAccess) {
+	fmt.Fprintf(b, "  %s: {access: %s", id, a.Access)
+	if len(a.Permissions) > 0 {
+		fmt.Fprintf(b, ", permissions: [%s]", strings.Join(a.Permissions, ", "))
 	}
-	b.WriteString("actions:\n")
-	for _, id := range sortedMapKeys(p.Actions) {
-		a := p.Actions[id]
-		fmt.Fprintf(&b, "  %s: {access: %s", id, a.Access)
-		if len(a.Permissions) > 0 {
-			fmt.Fprintf(&b, ", permissions: [%s]", strings.Join(a.Permissions, ", "))
+	if a.Argument != "" {
+		values := make([]string, 0, len(a.Values))
+		for _, v := range sortedMapKeys(a.Values) {
+			values = append(values, fmt.Sprintf("%s: [%s]", v, strings.Join(a.Values[v], ", ")))
 		}
-		if a.Argument != "" {
-			values := make([]string, 0, len(a.Values))
-			for _, v := range sortedMapKeys(a.Values) {
-				values = append(values, fmt.Sprintf("%s: [%s]", v, strings.Join(a.Values[v], ", ")))
-			}
-			fmt.Fprintf(&b, ", argument: %s, values: {%s}", a.Argument, strings.Join(values, ", "))
-		}
-		if len(a.Global) > 0 {
-			fmt.Fprintf(&b, ", global: [%s]", strings.Join(a.Global, ", "))
-		}
-		if len(a.Credentials) > 0 {
-			fmt.Fprintf(&b, ", credentials: [%s]", strings.Join(a.Credentials, ", "))
-		}
-		fmt.Fprintf(&b, ", routes: [%s], sources: [%s]}\n", strings.Join(a.Routes, ", "), strings.Join(a.Sources, ", "))
+		fmt.Fprintf(b, ", argument: %s, values: {%s}", a.Argument, strings.Join(values, ", "))
 	}
-	return b.Bytes()
+	if len(a.Global) > 0 {
+		fmt.Fprintf(b, ", global: [%s]", strings.Join(a.Global, ", "))
+	}
+	if len(a.Credentials) > 0 {
+		fmt.Fprintf(b, ", credentials: [%s]", strings.Join(a.Credentials, ", "))
+	}
+	fmt.Fprintf(b, ", routes: [%s], sources: [%s]}\n", strings.Join(a.Routes, ", "), strings.Join(a.Sources, ", "))
 }
 
 func (p *Permissions) envScoped() int {

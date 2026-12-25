@@ -178,25 +178,9 @@ func (inv *Inventory) check() error {
 func (inv *Inventory) checkMappings() (errs []error, ids map[string]string) {
 	ids = map[string]string{}
 	for _, op := range inv.Spec.Operations() {
-		m, ok := inv.Mappings[op.ID]
-		if _, allowed := inv.Allow[op.ID]; allowed {
-			if ok {
-				errs = append(errs, fmt.Errorf("operation %q (%s %s) is both mapped in api/actions.yaml and allowlisted", op.ID, op.Method, op.Path))
-			}
-			continue
+		if err := inv.checkMapping(op, ids); err != nil {
+			errs = append(errs, err)
 		}
-		if !ok {
-			errs = append(errs, fmt.Errorf("operation %q (%s %s) has no entry in api/actions.yaml", op.ID, op.Method, op.Path))
-			continue
-		}
-		if m.Domain == "" || m.Action == "" {
-			errs = append(errs, fmt.Errorf("actions.yaml: %q needs domain and action", op.ID))
-			continue
-		}
-		if other, dup := ids[m.ID()]; dup {
-			errs = append(errs, fmt.Errorf("actions.yaml: %q and %q both map to %s", other, op.ID, m.ID()))
-		}
-		ids[m.ID()] = op.ID
 	}
 	for opID := range inv.Mappings {
 		if _, ok := inv.Spec.Operation(opID); !ok {
@@ -204,6 +188,30 @@ func (inv *Inventory) checkMappings() (errs []error, ids map[string]string) {
 		}
 	}
 	return errs, ids
+}
+
+// checkMapping checks the mapping of one operation and notes its action ID
+// in ids, which holds the ones seen before, with their operation IDs.
+func (inv *Inventory) checkMapping(op *openapi.Operation, ids map[string]string) error {
+	m, mapped := inv.Mappings[op.ID]
+	if _, allowed := inv.Allow[op.ID]; allowed {
+		if mapped {
+			return fmt.Errorf("operation %q (%s %s) is both mapped in api/actions.yaml and allowlisted", op.ID, op.Method, op.Path)
+		}
+		return nil
+	}
+	if !mapped {
+		return fmt.Errorf("operation %q (%s %s) has no entry in api/actions.yaml", op.ID, op.Method, op.Path)
+	}
+	if m.Domain == "" || m.Action == "" {
+		return fmt.Errorf("actions.yaml: %q needs domain and action", op.ID)
+	}
+	other, dup := ids[m.ID()]
+	ids[m.ID()] = op.ID
+	if dup {
+		return fmt.Errorf("actions.yaml: %q and %q both map to %s", other, op.ID, m.ID())
+	}
+	return nil
 }
 
 // checkExtra checks that every extra route is either implemented, with an

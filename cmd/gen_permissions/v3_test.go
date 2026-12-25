@@ -122,7 +122,7 @@ func TestGenerate_AnArgumentChoosesThePermission(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := `Argument: "action", Values: []accessValue{{Value: "start", Permissions: []string{"things:start"}}, {Value: "stop", Permissions: []string{"things:stop"}}, {Value: "unpause", Permissions: []string{"things:start"}}}`; !strings.Contains(string(table), want) {
+	if want := `Argument: "action", Values: []accessValue{{Value: "start", Permissions: []string{permThingsStart}}, {Value: "stop", Permissions: []string{permThingsStop}}, {Value: "unpause", Permissions: []string{permThingsStart}}}`; !strings.Contains(string(table), want) {
 		t.Errorf("table without %q:\n%s", want, table)
 	}
 }

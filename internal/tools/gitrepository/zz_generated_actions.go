@@ -28,6 +28,12 @@ const (
 	ActionUpdate              = "git_repository.update"
 )
 
+// Values that several actions share.
+const (
+	pathGitopsRepositoriesId = "/gitops/repositories/{id}"
+	sinceV340                = "v3.4.0"
+)
+
 // generatedSpecs returns the declarations derived from the Arcane spec
 // and api/actions.yaml. Operation and InputSchema are attached when the
 // catalog is built.
@@ -57,7 +63,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		{
 			ID: ActionCredentialCreate, Domain: Domain, Action: "credential_create",
 			OperationID: "createGitCredential", Method: "POST", Path: "/gitops/credentials",
-			Since:       "v3.4.0",
+			Since:       sinceV340,
 			Title:       "Create Git credential",
 			Description: "Save a host-bound Git credential",
 			Mutating:    true, Destructive: false, Idempotent: false,
@@ -65,7 +71,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		{
 			ID: ActionCredentialDelete, Domain: Domain, Action: "credential_delete",
 			OperationID: "deleteGitCredential", Method: "DELETE", Path: "/gitops/credentials/{id}",
-			Since:       "v3.4.0",
+			Since:       sinceV340,
 			Title:       "Delete Git credential",
 			Description: "Delete an unused credential",
 			Mutating:    true, Destructive: true, Idempotent: true,
@@ -73,7 +79,7 @@ func generatedSpecs() []toolutil.ActionSpec {
 		{
 			ID: ActionCredentialList, Domain: Domain, Action: "credential_list",
 			OperationID: "listGitCredentials", Method: "GET", Path: "/gitops/credentials",
-			Since:       "v3.4.0",
+			Since:       sinceV340,
 			Title:       "List Git credentials",
 			Description: "List saved credentials without secrets",
 			Mutating:    false, Destructive: false, Idempotent: true,
@@ -89,21 +95,21 @@ func generatedSpecs() []toolutil.ActionSpec {
 		{
 			ID: ActionCredentialUpdate, Domain: Domain, Action: "credential_update",
 			OperationID: "updateGitCredential", Method: "PATCH", Path: "/gitops/credentials/{id}",
-			Since:       "v3.4.0",
+			Since:       sinceV340,
 			Title:       "Update Git credential",
 			Description: "Rotate a saved credential for all linked repositories",
 			Mutating:    true, Destructive: true, Idempotent: false,
 		},
 		{
 			ID: ActionDelete, Domain: Domain, Action: "delete",
-			OperationID: "deleteGitRepository", Method: "DELETE", Path: "/gitops/repositories/{id}",
+			OperationID: "deleteGitRepository", Method: "DELETE", Path: pathGitopsRepositoriesId,
 			Title:       "Delete a git repository",
 			Description: "Delete a git repository configuration by ID",
 			Mutating:    true, Destructive: true, Idempotent: true,
 		},
 		{
 			ID: ActionGet, Domain: Domain, Action: "get",
-			OperationID: "getGitRepository", Method: "GET", Path: "/gitops/repositories/{id}",
+			OperationID: "getGitRepository", Method: "GET", Path: pathGitopsRepositoriesId,
 			Title:       "Get a git repository",
 			Description: "Get a git repository by ID",
 			Mutating:    false, Destructive: false, Idempotent: true,
@@ -124,14 +130,14 @@ func generatedSpecs() []toolutil.ActionSpec {
 		},
 		{
 			ID: ActionTest, Domain: Domain, Action: "test",
-			OperationID: "gitRepositoryAction", Method: "POST", Path: "/gitops/repositories/{id}",
+			OperationID: "gitRepositoryAction", Method: "POST", Path: pathGitopsRepositoriesId,
 			Title:       "Test a git repository",
 			Description: "Test connectivity and authentication to a git repository",
 			Mutating:    true, Destructive: false, Idempotent: false,
 		},
 		{
 			ID: ActionUpdate, Domain: Domain, Action: "update",
-			OperationID: "updateGitRepository", Method: "PATCH", Path: "/gitops/repositories/{id}",
+			OperationID: "updateGitRepository", Method: "PATCH", Path: pathGitopsRepositoriesId,
 			Title:       "Update a git repository",
 			Description: "Update an existing git repository configuration",
 			Mutating:    true, Destructive: true, Idempotent: false,

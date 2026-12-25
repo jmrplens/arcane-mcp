@@ -498,17 +498,23 @@ func (s *stdinFilter) noteOwed(lines [][]byte) {
 			case req.ID.IsValid() && req.Method != methodSubscriptionsListen:
 				s.owed.add(req.ID)
 			case req.Method == "notifications/cancelled":
-				var p struct {
-					RequestID any `json:"requestId"`
-				}
-				if json.Unmarshal(req.Params, &p) != nil {
-					continue
-				}
-				if id, err := jsonrpc.MakeID(p.RequestID); err == nil {
-					s.owed.forget(id)
-				}
+				s.forgetCancelled(req.Params)
 			}
 		}
+	}
+}
+
+// forgetCancelled drops from what is owed the request the params of a
+// notifications/cancelled name; params that name none change nothing.
+func (s *stdinFilter) forgetCancelled(params json.RawMessage) {
+	var p struct {
+		RequestID any `json:"requestId"`
+	}
+	if json.Unmarshal(params, &p) != nil {
+		return
+	}
+	if id, err := jsonrpc.MakeID(p.RequestID); err == nil {
+		s.owed.forget(id)
 	}
 }
 

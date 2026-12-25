@@ -41,6 +41,25 @@ func (v *verdict) notef(format string, args ...any) {
 // nil when the scan did not run.
 func checkRecord(rec *record, cat catalogInfo, decl declarations, static *staticResult, now time.Time) *verdict {
 	v := &verdict{}
+	checkCatalog(v, rec, cat)
+	if len(v.Findings) > 0 {
+		return v
+	}
+	checkStatuses(v, rec, decl)
+	checkRun(v, rec, now)
+	var testFuncs []string
+	if static != nil {
+		checkAgainstStatic(v, rec, static)
+		testFuncs = static.TestFuncs
+	}
+	checkSkips(v, rec, decl.skips, testFuncs)
+	return v
+}
+
+// checkCatalog holds the record to the catalog's actions: every one of them
+// and no other, each under its domain, with a cell of a known state on every
+// surface.
+func checkCatalog(v *verdict, rec *record, cat catalogInfo) {
 	for _, id := range cat.ids {
 		ar, ok := rec.Actions[id]
 		if !ok {
@@ -63,18 +82,6 @@ func checkRecord(rec *record, cat catalogInfo, decl declarations, static *static
 			v.failf("record-stale: the record holds %s, which the catalog no longer has: fold a new record (make test-e2e e2e-coverage-record)", id)
 		}
 	}
-	if len(v.Findings) > 0 {
-		return v
-	}
-	checkStatuses(v, rec, decl)
-	checkRun(v, rec, now)
-	var testFuncs []string
-	if static != nil {
-		checkAgainstStatic(v, rec, static)
-		testFuncs = static.TestFuncs
-	}
-	checkSkips(v, rec, decl.skips, testFuncs)
-	return v
 }
 
 // checkStatuses compares the record's statuses with a fresh classification
@@ -88,26 +95,29 @@ func checkStatuses(v *verdict, rec *record, decl declarations) {
 			stale = true
 			v.failf("record-classification: %s is %s in the record but %s under the current declarations: make gen-e2e-coverage-page", id, ar.Status, status)
 		}
-		if _, listed := decl.untested[id]; listed && (status == statusCovered || status == statusExercised) {
-			v.failf("untested-covered: untested.yaml lists %s, but the record shows it succeeded on every surface: drop the entry", id)
-		}
-		if status == statusUntested && hasSuccess(ar) {
-			v.notef("untested-partial: untested.yaml lists %s, and the record shows it succeeded on some surfaces", id)
-		}
-		if gapStatuses[status] {
-			v.failf("coverage-gap: %s is %s in the recorded run (%s)", id, status, describeCells(ar))
-		}
+		checkStatus(v, id, ar, status, decl)
 	}
-	if !stale {
-		got := summarize(rec)
-		if !summaryEqual(got, rec.Summary) {
-			v.failf("record-summary: the summary does not match the actions: make gen-e2e-coverage-page")
-		}
+	if !stale && !summaryEqual(summarize(rec), rec.Summary) {
+		v.failf("record-summary: the summary does not match the actions: make gen-e2e-coverage-page")
 	}
 	for _, n := range intermittentNotes(rec, decl) {
 		v.notef("%s", n)
 	}
 	checkEnvironmentUnused(v, rec, decl)
+}
+
+// checkStatus reports an action whose current status is a gap, or does not
+// fit its entry in untested.yaml.
+func checkStatus(v *verdict, id string, ar *actionRecord, status string, decl declarations) {
+	if _, listed := decl.untested[id]; listed && (status == statusCovered || status == statusExercised) {
+		v.failf("untested-covered: untested.yaml lists %s, but the record shows it succeeded on every surface: drop the entry", id)
+	}
+	if status == statusUntested && hasSuccess(ar) {
+		v.notef("untested-partial: untested.yaml lists %s, and the record shows it succeeded on some surfaces", id)
+	}
+	if gapStatuses[status] {
+		v.failf("coverage-gap: %s is %s in the recorded run (%s)", id, status, describeCells(ar))
+	}
 }
 
 // checkEnvironmentUnused notes each host-dependent declaration (not
