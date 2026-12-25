@@ -1,0 +1,174 @@
+# SonarCloud analysis of a pull request from a fork, once the owner approves it.
+#
+# GitHub gives such a pull request no OIDC token, so sonar.yml measures its
+# coverage and stops there. When that run ends, this workflow, which GitHub
+# always takes from main, checks the pull request, waits for the owner's
+# approval of its commit, and analyses it with this repository's identity. No
+# SonarCloud token is stored here either.
+#
+# The fork wrote the tree and the artifact, and its own copy of sonar.yml ran:
+# all of it is data here, and none of it is trusted (D44).
+#
+#   prepare     has a token that only reads. scripts/sonar-fork.sh, from main,
+#               asks GitHub's API for the pull request, refuses a tree with
+#               symbolic links or submodules, and checks the coverage. Its
+#               summary is what the owner reads before approving: the pull
+#               request, its exact head commit and all that commit changes.
+#   sonarcloud  can ask for the OIDC token, so it is behind the environment
+#               sonar-forks: GitHub starts it only when the owner approves. It
+#               first asks again whether the pull request is open and still at
+#               the approved commit. From the checkout of the fork's tree on,
+#               it runs pinned actions and no command, reads the scanner's
+#               settings from main, and has the tree in a directory that only
+#               the scanner reads.
+#
+# GitHub creates an environment that a job names and nobody set up, with no
+# protection. So `prepare` fails unless sonar-forks waits for the owner:
+# docs/repository-settings.md has the commands that create it.
+#
+# The question that opens the second job refuses an approval once the pull
+# request is closed or has another head commit. A newer push also cancels the
+# run that waits (concurrency), but only when its own SonarCloud run ends, and
+# a pull request with a merge conflict gets none. A run nobody answers fails
+# after 30 days, GitHub's limit.
+#
+# GitHub shows these runs on the commit of main they started from, not on the
+# pull request: one that failed or waits there says nothing about main.
+#
+# Dependency analysis (sonar.sca) stays off here whatever the plan turns on:
+# it runs the build tools it finds in the tree. The scanner leaves out what a
+# .gitignore of the tree matches, even a file git tracks, so that is off too
+# (sonar.scm.exclusions.disabled): a fork could hide a file with it.
+# safe.bareRepository keeps git from taking a directory of the tree for a
+# repository with settings of its own.
+#
+# The analysers still honour what is in the code, such as a //NOSONAR comment,
+# and the coverage is what the fork's run reported: the result is advice.
+#
+# test/release/sonar_fork_test.go holds the file to this, key by key. A change
+# to it takes effect only on main: a pull request cannot try it.
+
+name: SonarCloud (forks)
+
+on:
+  workflow_run:
+    workflows: [SonarCloud]
+    types: [completed]
+
+# One run for each branch of each fork, the newest, whether the older one is
+# running or waits for the approval. The fork chose the branch's name, which
+# enters no other line; the number of its repository keeps two forks with the
+# same branch name apart. All the workflows of a repository share these names,
+# so one that a fork changed could take this group and cancel a run in it: that
+# loses an analysis and gives no access.
+concurrency:
+  group: sonar-fork-${{ github.event.workflow_run.head_repository.id }}-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  prepare:
+    name: Check the fork's pull request
+    if: github.repository == 'jmrplens/arcane-mcp' && github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name != github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read # the artifact of the fork's run, and the environment
+      contents: read
+      pull-requests: read
+    outputs:
+      number: ${{ steps.check.outputs.number }}
+      sha: ${{ steps.check.outputs.sha }}
+    steps:
+      # main's commit: the script, and nothing of the fork's.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          sparse-checkout: scripts/sonar-fork.sh
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Check the pull request, its tree and its coverage
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/sonar-fork.sh check "$RUNNER_TEMP/checked/coverage.out"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.check.outputs.number != ''
+        with:
+          name: sonar-fork-coverage
+          path: ${{ runner.temp }}/checked/coverage.out
+          if-no-files-found: error
+          retention-days: 31 # an approval can come on the 30th day
+
+  sonarcloud:
+    name: SonarCloud (fork)
+    needs: [prepare]
+    if: github.repository == 'jmrplens/arcane-mcp' && needs.prepare.outputs.number != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: sonar-forks # waits for the owner's approval
+    permissions:
+      contents: read
+      id-token: write # the OIDC token SonarCloud exchanges for its own
+      pull-requests: read # whether the approved commit is still the head
+    steps:
+      # main's commit: the script and the scanner's settings.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          sparse-checkout: |
+            scripts/sonar-fork.sh
+            sonar-project.properties
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      # The job's only command: main's, and before anything of the fork's.
+      - name: Refuse an approval that came too late
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ needs.prepare.outputs.number }}
+        run: scripts/sonar-fork.sh confirm "$NUMBER"
+      # Data: no step runs, builds or takes a setting from this directory.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+          path: fork
+          # Full history: Sonar's new-code period and blame need it.
+          fetch-depth: 0
+          persist-credentials: false
+          allow-unsafe-pr-checkout: true # declared in cmd/audit_workflow_pins/policy.go
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: sonar-fork-coverage
+          path: ${{ runner.temp }}/sonar-coverage
+      # Right before the scan: the token it returns is short-lived. The
+      # environment changes the subject of the OIDC token, which SonarCloud
+      # does not read: it looks up the repository's number.
+      - name: SonarCloud token
+        id: auth
+        uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad # v1.2.0
+        with:
+          export-env: false # only the scan step gets the token
+      # What the arguments set wins over every file. Only a number and a commit
+      # that `prepare` checked enter them: the action splits the text at
+      # quotes, which a branch name may hold. The revision puts SonarCloud's
+      # check on the pull request's commit.
+      - name: SonarCloud scan
+        uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
+        with:
+          projectBaseDir: ${{ github.workspace }}/fork
+          args: >-
+            -Dproject.settings=${{ github.workspace }}/sonar-project.properties
+            -Dsonar.go.coverage.reportPaths=${{ runner.temp }}/sonar-coverage/coverage.out
+            -Dsonar.pullrequest.key=${{ needs.prepare.outputs.number }}
+            -Dsonar.pullrequest.branch=pr-${{ needs.prepare.outputs.number }}
+            -Dsonar.pullrequest.base=main
+            -Dsonar.scm.revision=${{ needs.prepare.outputs.sha }}
+            -Dsonar.sca.enabled=false
+            -Dsonar.scm.exclusions.disabled=true
+        env:
+          SONAR_HOST_URL: https://sonarcloud.io
+          SONAR_TOKEN: ${{ steps.auth.outputs.sonar-token }}
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: safe.bareRepository
+          GIT_CONFIG_VALUE_0: explicit

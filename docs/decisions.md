@@ -250,9 +250,48 @@ pinned by commit, no credential left behind by a checkout, every download
 checked against a digest before use, and no unpinned code or shared cache in a
 job that can write or publish. A workflow is the shortest way into a release,
 so these rules are a gate and not a convention. An exception is declared in
-`policy.go` with its reason. There is one: the OpenSSF Scorecard action, whose
+`policy.go` with its reason. There are two: the OpenSSF Scorecard action, whose
 image only a tag names, in a job that can write nothing but its own OIDC
-identity.
+identity, and the job below that checks out a fork's code.
+
+A fork's code runs only where GitHub gives a fork's pull request a token that
+reads and nothing more. One workflow with this repository's identity takes such
+code, as data: `sonar-fork.yml` analyses a fork's pull request with SonarCloud
+once its tests have run and the owner has approved its commit. A first job,
+whose token only reads, takes the pull request from GitHub's API, leaves a
+commit alone that an open pull request from this repository also has, because
+SonarCloud's check belongs to the commit, refuses a tree with symbolic links or
+submodules, and checks the coverage line by line. The job with the OIDC
+identity reads the scanner's settings from `main`, and has the scanner ignore
+the `.gitignore` files of the tree, which would otherwise hide code from it.
+Once the tree is there it runs published actions and no command. The audit
+refuses such a checkout in any other job.
+
+Every such analysis waits for the owner, because the job reads a stranger's
+files beside this repository's identity. The job is behind the environment
+`sonar-forks`, which holds no secret: GitHub starts it, and lets it ask for an
+OIDC token, only after the approval. The first job's summary shows what is
+approved: the pull request, its exact head commit and the changes up to it. The
+approval is for that commit: the approved job first asks GitHub again, and fails
+if the pull request is closed or has moved on. A newer push normally cancels the
+run that waits as well, once its own SonarCloud run ends, but nothing depends on
+that: a pull request with a merge conflict gets no such run. GitHub creates a
+missing environment with no protection, so the first job also fails unless the
+owner is the environment's only reviewer and `main` its only branch. The
+approval guards this job and no other: SonarCloud gives its token to any job of
+this repository that can ask for the OIDC one, so who may write to the
+repository is still what protects the project there.
+
+GitHub shows these runs on the commit of `main` they started from, not on the
+pull request. One that failed or waits there says nothing about `main`, and a
+fork can cause it. No gate reads them.
+
+Two things are left. The result is advice: the fork's own run reported the
+coverage, and a mark in the code such as `//NOSONAR` still silences a finding.
+And SonarCloud's analysers are trusted: a flaw in one of them could let a fork's
+file run code beside that identity. It reads no stored secret and cannot write
+to the repository, but a service that trusts every workflow of this repository
+would accept it.
 
 ## D45: Updates wait seven days
 

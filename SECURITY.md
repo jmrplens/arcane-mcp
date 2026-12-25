@@ -343,11 +343,11 @@ repository built.
 
 - Every GitHub Action is pinned to a commit SHA, and `cmd/audit_workflow_pins`
   (in `make check` and CI) holds nine rules over the workflows: pins,
-  credential-less checkouts, the Dependabot cooldown, no code resolved at run
-  time in a credentialed job (the GoReleaser hooks included), checked
-  downloads, images by digest, no caches in credentialed jobs, the
-  workflow shape, and conditions on the events a workflow runs on with no
-  checkout under `pull_request_target` (D44).
+  checkouts that keep no credential and take no fork's code but as data, the
+  Dependabot cooldown, no code resolved at run time in a credentialed job (the
+  GoReleaser hooks included), checked downloads, images by digest, no caches in
+  credentialed jobs, the workflow shape, and conditions on the events a
+  workflow runs on with no checkout under `pull_request_target` (D44).
 - Base images are pinned by digest, and the image is distroless static,
   non-root, without a shell (D31, D45).
 - Releases are built from a tag on `main` by the release workflow: keyless
@@ -546,7 +546,25 @@ documentation.
 - The SonarCloud analysis stores no token. `sonar.yml` exchanges GitHub's OIDC
   token for a short-lived one that can only analyse this project, in a job
   that runs no code of the repository. The tests run in another job, which
-  cannot ask for the token, and a pull request from a fork is not analysed.
+  cannot ask for the token.
+- A pull request from a fork gets no OIDC token, so `sonar-fork.yml` analyses
+  it afterwards, from `main` (D44), and only once the maintainer approves its
+  commit: the job that can ask for the token is behind the environment
+  `sonar-forks`, and the workflow fails if that environment does not wait for
+  the maintainer. The approval is for one commit, and it is refused if the pull
+  request has been closed or has a newer one. Everything the fork wrote is data
+  there. The pull request is the one GitHub's API names for the commit, never a
+  number the fork gives, and a commit that is also the head of an open pull
+  request from this repository keeps the result it has there. A tree with
+  symbolic links or submodules is refused, and so is a coverage file with a
+  line that is not coverage. Once it has the fork's tree, the job that can ask
+  for the token runs published actions only, with the scanner's settings from
+  `main`, the tree's `.gitignore` files not applied, and SonarCloud's
+  dependency analysis off, because that one runs build tools. Two limits
+  remain. SonarCloud's result on a fork is advice: the coverage is what the
+  fork's own run reported, and the analysers honour marks in the code
+  (`//NOSONAR`) and skip some file names (`*.pb.go`). And a flaw in one of
+  those analysers could let a file run code beside that job's identity.
 
 ### Licences
 

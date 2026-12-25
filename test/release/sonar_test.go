@@ -93,6 +93,13 @@ func sonarProblems(text string) []string {
 		return append(problems, fmt.Sprintf("the scan job uses %q", actions))
 	}
 
+	// Both read the pull request's head commit, not its merge with main: a
+	// fork's is scanned at it, and the coverage has to count the same lines.
+	for id, checkout := range map[string]step{"coverage": coverage.Steps[0], "scan": scan.Steps[0]} {
+		hold(checkout.With["ref"] == "${{ github.event.pull_request.head.sha || github.sha }}",
+			"the %s job checks out %q", id, checkout.With["ref"])
+	}
+
 	auth, scanner := scan.Steps[2], scan.Steps[3]
 	hold(auth.With["export-env"] == "false", "the token is exported to every later step")
 	hold(auth.ID == "auth" && scanner.Env["SONAR_TOKEN"] == "${{ steps.auth.outputs.sonar-token }}",
@@ -131,6 +138,7 @@ func TestSonarProblems_EachRuleBroken_Named(t *testing.T) {
 	const (
 		identity = "      id-token: write # the OIDC token SonarCloud exchanges for its own\n"
 		auth     = "      - name: SonarCloud token\n"
+		headRef  = "          ref: ${{ github.event.pull_request.head.sha || github.sha }}\n"
 	)
 	for _, tt := range []struct{ name, old, new, want string }{
 		{"a trigger that gives forks a token", "  pull_request:\n", "  pull_request_target:\n", "it runs on"},
@@ -144,6 +152,8 @@ func TestSonarProblems_EachRuleBroken_Named(t *testing.T) {
 		{"a scan of a fork", " && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)", "", "the scan job runs if"},
 		{"a command beside the token", auth, "      - run: go run ./cmd/audit_dco\n" + auth, "step 2 of the scan job runs commands"},
 		{"a local action beside the token", auth, "      - uses: ./.github/actions/x\n" + auth, "the scan job uses"},
+		{"coverage of the merge", headRef + "          fetch-depth: 0\n", "          fetch-depth: 0\n", "the coverage job checks out"},
+		{"a scan of the merge", headRef + "          # Full", "          # Full", "the scan job checks out"},
 		{"an exported token", "export-env: false", "export-env: true", "exported to every later step"},
 		{"a renamed exchange", "        id: auth\n", "        id: login\n", "not the exchanged one"},
 		{"no coverage file", "if-no-files-found: error", "if-no-files-found: warn", "does not end by uploading"},

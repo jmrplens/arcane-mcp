@@ -889,6 +889,62 @@ func TestRun_Directory_ExitCodes(t *testing.T) {
 	}
 }
 
+// TestAuditCheckouts_ForkTree_DeclaredJobRunningNothing: a fork's commit
+// enters a privileged run only in a job policy.go declares, and that job runs
+// nothing the fork could have written.
+func TestAuditCheckouts_ForkTree_DeclaredJobRunningNothing(t *testing.T) {
+	const pin = "@" + sha + " # v7\n"
+	checkout := func(action, flag string) string {
+		return "      - uses: " + action + pin + "        with:\n          persist-credentials: false\n          " + flag + "\n"
+	}
+	workflow := func(steps ...string) string {
+		return "permissions: {}\njobs:\n  scan:\n    steps:\n" + strings.Join(steps, "")
+	}
+	fork := checkout("actions/checkout", "allow-unsafe-pr-checkout: true")
+	declared := policy{forkCheckouts: map[string]string{"w.yml/scan": "read as data"}}
+	const (
+		undeclared = "takes a fork's code into a run"
+		runs       = "a job that checks out a fork's tree runs published actions only"
+		unneeded   = "forkCheckouts declares w.yml/scan, which checks out no fork's tree"
+	)
+	for _, tt := range []struct {
+		name, workflow string
+		pol            policy
+		want           []string // "line message", in order
+	}{
+		{"declared", workflow(fork), declared, nil},
+		{"declared, with published actions", workflow("      - uses: a/b"+pin, fork), declared, nil},
+		{"undeclared", workflow(fork), policy{}, []string{"5 " + undeclared}},
+		{"undeclared, by an expression", workflow(checkout("actions/checkout", "allow-unsafe-pr-checkout: ${{ inputs.fork }}")), policy{}, []string{"5 " + undeclared}},
+		{"undeclared, in another case", workflow(checkout("Actions/Checkout", "Allow-Unsafe-PR-Checkout: TRUE")), policy{}, []string{"5 " + undeclared}},
+		{"undeclared, declared only for credentials", workflow(fork), policy{checkoutCredentials: map[string]string{"w.yml/scan": "pushes"}}, []string{"5 " + undeclared, "0 checkoutCredentials declares w.yml/scan"}},
+		{"refused by the action", workflow(checkout("actions/checkout", "allow-unsafe-pr-checkout: False")), policy{}, nil},
+		{"a command after it", workflow(fork, "      - run: true\n"), declared, []string{"9 job scan step 2: " + runs}},
+		{"a command before it", workflow("      - run: true\n", fork), declared, nil},
+		{"a command between two", workflow(fork, "      - run: true\n", fork), declared, []string{"9 job scan step 2: " + runs}},
+		{"a local action", workflow(fork, "      - uses: ./fork/action\n"), declared, []string{"9 " + runs}},
+		{"a local action before it", workflow("      - uses: ./action\n", fork), declared, []string{"5 job scan step 1: " + runs}},
+		{"a container", workflow(fork, "      - uses: docker://alpine@sha256:"+strings.Repeat("a", 64)+"\n"), declared, []string{"9 " + runs}},
+		{"declared for nothing", workflow("      - uses: actions/checkout" + pin + "        with:\n          persist-credentials: false\n"), declared, []string{"0 " + unneeded}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			rep := audit(t, tt.workflow, nil, tt.pol)
+			var got []string
+			for _, f := range rep.findings {
+				got = append(got, fmt.Sprintf("%d %s", f.line, f.msg))
+			}
+			ok := len(got) == len(tt.want)
+			for i := range min(len(got), len(tt.want)) {
+				line, msg, _ := strings.Cut(tt.want[i], " ")
+				ok = ok && strings.HasPrefix(got[i], line+" ") && strings.Contains(got[i], msg)
+			}
+			if !ok {
+				t.Errorf("findings %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
 // TestRepositoryWorkflows_Clean is the gate itself: this repository's
 // workflows and dependabot.yml break no rule.
 func TestRepositoryWorkflows_Clean(t *testing.T) {
@@ -900,7 +956,7 @@ func TestRepositoryWorkflows_Clean(t *testing.T) {
 
 // TestRepoPolicy_Reasons holds every declared exception to a reason.
 func TestRepoPolicy_Reasons(t *testing.T) {
-	for _, m := range []map[string]string{repoPolicy.checkoutCredentials, repoPolicy.readOnlySecrets, repoPolicy.taggedImages} {
+	for _, m := range []map[string]string{repoPolicy.checkoutCredentials, repoPolicy.forkCheckouts, repoPolicy.readOnlySecrets, repoPolicy.taggedImages} {
 		for k, why := range m {
 			if strings.TrimSpace(why) == "" {
 				t.Errorf("%s has no reason", k)

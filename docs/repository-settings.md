@@ -1,8 +1,9 @@
 # Repository settings
 
 Some of the project's rules are settings of the GitHub repository, not files
-in it. No commit can apply them and no check in CI can read them, because the
-token of a workflow cannot have the Administration permission. This page
+in it. No commit can apply them and no check in CI can read them, except for
+one [environment](#pages-and-environments), because the token of a workflow
+cannot have the Administration permission. This page
 lists the settings the repository is meant to have, why, and the commands that
 set and check them. It is a list for the maintainer: a setting is in place
 only when its check says so.
@@ -64,8 +65,9 @@ The required checks are:
 
 Fuzzing, CodeQL, SonarCloud and the image build also run on pull requests, but
 they are not required: the list of fuzz targets changes, CodeQL depends on a
-variable, SonarCloud on a setting of its own organization and is skipped on a
-fork's pull request, and the image build runs only when its files change.
+variable, SonarCloud on a setting of its own organization and, for a fork's
+pull request, on the maintainer's approval, and the image build runs only when
+its files change.
 
 `protect-main.json`:
 
@@ -183,6 +185,24 @@ with a "Bypassed rule violations" notice, which is expected.
   needs two settings there, not here: the project is bound to this repository,
   and the organization has "Enable secretless analysis for GitHub Actions" on.
   Without either, the `SonarCloud` job fails and names the one that is missing.
+- `sonar-fork.yml` does the same for a pull request from a fork, once its
+  `SonarCloud` run has ended and the maintainer has approved the commit in the
+  environment `sonar-forks` ([below](#pages-and-environments)). It takes effect
+  only from `main`. GitHub tells the maintainer that a run waits. The run's
+  page, under `SonarCloud (forks)` in the Actions tab, has a summary with the
+  pull request, its exact head commit and the changes up to that commit: read
+  them, then approve or reject with "Review deployments". An approval covers
+  that commit only. It is refused, and the run fails, when the pull request has
+  been closed or has a newer commit. The newer one waits for an approval of its
+  own once its `SonarCloud` run passes, and GitHub starts that run only when the
+  pull request has no merge conflict with `main`. A run without an answer fails
+  after 30 days: to have the commit analysed after that, close and reopen the
+  pull request. The pull request shows none of these failures and only lacks
+  SonarCloud's check. GitHub shows them on the commit of `main` that the run
+  started from, usually the latest one: a `SonarCloud (forks)` job that failed
+  or waits there says nothing about `main`. To stop analysing forks, delete the
+  file with its entry in `cmd/audit_workflow_pins/policy.go`, its script and its
+  test in `test/release`.
 
 ```bash
 gh api -X PUT "repos/$R/private-vulnerability-reporting"
@@ -227,7 +247,7 @@ gh api "repos/$R/actions/permissions/fork-pr-contributor-approval"
 
 `pages.yml` publishes the documentation site, so the source of GitHub Pages is
 GitHub Actions. It deploys only when the variable `PAGES_ENABLED` is `true`:
-without it the site is built and the deployment is skipped. There are three
+without it the site is built and the deployment is skipped. There are four
 environments:
 
 | Environment | Who may deploy to it | Used by |
@@ -235,6 +255,11 @@ environments:
 | `github-pages` | the branch `main` | `pages.yml` |
 | `release` | tags `v*` | the jobs of a release; it holds the release's secrets |
 | `release-rehearsal` | any | a rehearsal of the release; it holds no secret |
+| `sonar-forks` | the branch `main`, once the maintainer approves | `sonar-fork.yml`; it holds no secret |
+
+Create an environment before the workflow that names it reaches `main`. When a
+job names one that does not exist, GitHub creates it with no protection, and
+nothing waits.
 
 ```bash
 gh api -X POST "repos/$R/pages" -f build_type=workflow
@@ -248,6 +273,16 @@ gh api -X PUT "repos/$R/environments/release-rehearsal"
 gh variable set PAGES_ENABLED -R "$R" --body true
 ```
 
+`sonar-forks` waits for the maintainer. They may approve a run they started
+themselves (`prevent_self_review` is false), because nobody else can:
+
+```bash
+printf '{"reviewers":[{"type":"User","id":%s}],"prevent_self_review":false,"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}' \
+  "$(gh api "users/${R%%/*}" --jq .id)" \
+  | gh api -X PUT "repos/$R/environments/sonar-forks" --input -
+gh api -X POST "repos/$R/environments/sonar-forks/deployment-branch-policies" -f name=main -f type=branch
+```
+
 If the variable was set after the first push to `main`, publish the site with
 `gh workflow run pages.yml -R "$R"`.
 
@@ -257,8 +292,17 @@ Check:
 gh variable get PAGES_ENABLED -R "$R"
 gh api "repos/$R/pages" --jq .build_type
 gh api "repos/$R/environments" --jq '.environments[].name'
-gh api "repos/$R/environments/release/deployment-branch-policies" --jq '.branch_policies[] | {name, type}'
+for name in github-pages release sonar-forks; do
+  gh api "repos/$R/environments/$name/deployment-branch-policies" --jq '.branch_policies[] | {name, type}'
+done
+gh api "repos/$R/environments/sonar-forks" \
+  --jq '.protection_rules[] | select(.type == "required_reviewers") | {prevent_self_review, reviewers: [.reviewers[].reviewer.login]}'
 ```
+
+The last environment is also the one setting of this page that a workflow
+checks, since its token can read it. Every run of `sonar-fork.yml` that has a
+pull request to analyse fails before the job with the identity unless the
+maintainer is the only reviewer of `sonar-forks` and `main` its only branch.
 
 ## Releases
 

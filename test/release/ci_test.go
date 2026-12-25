@@ -279,6 +279,81 @@ func pushesToMain(t *testing.T) map[string]ciWorkflow {
 	return found
 }
 
+// environmentNames returns the environments a job may name: a name, the name
+// of a mapping, or each value an expression can give (`x && 'a' || 'b'`).
+func environmentNames(environment any) []string {
+	if m, ok := environment.(map[string]any); ok {
+		environment = m["name"]
+	}
+	text, _ := environment.(string)
+	if !strings.Contains(text, "${{") {
+		return []string{text}
+	}
+	var names []string
+	for _, m := range environmentValue.FindAllStringSubmatch(text, -1) {
+		names = append(names, m[1])
+	}
+	return names
+}
+
+var environmentValue = regexp.MustCompile(`(?:&&|\|\|) '([^']+)'`)
+
+func TestEnvironmentNames(t *testing.T) {
+	for _, tt := range []struct {
+		environment any
+		want        []string
+	}{
+		{"release", []string{"release"}},
+		{map[string]any{"name": "github-pages", "url": "x"}, []string{"github-pages"}},
+		{"${{ github.event_name == 'push' && 'release' || 'rehearsal' }}", []string{"release", "rehearsal"}},
+		{"${{ inputs.name }}", nil},
+	} {
+		if got := environmentNames(tt.environment); !slices.Equal(got, tt.want) {
+			t.Errorf("environmentNames(%v) = %q, want %q", tt.environment, got, tt.want)
+		}
+	}
+}
+
+// TestWorkflows_Environments_InRepositorySettings: GitHub creates an
+// environment that a job names and nobody set up, with no protection, so each
+// one has to be in the list the maintainer sets up, and nothing else.
+func TestWorkflows_Environments_InRepositorySettings(t *testing.T) {
+	page, err := os.ReadFile(filepath.Join(root, "docs", "repository-settings.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, table, _ := strings.Cut(strings.ReplaceAll(string(page), "\r\n", "\n"), "\n| Environment |")
+	table, _, _ = strings.Cut(table, "\n\n")
+	var listed []string
+	for _, m := range regexp.MustCompile("(?m)^\\| `([^`]+)` \\|").FindAllStringSubmatch(table, -1) {
+		listed = append(listed, m[1])
+	}
+	files, err := filepath.Glob(filepath.Join(root, ".github", "workflows", "*.y*ml"))
+	if err != nil || len(files) == 0 {
+		t.Fatalf("no workflows (%v)", err)
+	}
+	var named []string
+	for _, file := range files {
+		var wf ciWorkflow
+		load(t, ".github/workflows/"+filepath.Base(file), &wf)
+		for id, job := range wf.Jobs {
+			if job.Environment == nil {
+				continue
+			}
+			names := environmentNames(job.Environment)
+			if len(names) == 0 {
+				t.Errorf("%s: job %s names an environment this test cannot read: %v", filepath.Base(file), id, job.Environment)
+			}
+			named = append(named, names...)
+		}
+	}
+	slices.Sort(named)
+	slices.Sort(listed)
+	if named = slices.Compact(named); !slices.Equal(named, listed) {
+		t.Errorf("the workflows name the environments %q and docs/repository-settings.md lists %q", named, listed)
+	}
+}
+
 // guardProblem says what is wrong with when a job runs, or nothing: one that
 // writes to the repository or enters an environment waits for a repository
 // variable, and one that only proves its identity to a service waits for one

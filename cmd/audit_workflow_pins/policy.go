@@ -11,6 +11,10 @@ type policy struct {
 	// reason the job needs it (it pushes with it). An entry no job uses is a
 	// finding, so the list cannot outlive its reason.
 	checkoutCredentials map[string]string
+	// forkCheckouts names the jobs whose actions/checkout may take a fork's
+	// commit into a run with this repository's token (allowForkCheckout), each
+	// with the reason. An entry no job uses is a finding.
+	forkCheckouts map[string]string
 	// readOnlySecrets names the secrets that cannot write anything, each
 	// with the reason. Any other secret a job reads makes it credentialed.
 	readOnlySecrets map[string]string
@@ -30,6 +34,9 @@ var repoPolicy = policy{
 	// with a deploy key of its own, winget through komac and WINGET_TOKEN,
 	// and releases through gh/GoReleaser with GITHUB_TOKEN passed in env.
 	checkoutCredentials: map[string]string{},
+	forkCheckouts: map[string]string{
+		"sonar-fork.yml/sonarcloud": "SonarCloud reads the tree of a fork's pull request as data, once the owner has approved its commit; test/release/sonar_fork_test.go holds the job step by step (D44)",
+	},
 	readOnlySecrets: map[string]string{
 		"GITHUB_TOKEN":       "what it may do is the job's permissions block, which the write-permission half of the rule judges",
 		"DOCKERHUB_USERNAME": "an account name, not a credential",

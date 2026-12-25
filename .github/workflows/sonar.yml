@@ -10,6 +10,10 @@
 # the OIDC token, runs only pinned actions and no code of the repository.
 # test/release/sonar_test.go holds both to this.
 #
+# On a pull request from a fork only `coverage` runs. sonar-fork.yml, which
+# this workflow's end starts, takes the coverage from here and analyses it
+# once the owner approves.
+#
 # The exchange needs the SonarCloud project bound to this repository and
 # secretless analysis enabled in its organization; without them it fails.
 
@@ -35,8 +39,12 @@ jobs:
     permissions:
       contents: read
     steps:
+      # A pull request's head commit, not its merge with main: SonarCloud
+      # shows the result on that commit, and a fork's is scanned at it, so the
+      # coverage has to count the same lines.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
@@ -62,8 +70,9 @@ jobs:
     needs: [coverage]
     # GitHub gives a fork's pull request no OIDC token, and a copy of this
     # repository is not the one SonarCloud knows: the job is skipped there and
-    # the run still passes. A Dependabot pull request comes from a branch of
-    # this repository, so it is analysed like any other.
+    # the run still passes, which is what starts sonar-fork.yml for a fork. A
+    # Dependabot pull request comes from a branch of this repository, so it is
+    # analysed like any other.
     if: github.repository == 'jmrplens/arcane-mcp' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     # A hung scanner must not hold a runner for the six-hour default.
@@ -74,6 +83,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           # Full history: Sonar's new-code period and blame need it.
           fetch-depth: 0
           persist-credentials: false

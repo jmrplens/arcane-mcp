@@ -133,6 +133,13 @@ kind carries the lines.
   figures, and `make check` fails while they are stale. CI's `Ratchets` job
   compares both with the merge base of the pull request's base and head;
   `make check-ratchets` does it before you push (commit first: it reads git).
+- SonarCloud analyses the pull requests into `main`. For one from a fork the
+  result comes later than the other checks, or not at all: the analysis starts
+  when the `SonarCloud` workflow has measured the coverage and the maintainer
+  has approved that commit, and each new push needs a new approval. It is not a
+  required check. A fork's pull request with symbolic links or submodules is not
+  analysed, and a change it makes to `sonar-project.properties` counts only
+  once it is on `main`.
 - A pull request becomes one commit on `main`. GOVERNANCE.md says
   [how a change reaches `main`](GOVERNANCE.md#how-a-change-reaches-main) and
   which checks it needs.

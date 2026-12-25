@@ -20,7 +20,12 @@
 //     false`, so the job's token is not left in .git/config for every later
 //     step (and every action it runs) to read. A job that really pushes with
 //     that token is declared in policy.go with its reason; a declaration no
-//     job uses is itself a finding.
+//     job uses is itself a finding. So is `allow-unsafe-pr-checkout`, which
+//     takes a fork's commit into a run with this repository's token or
+//     secrets, anywhere but in a job policy.go declares with its reason; that
+//     job runs published actions only, no local or container action, and no
+//     run: from the checkout on. What a published action does with the tree
+//     is not judged, nor is a run: that fetches a fork's code itself.
 //   - cooldown: every update entry of .github/dependabot.yml states a
 //     cooldown of at least 7 days (default-days, and any semver-*-days it
 //     sets), so a compromised release has time to be yanked before it is
@@ -286,6 +291,14 @@ func auditRepo(dir string, pol policy) (report, error) {
 			rep.findings = append(rep.findings, finding{
 				file: "policy.go", rule: ruleCheckout,
 				msg: fmt.Sprintf("checkoutCredentials declares %s, which no checkout needs: remove it", key),
+			})
+		}
+	}
+	for _, key := range sortedKeys(pol.forkCheckouts) {
+		if !used[forkKey(key)] {
+			rep.findings = append(rep.findings, finding{
+				file: "policy.go", rule: ruleCheckout,
+				msg: fmt.Sprintf("forkCheckouts declares %s, which checks out no fork's tree: remove it", key),
 			})
 		}
 	}

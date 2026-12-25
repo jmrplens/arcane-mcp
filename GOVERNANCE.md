@@ -92,7 +92,7 @@ GHCR with the job's own token.
 | `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN` | The Docker Hub account and an access token that pushes the image and its description | The `build` and `sign-attest` jobs of `publish-image.yml`, called by `release.yml` |
 | `TAP_DEPLOY_KEY_B64` | The private half of a deploy key with write access to `jmrplens/homebrew-tap` | The `homebrew` job of `publish-homebrew.yml`, called by `release.yml` |
 | `WINGET_TOKEN` | A GitHub token of the maintainer's that pushes branches to the `jmrplens/winget-pkgs` fork and opens pull requests against `microsoft/winget-pkgs` | The `submit` job of `publish-winget.yml`, called by `release.yml` |
-| None: not stored | A short-lived SonarCloud token that can only analyse this project. SonarCloud issues it to each run in exchange for the job's GitHub OIDC token | The `sonarcloud` job of `sonar.yml`, which runs no code of the repository |
+| None: not stored | A short-lived SonarCloud token that can only analyse this project. SonarCloud issues it to each run in exchange for the job's GitHub OIDC token | The `sonarcloud` jobs of `sonar.yml` and, for a fork's pull request, `sonar-fork.yml`. Neither runs code of the repository or of the fork |
 
 gitlab-mcp-server's other secrets have no counterpart here: arcane-mcp's
 release pushes no version stamp to `main` (`RELEASE_DEPLOY_KEY_B64`), has no
@@ -105,7 +105,11 @@ sends no IndexNow ping (`INDEXNOW_KEY`).
 - **Access.** Only the repository admin role, which the maintainer alone
   holds, can set, replace or delete a secret. No workflow runs on
   `pull_request_target`, so GitHub gives a fork's pull request no secret and
-  no OIDC token, and the SonarCloud scan is skipped there.
+  no OIDC token. `sonar-fork.yml`, which starts from `main` when the pull
+  request's tests end, analyses it with this repository's OIDC identity, and
+  only after the maintainer approves that commit in the environment
+  `sonar-forks`. It reads the fork's files as data and runs none of them, and
+  it reads no secret.
 - **Rotation.** There is no fixed schedule. A secret is replaced before the
   credential behind it expires at its issuer; at once when it may have been
   exposed, because it appeared anywhere outside the secret or an account or a
