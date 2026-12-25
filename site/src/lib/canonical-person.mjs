@@ -20,8 +20,9 @@ const DOCUMENT = "https://raw.githubusercontent.com/jmrplens/jmrp.io/main/public
 /** Who the maintainer is, whatever his document says: every page refers to it. */
 export const PERSON_ID = "https://jmrp.io/#person";
 
-// Four attempts of ten seconds at most, 47 seconds with the pauses.
-const PAUSES_MS = [1_000, 2_000, 4_000];
+// Five attempts of ten seconds at most, 105 seconds with the pauses: GitHub
+// answers 503 for longer than a few seconds when it does.
+const PAUSES_MS = [2_000, 8_000, 15_000, 30_000];
 const TIMEOUT_MS = 10_000;
 
 /** A failure worth another attempt. */
