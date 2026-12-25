@@ -5,10 +5,10 @@ description: Answers to the questions people ask before running arcane-mcp — w
 
 ## Which tool surface should I choose?
 
-Keep the default, `dynamic`, unless you have a reason not to. It shows the client two tools (`arcane_find_action` to search the catalog, `arcane_execute_action` to run an action), costs about 900 tokens of context and works with every client, including those that cap the number of tools.
+Keep the default, `dynamic`, unless you have a reason not to. It shows the client two tools (`arcane_find_action` to search the catalog, `arcane_execute_action` to run an action), costs about %%tokens.dynamic%% tokens of context and works with every client, including those that cap the number of tools.
 
-- Choose `meta` (53 tools, one per domain, about 40 k tokens) if your model does better with a fixed list it can read up front.
-- Choose `individual` (536 tools, about 639 k tokens) if you want your client to approve or allow tools one by one. It exceeds some clients' limits (VS Code accepts 128 tools per request), so pair it with `ARCANE_MCP_EXCLUDE_TOOLS` to trim it.
+- Choose `meta` (%%tools.meta%% tools, one per domain, about %%tokens.meta%% tokens) if your model does better with a fixed list it can read up front.
+- Choose `individual` (%%actions%% tools, about %%tokens.individual%% tokens) if you want your client to approve or allow tools one by one. It exceeds some clients' limits (VS Code accepts 128 tools per request), so pair it with `ARCANE_MCP_EXCLUDE_TOOLS` to trim it.
 
 All three reach every action with the same parameters and the same safety rules; only the shape of the tool list changes. See [Tool surfaces](/arcane-mcp/tool-surfaces/#how-to-choose) and, per client, [Client setup](/arcane-mcp/install/clients/).
 

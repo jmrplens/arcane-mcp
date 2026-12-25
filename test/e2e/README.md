@@ -1580,6 +1580,7 @@ format is pinned by unit tests where it is written
 ```sh
 make e2e-up && make test-e2e && make e2e-coverage-record && make e2e-down
 make e2e-coverage-adopt E2E_ADOPT_COMMIT=<sha>   # CI's record into the tree
+make gen-site-stats          # the site's figures, which include the record's
 make check-e2e-coverage      # offline: needs neither the estate nor a network
 ```
 
@@ -1615,6 +1616,9 @@ record, for development.
   the run and its commit without a link and say why.
 - `make gen-e2e-coverage-page` reclassifies the record under the current
   `untested.yaml` and redraws the pages, without a run.
+- `make gen-site-stats` comes after either of the two: the site's home page
+  shows the record's version, date and counts from `site/src/data/stats.json`,
+  and `make check` fails while that file is stale.
 - `make check-e2e-coverage` scans `suite/*.go` for the action IDs each
   scenario names and fails on an action no scenario names that
   `untested.yaml` does not list, on an unknown ID passed to a call verb, on a

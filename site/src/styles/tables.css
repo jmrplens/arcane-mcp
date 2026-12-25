@@ -1,0 +1,103 @@
+/* Copyright (c) 2026 José M. Requena Plens */
+/* SPDX-License-Identifier: MIT */
+
+/* Tables of records in a narrow column.
+ *
+ * src/lib/wide-tables.mjs wraps the tables that need it. Below the usual width
+ * of the reading column each row becomes a block: its first cell is the
+ * heading, and every other cell shows its column's name over its value. The
+ * width asked about is the column's, not the window's: from 50rem up the
+ * sidebar takes its share, so the column is narrower at 801 px than at 799.
+ *
+ * A table that does not fit the usual column either is given a little less
+ * than it, which makes it stack at every width by the same rules. */
+.stacks {
+	container-type: inline-size;
+}
+.stacks-always {
+	max-width: 44rem;
+}
+/* Half the gap between two columns. Starlight's own, 1rem, is what pushes some
+   of the wide tables over the edge, and on a phone it is most of what makes
+   the others scroll. */
+.stacks table {
+	--am-cell-gap: 0.75rem;
+}
+@media (max-width: 30rem) {
+	.sl-markdown-content {
+		--am-cell-gap: 0.5rem;
+	}
+}
+.sl-markdown-content :is(th, td):not(:first-child, .not-content *) {
+	padding-inline-start: var(--am-cell-gap, 1rem);
+}
+.sl-markdown-content :is(th, td):not(:last-child, .not-content *) {
+	padding-inline-end: var(--am-cell-gap, 1rem);
+}
+
+@container (max-width: 44.5rem) {
+	.stacks table {
+		--am-cell-gap: 0;
+	}
+	.sl-markdown-content .stacks :is(table, tbody, tr, th, td) {
+		display: block;
+	}
+	/* Out of sight and still read out: the cells' column headers. */
+	.sl-markdown-content .stacks thead {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+	.sl-markdown-content .stacks tbody tr {
+		padding-block: 0.85rem;
+		border-block-start: 1px solid var(--am-border);
+	}
+	.sl-markdown-content .stacks tbody tr:last-child {
+		border-block-end: 1px solid var(--am-border);
+	}
+	.sl-markdown-content .stacks td {
+		padding-block: 0;
+		border: 0;
+		overflow-wrap: anywhere;
+	}
+	.sl-markdown-content .stacks td + td {
+		margin-block-start: 0.55rem;
+	}
+	.sl-markdown-content .stacks td:first-child {
+		font-weight: 600;
+		color: var(--sl-color-white);
+	}
+	/* An empty cell has nothing to label. */
+	.sl-markdown-content .stacks td:empty {
+		display: none;
+	}
+	/* The text after the slash is what assistive technology gets: nothing,
+	   because it has the column headers. */
+	.sl-markdown-content .stacks td + td::before {
+		content: attr(data-label);
+		content: attr(data-label) / "";
+		display: block;
+		font-family: var(--am-mono);
+		font-size: var(--sl-text-2xs);
+		letter-spacing: 0.07em;
+		text-transform: uppercase;
+		color: var(--sl-color-gray-3);
+	}
+}
+
+/* With room for it, the column's name goes beside the value. */
+@container (min-width: 32rem) and (max-width: 44.5rem) {
+	.sl-markdown-content .stacks td + td {
+		position: relative;
+		padding-inline-start: 11rem;
+	}
+	.sl-markdown-content .stacks td + td::before {
+		position: absolute;
+		inset-inline-start: 0;
+		width: 10rem;
+		/* On the value's first line, which is larger. */
+		line-height: 1.75rem;
+	}
+}

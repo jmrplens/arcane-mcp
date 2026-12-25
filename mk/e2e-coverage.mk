@@ -6,6 +6,7 @@
 #
 #   make e2e-up && make test-e2e && make e2e-coverage-record && make e2e-down
 #   make e2e-coverage-adopt [E2E_ADOPT_COMMIT=<sha> | E2E_ADOPT_RUN=<id>]
+#   make gen-site-stats            # after an adoption: the site shows the record's figures
 #   make check-e2e-coverage        # offline: no estate, no network
 #
 # The live suite writes test/e2e/.ledger.json (git-ignored). The committed

@@ -78,6 +78,8 @@ jobs:
         run: go run ./cmd/audit_1to1
       - name: Site tool reference is current
         run: go run ./cmd/gen_tool_reference -check
+      - name: Site figures are current
+        run: go run ./cmd/gen_site_stats -check
       - name: Brand assets are current
         run: go run ./cmd/gen_brand -check
       - name: e2e coverage record, scenarios and page agree
@@ -162,8 +164,9 @@ jobs:
   site:
     name: Documentation site
     # Builds the Starlight site (site/) the way pages.yml does, without
-    # deploying: Spanish/English page parity, the build itself and its
-    # internal-link validation.
+    # deploying: the tests of its own code, Spanish/English page parity, the
+    # build itself and its internal-link validation, then the built pages
+    # (headings, names, Markdown twins, script policy, valid HTML).
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -182,10 +185,14 @@ jobs:
           cache-dependency-path: site/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
         working-directory: site
+      - run: pnpm test
+        working-directory: site
       - run: pnpm run build
         working-directory: site
         env:
           ASTRO_TELEMETRY_DISABLED: "1"
+      - run: pnpm run check
+        working-directory: site
 
   build:
     name: Build

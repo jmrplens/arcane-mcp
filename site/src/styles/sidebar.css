@@ -1,0 +1,23 @@
+/* Copyright (c) 2026 José M. Requena Plens */
+/* SPDX-License-Identifier: MIT */
+
+/* The sidebar's groups, told apart from their pages.
+ *
+ * Starlight sets a group's label like the links under it, so six groups and
+ * their pages read as one column. The labels become small capitals with a
+ * hairline above each group. The markup, the behaviour, the focus styles and
+ * the current page's mark stay Starlight's. */
+#starlight__sidebar .top-level > li > details > summary .large {
+	font-size: var(--sl-text-xs);
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--sl-color-gray-2);
+}
+#starlight__sidebar .top-level > li > details > summary:hover .large {
+	color: var(--sl-color-white);
+}
+#starlight__sidebar .top-level > li + li {
+	margin-top: 1rem;
+	padding-top: 0.75rem;
+	border-top: 1px solid var(--sl-color-hairline-light);
+}

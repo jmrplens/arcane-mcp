@@ -146,14 +146,19 @@ func root(t *testing.T) string {
 	if err := os.MkdirAll(site, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.MkdirAll(filepath.Join(dir, "docs"), 0o755); err != nil {
-		t.Fatal(err)
+	data := filepath.Join(dir, "site", "src", "data", "home")
+	for _, d := range []string{filepath.Join(dir, "docs"), data} {
+		if err := os.MkdirAll(d, 0o755); err != nil {
+			t.Fatal(err)
+		}
 	}
 	for path, body := range map[string]string{
 		filepath.Join(site, "page.mdx"):    "Usa `container.borrar`.\n",
 		filepath.Join(dir, "docs", "a.md"): "Use `container.list`.\n",
 		filepath.Join(dir, "README.md"):    "arcane_image_pull\n",
 		filepath.Join(site, "notes.txt"):   "container.ignored\n",
+		filepath.Join(data, "es.ts"):       "// text\n\"usa <code>container.quitar</code>, una de 7 acciones\"\n",
+		filepath.Join(data, "stats.json"):  "container.ignored\n",
 	} {
 		if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
 			t.Fatal(err)
@@ -168,7 +173,9 @@ func TestCLI_ExitCodes(t *testing.T) {
 		t.Fatalf("bad page: exit %d, want 1", code)
 	}
 	if !strings.Contains(stdout.String(), `site/src/content/docs/es/page.mdx:1: unknown action ID "container.borrar"`) ||
-		strings.Contains(stdout.String(), "notes.txt") || !strings.Contains(stderr.String(), "allowlist.go") {
+		!strings.Contains(stdout.String(), `site/src/data/home/es.ts:2: unknown action ID "container.quitar"`) ||
+		!strings.Contains(stdout.String(), `site/src/data/home/es.ts:2: figure "7 acciones"`) ||
+		strings.Contains(stdout.String(), "ignored") || !strings.Contains(stderr.String(), "allowlist.go") {
 		t.Fatalf("stdout:\n%s\nstderr:\n%s", stdout.String(), stderr.String())
 	}
 	empty := t.TempDir()

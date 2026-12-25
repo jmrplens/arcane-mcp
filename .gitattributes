@@ -19,6 +19,7 @@
 internal/tools/**/zz_generated_*.go linguist-generated=true
 site/src/content/docs/reference/tools/** linguist-generated=true
 site/src/content/docs/es/reference/tools/** linguist-generated=true
+site/src/data/stats.json linguist-generated=true
 docs/capabilities.md linguist-generated=true
 llms-medium.txt linguist-generated=true
 llms-full.txt linguist-generated=true

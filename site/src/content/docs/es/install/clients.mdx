@@ -66,11 +66,11 @@ Las acciones destructivas (borrados, purgas, kills, restauraciones, redespliegue
 
 ### Qué superficie para cada cliente
 
-`ARCANE_MCP_TOOL_SURFACE` (o `--tool-surface`) decide cuántas herramientas ve el cliente; con cualquier superficie se llega a las 536 acciones. Consulta [Superficies de herramientas](/arcane-mcp/es/tool-surfaces/#cómo-elegir).
+`ARCANE_MCP_TOOL_SURFACE` (o `--tool-surface`) decide cuántas herramientas ve el cliente; con cualquier superficie se llega a las %%actions%% acciones. Consulta [Superficies de herramientas](/arcane-mcp/es/tool-surfaces/#cómo-elegir).
 
-- **`dynamic` (la predeterminada, 2 herramientas, unos 900 tokens)** sirve para cualquier cliente y es la que conviene mantener en los que limitan el número de herramientas o tienen una ventana de contexto pequeña: VS Code acepta como mucho 128 herramientas por petición de chat, y los modelos locales de LM Studio o Goose pagan en su contexto cada definición de herramienta.
-- **`meta` (53 herramientas, unos 40 k tokens)** cabe dentro de esos límites y permite al modelo leer todos los nombres de acción de antemano.
-- **`individual` (536 herramientas, unos 639 k tokens)** supera el límite de VS Code y resulta pesada para la mayoría de clientes; úsala con [exclusiones](/arcane-mcp/es/safety/#exclusiones) (`ARCANE_MCP_EXCLUDE_TOOLS`) cuando quieras aprobaciones o listas de permitidos por herramienta en el cliente.
+- **`dynamic` (la predeterminada, 2 herramientas, unos %%tokens.dynamic%% tokens)** sirve para cualquier cliente y es la que conviene mantener en los que limitan el número de herramientas o tienen una ventana de contexto pequeña: VS Code acepta como mucho 128 herramientas por petición de chat, y los modelos locales de LM Studio o Goose pagan en su contexto cada definición de herramienta.
+- **`meta` (%%tools.meta%% herramientas, unos %%tokens.meta%% tokens)** cabe dentro de esos límites y permite al modelo leer todos los nombres de acción de antemano.
+- **`individual` (%%actions%% herramientas, unos %%tokens.individual%% tokens)** supera el límite de VS Code y resulta pesada para la mayoría de clientes; úsala con [exclusiones](/arcane-mcp/es/safety/#exclusiones) (`ARCANE_MCP_EXCLUDE_TOOLS`) cuando quieras aprobaciones o listas de permitidos por herramienta en el cliente.
 
 Varios clientes filtran además herramientas por su cuenta (`enabled_tools` en Codex, `includeTools` en Gemini CLI, `available_tools` en Goose, interruptores por herramienta en Kiro y Windsurf); `ARCANE_MCP_EXCLUDE_TOOLS` hace lo mismo en el servidor, para todos los clientes a la vez.
 

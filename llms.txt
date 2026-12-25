@@ -20,6 +20,8 @@ Any one of these is the server's command; pass `ARCANE_URL` and `ARCANE_API_KEY`
 
 ## Documentation
 
+Every page below, and every page of the tool reference, is also served as Markdown: add `index.md` to its address.
+
 - [Getting started](https://docs.jmrp.io/arcane-mcp/getting-started/): what the server needs, building it, and a first client entry
 - [Client setup](https://docs.jmrp.io/arcane-mcp/install/clients/): the configuration of every MCP client, stdio and HTTP
 - [Configuration](https://docs.jmrp.io/arcane-mcp/configuration/): every environment variable and flag, HTTP mode, authentication, several Arcane instances
@@ -30,6 +32,11 @@ Any one of these is the server's command; pass `ARCANE_URL` and `ARCANE_API_KEY`
 - [Use cases](https://docs.jmrp.io/arcane-mcp/use-cases/): example requests and the actions they map to
 - [Resources](https://docs.jmrp.io/arcane-mcp/reference/resources/): the arcane:// resources and workflow guides
 - [Prompts](https://docs.jmrp.io/arcane-mcp/reference/prompts/): the workflow prompts
+- [Output format](https://docs.jmrp.io/arcane-mcp/reference/output-format/): what the text of a result contains and leaves out, and the next steps it suggests
+- [Output schemas](https://docs.jmrp.io/arcane-mcp/reference/output-schemas/): the schema each tool's structured result follows
+- [HTTP deployment](https://docs.jmrp.io/arcane-mcp/operations/http-deployment/): one shared server: Docker Compose, reverse proxies, TLS, authentication, health checks
+- [Security](https://docs.jmrp.io/arcane-mcp/operations/security/): who holds which credential, how the HTTP transport is hardened, untrusted content, the audit log
+- [Troubleshooting](https://docs.jmrp.io/arcane-mcp/operations/troubleshooting/): each error as the server writes it, its cause and its fix
 - [FAQ](https://docs.jmrp.io/arcane-mcp/faq/): common questions and problems
 - [Privacy](https://docs.jmrp.io/arcane-mcp/privacy/): no telemetry; data flows only between the client, the server and Arcane
 - [Architecture](https://docs.jmrp.io/arcane-mcp/architecture/): the catalog, the three surfaces and how a call runs

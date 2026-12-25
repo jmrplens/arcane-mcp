@@ -1,0 +1,33 @@
+/* Copyright (c) 2026 José M. Requena Plens */
+/* SPDX-License-Identifier: MIT */
+
+/* Heading sizes and code in headings.
+ *
+ * Starlight has two fixed heading scales and jumps between them at 50em. On
+ * these pages, long and full of headings that are action names, the top of
+ * the scale is louder than a divider should be, and the jump is where a name
+ * decides whether it takes two lines or three. So the scale is fluid, and a
+ * step quieter at the top. Starlight reads these tokens for the page title,
+ * the content's headings, the site title (h4), an aside's title and the "On
+ * this page" heading (h5).
+ *
+ * Unlayered, like the palette, so it wins over Starlight's own layer. */
+:root {
+	--sl-text-h1: clamp(1.85rem, 1.44rem + 1.8vw, 2.4rem);
+	--sl-text-h2: clamp(1.45rem, 1.21rem + 1.05vw, 1.8rem);
+	--sl-text-h3: clamp(1.2rem, 1.06rem + 0.62vw, 1.4rem);
+	--sl-text-h4: clamp(1.05rem, 0.99rem + 0.28vw, 1.18rem);
+	--sl-text-h5: 1rem;
+}
+
+/* A monospaced face is wider than the heading's own at the same size, and the
+   plate behind inline code is meant for a word in a paragraph: a heading that
+   is one long action name turns into a grey block. The heading already sets
+   the name apart. */
+.sl-markdown-content :is(h1, h2, h3, h4, h5, h6) code:not(:where(.not-content *)) {
+	margin-block: 0;
+	padding: 0;
+	background: none;
+	font-size: 0.9em;
+	overflow-wrap: anywhere;
+}

@@ -1,0 +1,59 @@
+---
+// Copyright (c) 2026 José M. Requena Plens
+// SPDX-License-Identifier: MIT
+
+// Starlight's head, then what it does not write: the page's own title and
+// description for X/Twitter, the page's Markdown twin and the llms.txt files,
+// and the page's description in schema.org terms. The 404 page asks not to be
+// indexed and gets none of the rest: it is no page of the site.
+import Default from "@astrojs/starlight/components/Head.astro";
+import { getCollection } from "astro:content";
+import { filled } from "../data/home/content.ts";
+import { en } from "../data/home/en.ts";
+import { es } from "../data/home/es.ts";
+import { fillText } from "../lib/figures.mjs";
+import { structuredData, trailOf } from "../lib/structured-data.mjs";
+
+const base = "/arcane-mcp/";
+const { entry, lang, lastUpdated } = Astro.locals.starlightRoute;
+const route = Astro.url.pathname.slice(base.length);
+const isPage = route === "" || route.endsWith("/");
+const notFound = !isPage || route === "404/";
+
+const { title, hero } = entry.data;
+const description = fillText(entry.data.description ?? "", lang);
+
+let data = "";
+if (!notFound) {
+	const pages = await getCollection("docs");
+	const titles = new Map(pages.map(({ id, data }) => [`${id}/`, data.title]));
+	const home = filled(lang === "es" ? es : en);
+	data = JSON.stringify(
+		structuredData({
+			route,
+			locale: lang,
+			title,
+			description,
+			updated: lastUpdated?.toISOString(),
+			features: hero && home.figures.items.map(({ value, label }) => `${value} ${label}`),
+			trail: trailOf(route, titles),
+		}),
+	).replaceAll("<", "\\u003c");
+}
+---
+
+<Default />
+{notFound && <meta name="robots" content="noindex" />}
+{
+	!notFound && (
+		<>
+			<meta name="twitter:title" content={title} />
+			<meta name="twitter:description" content={description} />
+			<link rel="alternate" type="text/markdown" href={`${base}${route}index.md`} />
+			<link rel="alternate" type="text/plain" title="llms.txt" href={`${base}llms.txt`} />
+			<link rel="alternate" type="text/plain" title="llms-medium.txt" href={`${base}llms-medium.txt`} />
+			<link rel="alternate" type="text/plain" title="llms-full.txt" href={`${base}llms-full.txt`} />
+			<script type="application/ld+json" is:inline set:html={data} />
+		</>
+	)
+}

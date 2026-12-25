@@ -1,0 +1,14 @@
+{
+  "name": "Arcane MCP Server",
+  "short_name": "arcane-mcp",
+  "description": "Documentation of arcane-mcp, an open source Model Context Protocol server for Arcane.",
+  "start_url": "/arcane-mcp/",
+  "scope": "/arcane-mcp/",
+  "display": "browser",
+  "background_color": "#0d1117",
+  "theme_color": "#0d1117",
+  "icons": [
+    { "src": "/arcane-mcp/favicon.svg", "type": "image/svg+xml", "sizes": "any" },
+    { "src": "/arcane-mcp/logo-512.png", "type": "image/png", "sizes": "512x512" }
+  ]
+}

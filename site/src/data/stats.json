@@ -1,0 +1,32 @@
+{
+  "arcane": "v3.4.2",
+  "actions": 536,
+  "domains": 53,
+  "kinds": {
+    "read": 264,
+    "write": 129,
+    "destructive": 143
+  },
+  "tools": {
+    "dynamic": 2,
+    "meta": 53,
+    "individual": 536
+  },
+  "tokens": {
+    "dynamic": 900,
+    "meta": 40000,
+    "individual": 640000
+  },
+  "routes": {
+    "operations": 522,
+    "extra": 14
+  },
+  "prompts": 7,
+  "resources": 14,
+  "e2e": {
+    "arcane": "v3.4.2",
+    "date": "2026-12-23",
+    "actions": 536,
+    "covered": 536
+  }
+}

@@ -12,7 +12,8 @@
 //     prompts as each surface renders them, and the server instructions of
 //     each surface;
 //   - documents: README.md, docs/*.md and every page of the documentation
-//     site (site/src/content/docs, English and Spanish, .md and .mdx).
+//     site (site/src/content/docs, English and Spanish, .md and .mdx), with
+//     the text of its landing pages (site/src/data, .ts).
 //
 // In them it finds
 //
@@ -49,6 +50,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
@@ -258,7 +260,17 @@ func servedTexts(cat *actioncatalog.Catalog) ([]text, error) {
 	return out, nil
 }
 
-// documentTexts reads README.md, docs/*.md and the site pages under root.
+// siteTexts are the directories that hold the documentation site's prose,
+// under site/src, with the file extensions it is written in.
+var siteTexts = []struct {
+	dir        string
+	extensions []string
+}{
+	{"content/docs", []string{".md", ".mdx"}},
+	{"data", []string{".ts"}},
+}
+
+// documentTexts reads README.md, docs/*.md and the site's texts under root.
 func documentTexts(root string) ([]text, error) {
 	var paths []string
 	for _, pattern := range []string{"README.md", filepath.Join("docs", "*.md")} {
@@ -268,18 +280,20 @@ func documentTexts(root string) ([]text, error) {
 		}
 		paths = append(paths, m...)
 	}
-	site := filepath.Join(root, "site", "src", "content", "docs")
-	err := filepath.WalkDir(site, func(path string, d fs.DirEntry, err error) error {
-		if err != nil {
-			return err
+	for _, site := range siteTexts {
+		dir := filepath.Join(root, "site", "src", filepath.FromSlash(site.dir))
+		err := filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
+			if err != nil {
+				return err
+			}
+			if !d.IsDir() && slices.Contains(site.extensions, filepath.Ext(path)) {
+				paths = append(paths, path)
+			}
+			return nil
+		})
+		if err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return nil, fmt.Errorf("walk %s: %w", dir, err)
 		}
-		if !d.IsDir() && (strings.HasSuffix(path, ".md") || strings.HasSuffix(path, ".mdx")) {
-			paths = append(paths, path)
-		}
-		return nil
-	})
-	if err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return nil, fmt.Errorf("walk %s: %w", site, err)
 	}
 	sort.Strings(paths)
 	out := make([]text, 0, len(paths))

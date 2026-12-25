@@ -16,7 +16,7 @@ Un PNG de 32 × 32 va con:
 
 Cada copia ocupa 820 bytes en la respuesta.
 
-Todas las herramientas llevan el mismo icono: una marca para todo el servidor, no una por dominio. A los 16 a 22 píxeles a los que un cliente dibuja el icono de una herramienta, un glifo distinto para cada uno de los 53 dominios no se reconocería, y el nombre de la herramienta ya dice el dominio.
+Todas las herramientas llevan el mismo icono: una marca para todo el servidor, no una por dominio. A los 16 a 22 píxeles a los que un cliente dibuja el icono de una herramienta, un glifo distinto para cada uno de los %%domains%% dominios no se reconocería, y el nombre de la herramienta ya dice el dominio.
 
 El icono va como URI `data:` incrustada (base64). Un servidor arrancado por stdio no tiene una dirección web desde la que un cliente pueda cargar una imagen, y los clientes pueden rechazar imágenes de cualquier otra dirección (la especificación MCP lo permite y VS Code lo hace), así que no se descarga nada por la red.
 

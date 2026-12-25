@@ -37,6 +37,16 @@
 	--sl-color-bg-nav: var(--sl-color-gray-6);
 	--sl-color-bg-sidebar: var(--sl-color-gray-6);
 	--sl-color-hairline: #21262d;
+	--sl-color-bg-inline-code: var(--sl-color-gray-5);
+
+	/* What the landing page and the components of this site are built
+	   from, one set per theme. TestSiteStyles_Contrast (cmd/gen_brand)
+	   measures every pair they are used in. */
+	--am-surface: #161b22;
+	--am-border: #30363d;
+	--am-border-strong: #444c56;
+	--am-accent-ink: #99f6e4;
+	--am-mark: #2dd4bf;
 }
 
 /* Light theme. */
@@ -62,4 +72,17 @@
 	--sl-color-bg-nav: var(--sl-color-gray-7);
 	--sl-color-bg-sidebar: var(--sl-color-black);
 	--sl-color-hairline: #d1d9e0;
+	--sl-color-bg-inline-code: var(--sl-color-gray-6);
+
+	--am-surface: #f6f8fa;
+	--am-border: #d1d9e0;
+	--am-border-strong: #b4bdc6;
+	--am-accent-ink: #134e4a;
+	--am-mark: #0f766e;
+}
+
+/* Both themes. */
+:root {
+	--am-radius: 4px;
+	--am-mono: var(--__sl-font-mono);
 }

@@ -19,7 +19,7 @@ Beyond the package channels (see [Releasing](/arcane-mcp/development/release/)),
 | `llms-medium.txt`, `llms-full.txt` | Assistants and retrievers that follow `llms.txt`'s links: the medium reference lists every action in one line with the domain overviews (to load whole), the full one adds each action's usage note, access, example, parameters and schemas (to search) | `cmd/gen_llms` writes both from the catalog and `internal/domaindocs`, in printable ASCII; `make check` fails when they are stale, and the site's build copies the three `llms` files to its root (`site/scripts/copy-llms.mjs`) |
 | `llms-install.md` | Assistants asked to install the server (the convention Cline introduced) | Hand-written |
 
-Every description that quotes the catalog's size ("<N> actions in <M> domains") is checked against the catalog, and every `version` against `VERSION`, so a release bumps them with `VERSION`.
+Every description that quotes the catalog's size (`"<N> actions in <M> domains"`) is checked against the catalog, and every `version` against `VERSION`, so a release bumps them with `VERSION`.
 
 ## Install buttons
 

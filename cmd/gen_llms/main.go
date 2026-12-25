@@ -26,6 +26,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"flag"
 	"fmt"
@@ -36,6 +37,8 @@ import (
 	"strings"
 
 	"github.com/jmrplens/arcane-mcp/v3/api"
+	"github.com/jmrplens/arcane-mcp/v3/cmd/internal/served"
+	"github.com/jmrplens/arcane-mcp/v3/internal/config"
 	"github.com/jmrplens/arcane-mcp/v3/internal/domaindocs"
 	"github.com/jmrplens/arcane-mcp/v3/internal/tools"
 	"github.com/jmrplens/arcane-mcp/v3/internal/tools/actioncatalog"
@@ -66,6 +69,11 @@ var docPages = []page{
 	{"use-cases/", "Use cases", "example requests and the actions they map to"},
 	{"reference/resources/", "Resources", "the arcane:// resources and workflow guides"},
 	{"reference/prompts/", "Prompts", "the workflow prompts"},
+	{"reference/output-format/", "Output format", "what the text of a result contains and leaves out, and the next steps it suggests"},
+	{"reference/output-schemas/", "Output schemas", "the schema each tool's structured result follows"},
+	{"operations/http-deployment/", "HTTP deployment", "one shared server: Docker Compose, reverse proxies, TLS, authentication, health checks"},
+	{"operations/security/", "Security", "who holds which credential, how the HTTP transport is hardened, untrusted content, the audit log"},
+	{"operations/troubleshooting/", "Troubleshooting", "each error as the server writes it, its cause and its fix"},
 	{"faq/", "FAQ", "common questions and problems"},
 	{"privacy/", "Privacy", "no telemetry; data flows only between the client, the server and Arcane"},
 	{"architecture/", "Architecture", "the catalog, the three surfaces and how a call runs"},
@@ -137,7 +145,7 @@ func renderAll(root string, cat *actioncatalog.Catalog) ([]generated, error) {
 	if err != nil {
 		return nil, err
 	}
-	l, err := listServer(cat)
+	l, err := served.List(context.Background(), cat, config.SurfaceDynamic)
 	if err != nil {
 		return nil, err
 	}
@@ -200,6 +208,7 @@ func render(root string, cat *actioncatalog.Catalog, sizes map[string]int) ([]by
 	w("- From source: `git clone https://github.com/jmrplens/arcane-mcp`, then `make build` in it (needs Go 1.27.5), and use the absolute path of `dist/arcane-mcp`\n\n")
 
 	w("## Documentation\n\n")
+	w("Every page below, and every page of the tool reference, is also served as Markdown: add `index.md` to its address.\n\n")
 	for _, p := range docPages {
 		w("- [%s](%s%s): %s\n", p.title, docs, p.path, p.about)
 	}

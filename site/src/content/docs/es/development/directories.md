@@ -19,7 +19,7 @@ Además de los canales de paquetes (ver [Publicación de versiones](/arcane-mcp/
 | `llms-medium.txt`, `llms-full.txt` | Los asistentes y sistemas de recuperación que siguen los enlaces de `llms.txt`: la referencia media enumera cada acción en una línea con los resúmenes de los dominios (para cargarla entera), la completa añade la nota de uso, el acceso, el ejemplo, los parámetros y los esquemas de cada acción (para buscar en ella) | `cmd/gen_llms` escribe ambas a partir del catálogo y de `internal/domaindocs`, en ASCII imprimible; `make check` falla cuando están desfasadas, y la compilación del sitio copia los tres ficheros `llms` a su raíz (`site/scripts/copy-llms.mjs`) |
 | `llms-install.md` | Los asistentes a los que se pide instalar el servidor (la convención que introdujo Cline) | Escrito a mano |
 
-Cada descripción que cita el tamaño del catálogo («<N> actions in <M> domains») se comprueba contra el catálogo, y cada `version` contra `VERSION`, así que una versión los actualiza junto con `VERSION`.
+Cada descripción que cita el tamaño del catálogo (`"<N> actions in <M> domains"`) se comprueba contra el catálogo, y cada `version` contra `VERSION`, así que una versión los actualiza junto con `VERSION`.
 
 ## Botones de instalación
 

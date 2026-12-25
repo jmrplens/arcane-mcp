@@ -87,6 +87,7 @@ In HTTP mode the server keeps one MCP server per distinct Arcane key (the client
 | `internal/wiring` tests | Every action is registered on the meta and individual surfaces and resolvable by dynamic execute; the same call gives the same result on all three |
 | `test/e2e` | Scenarios run against live Arcane instances, each as a subtest per surface |
 | `go run ./cmd/gen_tool_reference -check` | This site's [tool reference](/arcane-mcp/reference/tools/) matches the catalog |
+| `go run ./cmd/gen_site_stats -check` | The figures this site shows are counted from the catalog, a server on each surface and the e2e coverage record; pages name them, and the build writes them in |
 | `make check-permissions` | One entry per action in `api/permissions.yaml`, coherent with its routes, Arcane's permission vocabulary, the OpenAPI document and the extra routes; the notes can be served; the Go table is the two files |
 | `make audit-routes` (needs Arcane's source) | Every route Arcane's source registers is in the vendored OpenAPI document or `api/extra-routes.yaml`, with the same method and path, and every one of those is still registered |
 | `make check-permissions-source` (needs Arcane's source) | `api/permissions.yaml` is what the source registers, and every place a handler checks a permission itself is answered in `api/permission-notes.yaml` |
@@ -103,6 +104,7 @@ make audit-1to1                                    # every route mapped
 make audit-routes ARCANE_SRC=<checkout>            # the spec and extra routes against Arcane's source
 make gen-permissions ARCANE_SRC=<checkout>         # the access every action needs
 make gen-tool-reference                            # refresh this site's reference
+make gen-site-stats                                # and the figures it shows
 ```
 
-Then run the [end-to-end suite](/arcane-mcp/testing/) against an estate of the new release.
+Then run the [end-to-end suite](/arcane-mcp/testing/) against an estate of the new release. When you adopt CI's record of that run (`make e2e-coverage-adopt`), run `make gen-site-stats` again, because the site shows the record's figures too.

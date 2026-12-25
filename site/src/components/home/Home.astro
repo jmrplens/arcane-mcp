@@ -1,0 +1,148 @@
+---
+// Copyright (c) 2026 José M. Requena Plens
+// SPDX-License-Identifier: MIT
+
+// The landing page below the hero: the figures, then a numbered section per
+// question a first visit asks (what is it, what is it like to use, which
+// surface, is it safe, is it checked, where do I start).
+//
+// The text is src/data/home/en.ts or es.ts and the figures are
+// src/data/stats.json; this file holds only structure, and
+// src/styles/home.css the look. `not-content` keeps Starlight's Markdown
+// styles out.
+//
+// The tables restate the roles their elements already have: below 45rem they
+// stack with `display: block`, which takes the roles away.
+import { Code } from "@astrojs/starlight/components";
+import { filled, type HomeContent } from "../../data/home/content.ts";
+import Figures from "./Figures.astro";
+
+interface Props {
+	content: HomeContent;
+}
+
+const { figures, what, use, surfaces, safety, checked, start } = filled(Astro.props.content);
+---
+
+<div class="home not-content">
+	<section aria-label={figures.label}>
+		<Figures items={figures.items} />
+		<p class="note" set:html={figures.note} />
+	</section>
+
+	<section class="block">
+		<h2>{what.title}</h2>
+		<div class="prose">{what.body.map((text) => <p set:html={text} />)}</div>
+		<div class="columns">
+			<div class="panel">
+				<h3>{what.forWhom.title}</h3>
+				<ul class="marks">{what.forWhom.items.map((text) => <li set:html={text} />)}</ul>
+			</div>
+			<div class="panel panel-quiet">
+				<h3>{what.isNot.title}</h3>
+				<ul class="marks marks-minus">{what.isNot.items.map((text) => <li set:html={text} />)}</ul>
+			</div>
+		</div>
+	</section>
+
+	<section class="block">
+		<h2>{use.title}</h2>
+		<p class="lead" set:html={use.lead} />
+		<div class="panel">
+			<h3>{use.install.title}</h3>
+			<p class="note" set:html={use.install.note} />
+			<Code code={use.install.code} lang="bash" frame="none" />
+		</div>
+		<div class="panel">
+			<h3>{use.ask.title}</h3>
+			<p class="note" set:html={use.ask.note} />
+			<table role="table">
+				<thead role="rowgroup">
+					<tr role="row">
+						{use.ask.headers.map((text) => <th scope="col" role="columnheader">{text}</th>)}
+					</tr>
+				</thead>
+				<tbody role="rowgroup">
+					{
+						use.ask.rows.map(([ask, does]) => (
+							<tr role="row">
+								<th scope="row" role="rowheader" set:html={ask} />
+								<td role="cell" set:html={does} />
+							</tr>
+						))
+					}
+				</tbody>
+			</table>
+		</div>
+	</section>
+
+	<section class="block">
+		<h2>{surfaces.title}</h2>
+		<p class="lead" set:html={surfaces.lead} />
+		<table role="table">
+			<thead role="rowgroup">
+				<tr role="row">
+					{surfaces.headers.map((text) => <th scope="col" role="columnheader">{text}</th>)}
+				</tr>
+			</thead>
+			<tbody role="rowgroup">
+				{
+					surfaces.rows.map((row) => (
+						<tr role="row">
+							<th scope="row" role="rowheader">
+								<code>{row.name}</code>
+								<span class="summary">{row.summary}</span>
+							</th>
+							<td role="cell" class="count" data-label={surfaces.headers[1]}>{row.tools}</td>
+							<td role="cell" class="count" data-label={surfaces.headers[2]}>{row.tokens}</td>
+							<td role="cell" set:html={row.when} />
+						</tr>
+					))
+				}
+			</tbody>
+		</table>
+		<p class="note" set:html={surfaces.note} />
+	</section>
+
+	<section class="block">
+		<h2>{safety.title}</h2>
+		<p class="lead" set:html={safety.lead} />
+		<Figures items={safety.kinds} class="figures-three" />
+		<ul class="marks">{safety.items.map((text) => <li set:html={text} />)}</ul>
+	</section>
+
+	<section class="block">
+		<h2>{checked.title}</h2>
+		<p class="lead" set:html={checked.lead} />
+		<div class="columns">
+			{
+				checked.items.map(({ title, body }) => (
+					<div class="panel">
+						<h3>{title}</h3>
+						<p set:html={body} />
+					</div>
+				))
+			}
+		</div>
+	</section>
+
+	<section class="block">
+		<h2>{start.title}</h2>
+		<p class="lead" set:html={start.lead} />
+		<ol class="steps" role="list">
+			{
+				start.steps.map((step) => (
+					<li class="panel">
+						<h3>{step.title}</h3>
+						<p set:html={step.body} />
+						{step.code && <Code code={step.code} lang="bash" frame="none" wrap />}
+						<a class="step-link" href={step.href}>
+							{step.link}
+						</a>
+					</li>
+				))
+			}
+		</ol>
+		<p class="note" set:html={start.more} />
+	</section>
+</div>

@@ -87,6 +87,7 @@ En modo HTTP el servidor mantiene un servidor MCP por cada clave de Arcane disti
 | tests de `internal/wiring` | Cada acción está registrada en las superficies meta e individual y la resuelve el execute dinámico; la misma llamada da el mismo resultado en las tres |
 | `test/e2e` | Los escenarios se ejecutan contra instancias reales de Arcane, cada uno como un subtest por superficie |
 | `go run ./cmd/gen_tool_reference -check` | La [referencia de herramientas](/arcane-mcp/es/reference/tools/) de este sitio coincide con el catálogo |
+| `go run ./cmd/gen_site_stats -check` | Las cifras que muestra este sitio se cuentan a partir del catálogo, de un servidor en cada superficie y del registro de cobertura e2e; las páginas las nombran y la compilación las escribe |
 | `make check-permissions` | Una entrada por acción en `api/permissions.yaml`, coherente con sus rutas, con el vocabulario de permisos de Arcane, con el documento OpenAPI y con las rutas adicionales; las notas se pueden servir; la tabla Go es la de los dos ficheros |
 | `make audit-routes` (necesita el código de Arcane) | Cada ruta que registra el código de Arcane está en el documento OpenAPI incorporado o en `api/extra-routes.yaml`, con el mismo método y la misma ruta, y cada una de ellas sigue registrada |
 | `make check-permissions-source` (necesita el código de Arcane) | `api/permissions.yaml` es lo que registra el código, y cada sitio donde un manejador comprueba un permiso por su cuenta tiene respuesta en `api/permission-notes.yaml` |
@@ -103,6 +104,7 @@ make audit-1to1                                      # todas las rutas cubiertas
 make audit-routes ARCANE_SRC=<copia>                 # la especificación y las rutas adicionales frente al código de Arcane
 make gen-permissions ARCANE_SRC=<copia>              # el acceso que necesita cada acción
 make gen-tool-reference                              # actualiza la referencia de este sitio
+make gen-site-stats                                  # y las cifras que muestra
 ```
 
-Después, ejecuta la [batería de extremo a extremo](/arcane-mcp/es/testing/) contra un entorno de la nueva versión.
+Después, ejecuta la [batería de extremo a extremo](/arcane-mcp/es/testing/) contra un entorno de la nueva versión. Cuando adoptes el registro de CI de esa ejecución (`make e2e-coverage-adopt`), vuelve a ejecutar `make gen-site-stats`, porque el sitio también muestra las cifras del registro.

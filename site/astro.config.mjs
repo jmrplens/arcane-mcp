@@ -5,6 +5,9 @@ import { defineConfig } from "astro/config";
 import starlight from "@astrojs/starlight";
 import starlightLinksValidator from "starlight-links-validator";
 import { unified } from "@astrojs/markdown-remark";
+import { afterBuild } from "./src/lib/after-build.mjs";
+import { remarkFigures } from "./src/lib/figures.mjs";
+import { rehypeWideTables } from "./src/lib/wide-tables.mjs";
 
 const siteUrl = "https://docs.jmrp.io";
 const basePath = "/arcane-mcp";
@@ -55,7 +58,10 @@ export default defineConfig({
 	base: basePath,
 	trailingSlash: "always",
 	markdown: {
-		processor: unified({ remarkPlugins: [remarkLocaleLinks] }),
+		processor: unified({
+			remarkPlugins: [remarkLocaleLinks, remarkFigures],
+			rehypePlugins: [rehypeWideTables],
+		}),
 	},
 	integrations: [
 		starlight({
@@ -76,7 +82,21 @@ export default defineConfig({
 				alt: "arcane-mcp",
 			},
 			favicon: "/favicon.svg",
-			customCss: ["./src/styles/brand.css"],
+			// brand.css first: the other sheets are written in its tokens.
+			customCss: [
+				"./src/styles/brand.css",
+				"./src/styles/typography.css",
+				"./src/styles/tables.css",
+				"./src/styles/sidebar.css",
+				"./src/styles/splash-menu.css",
+				"./src/styles/home.css",
+			],
+			components: {
+				Head: "./src/components/Head.astro",
+				Header: "./src/components/Header.astro",
+				Footer: "./src/components/Footer.astro",
+			},
+			routeMiddleware: "./src/routeData.ts",
 			head: [
 				{
 					tag: "link",
@@ -84,6 +104,10 @@ export default defineConfig({
 						rel: "apple-touch-icon",
 						href: `${basePath}/favicon.png`,
 					},
+				},
+				{
+					tag: "link",
+					attrs: { rel: "manifest", href: `${basePath}/manifest.json` },
 				},
 				{
 					tag: "meta",
@@ -333,5 +357,6 @@ export default defineConfig({
 				},
 			],
 		}),
+		afterBuild(`${siteUrl}${basePath}/`),
 	],
 });

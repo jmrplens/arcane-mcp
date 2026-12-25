@@ -1,0 +1,46 @@
+---
+// Copyright (c) 2026 José M. Requena Plens
+// SPDX-License-Identifier: MIT
+
+// Starlight's footer, then who maintains the project and that it is not
+// Arcane's: the two things a reader who lands on an inner page cannot see.
+import Default from "@astrojs/starlight/components/Footer.astro";
+
+const spanish = Astro.locals.starlightRoute.lang === "es";
+const text = spanish
+	? {
+			by: "Mantenido por",
+			notice:
+				"Proyecto independiente de la comunidad: no está afiliado al proyecto Arcane ni cuenta con su respaldo.",
+		}
+	: {
+			by: "Maintained by",
+			notice:
+				"An independent community project, not affiliated with or endorsed by the Arcane project.",
+		};
+---
+
+<Default />
+<div class="am-maintainer print:hidden">
+	<p>{text.notice}</p>
+	<p>
+		{text.by} <a href="https://jmrp.io" rel="author">José M. Requena Plens</a>
+		{" · "}<a href="https://github.com/jmrplens/arcane-mcp">GitHub</a>
+	</p>
+</div>
+
+<style>
+	.am-maintainer {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		gap: 0.25rem 1.5rem;
+		padding-top: 1rem;
+		border-top: 1px solid var(--sl-color-hairline);
+		font-size: var(--sl-text-xs);
+		color: var(--sl-color-gray-3);
+	}
+	a {
+		color: var(--sl-color-text-accent);
+	}
+</style>

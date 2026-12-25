@@ -1,11 +1,15 @@
 ---
 title: Arcane MCP Server
-description: Servidor Model Context Protocol de código abierto para Arcane, la plataforma de gestión de Docker. Todas las capacidades de Arcane, 536 acciones en 53 dominios, en tres superficies de herramientas.
+description: Servidor Model Context Protocol de código abierto para Arcane, la plataforma de gestión de Docker. Todas las capacidades de Arcane, %%actions%% acciones en %%domains%% dominios, en tres superficies de herramientas.
 template: splash
 editUrl: false
 lastUpdated: false
 hero:
-  tagline: Pon todo Arcane al alcance de tu asistente de IA —contenedores, imágenes, proyectos Compose, Swarm, entornos, registros, GitOps, copias de seguridad, usuarios y ajustes— a través de un único servidor Model Context Protocol.
+  tagline: Pon todo Arcane al alcance de tu asistente de IA (contenedores, imágenes, proyectos Compose, Swarm, entornos, registros, GitOps, copias de seguridad, usuarios y ajustes) a través de un único servidor Model Context Protocol.
+  image:
+    dark: ../../../assets/logo.svg
+    light: ../../../assets/logo-light.svg
+    alt: ""
   actions:
     - text: Empezar
       link: /arcane-mcp/es/getting-started/
@@ -20,74 +24,7 @@ hero:
       variant: minimal
 ---
 
-import { Card, CardGrid, LinkCard } from "@astrojs/starlight/components";
+import Home from "../../../components/home/Home.astro";
+import { es } from "../../../data/home/es.ts";
 
-arcane-mcp conecta cualquier cliente MCP —Claude Desktop, Claude Code, VS Code con GitHub Copilot y el resto— con un servidor [Arcane](https://github.com/getarcaneapp/arcane). Así puedes preguntar _«¿qué contenedores están en mal estado en el entorno del NAS?»_, _«descarga nginx:1.27 y vuelve a desplegar el proyecto web»_ o _«enséñame las últimas 50 líneas de log del contenedor de la base de datos»_, y se hace a través de la propia API de Arcane, con los permisos de Arcane.
-
-arcane-mcp es un proyecto independiente de la comunidad: no está afiliado al proyecto Arcane ni cuenta con su respaldo. Arcane y Docker son nombres de sus respectivos propietarios.
-
-<CardGrid>
-	<Card title="Paridad 1:1 con Arcane" icon="approve-check">
-		Cada operación del documento OpenAPI de Arcane v3.4.2 (525, salvo la
-		gemela HEAD de la comprobación de salud y dos gemelas de pprof) y cada ruta
-		que Arcane sirve fuera de él —logs y estadísticas por WebSocket, el
-		terminal de contenedores, el disparador de webhooks, el intercambio
-		de tokens federados— corresponde a una acción del catálogo: **536 acciones
-		en 53 dominios**. Una auditoría en CI rompe la build si Arcane incorpora
-		una ruta sin su acción.
-	</Card>
-	<Card title="Tres superficies, un solo catálogo" icon="puzzle">
-		**dynamic** (predeterminada): dos herramientas, `arcane_find_action` y
-		`arcane_execute_action`. **meta**: una herramienta por dominio (53).
-		**individual**: una herramienta por acción (536). Las tres pasan por el
-		mismo código, así que no pueden divergir.
-	</Card>
-	<Card title="Seguro donde importa" icon="warning">
-		Las acciones destructivas —borrados, limpiezas, kills, restauraciones,
-		redespliegues— exigen `confirm: true`. El modo de solo lectura elimina
-		todas las acciones que modifican algo; el modo seguro las responde con una
-		vista previa de la petición en lugar de enviarla.
-	</Card>
-	<Card title="Validado contra Arcane real" icon="rocket">
-		Una batería de pruebas de extremo a extremo ejecuta cada escenario en las
-		tres superficies contra un entorno desechable Docker-in-Docker con
-		gestores Arcane v3.4.2 reales, agentes con túneles WebSocket y gRPC, un clúster
-		Swarm y un host Podman, y un registro anota qué acciones ha ejercitado.
-	</Card>
-	<Card title="Esquemas sacados del propio Arcane" icon="document">
-		Los esquemas de entrada se derivan del documento OpenAPI de Arcane, que se
-		genera a partir del mismo código que enruta las peticiones, de modo que el
-		modelo ve exactamente lo que Arcane valida.
-	</Card>
-	<Card title="Los flujos se convierten en respuestas" icon="list-format">
-		Los logs, las estadísticas, el canal de eventos y el terminal de
-		contenedores son acciones acotadas que escuchan unos segundos y devuelven
-		lo recibido; las descargas de imágenes y los despliegues de proyectos se
-		siguen hasta el final y se resumen.
-	</Card>
-</CardGrid>
-
-## Por dónde seguir
-
-<CardGrid>
-	<LinkCard
-		title="Puesta en marcha"
-		description="Crea una clave de API de Arcane, compila el servidor y añádelo a tu cliente MCP."
-		href="/arcane-mcp/es/getting-started/"
-	/>
-	<LinkCard
-		title="Superficies de herramientas"
-		description="dynamic, meta o individual: formas de llamada y cómo elegir."
-		href="/arcane-mcp/es/tool-surfaces/"
-	/>
-	<LinkCard
-		title="Seguridad"
-		description="Confirmación, modo de solo lectura, modo seguro, exclusiones y claves por cliente."
-		href="/arcane-mcp/es/safety/"
-	/>
-	<LinkCard
-		title="Referencia de herramientas"
-		description="Todas las acciones de cada dominio, con su ruta y los nombres de sus herramientas."
-		href="/arcane-mcp/es/reference/tools/"
-	/>
-</CardGrid>
+<Home content={es} />

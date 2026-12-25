@@ -1,0 +1,121 @@
+---
+// Copyright (c) 2026 José M. Requena Plens
+// SPDX-License-Identifier: MIT
+
+// Starlight's header with the language and theme controls always in it.
+//
+// Starlight shows that pair from 50rem up and leaves it to the bottom of the
+// mobile menu below. Here the default header keeps the title, the search and
+// the social links, its own pair is hidden, and a compact one that fits a
+// phone takes its place: a light/dark button and a globe that opens the
+// browser's own list of languages.
+import Default from "@astrojs/starlight/components/Header.astro";
+import LanguageSelect from "@astrojs/starlight/components/LanguageSelect.astro";
+import ThemeToggle from "./ThemeToggle.astro";
+---
+
+<div class="am-header">
+	<div class="am-default"><Default><slot /></Default></div>
+	<div class="am-controls print:hidden">
+		<ThemeToggle />
+		<div class="am-language"><LanguageSelect /></div>
+	</div>
+</div>
+
+<script>
+	// On a landing page the navigation is a drawer at every width
+	// (src/styles/splash-menu.css). It is a popover, and Starlight takes that
+	// attribute away from 50em up, where its sidebar is a fixed column, so
+	// here it is put back, now and after each change of width.
+	if ("hasHero" in document.documentElement.dataset) {
+		customElements.whenDefined("sl-sidebar-pane").then(() => {
+			const pane = document.getElementById("starlight__sidebar");
+			const restore = () => {
+				if (pane && pane.popover === null) pane.popover = "auto";
+			};
+			restore();
+			// Made after Starlight's own query, so it is told after it too.
+			matchMedia("(min-width: 50em)").addEventListener("change", restore);
+		});
+	}
+</script>
+
+<style>
+	.am-header {
+		display: flex;
+		align-items: center;
+		gap: var(--sl-nav-gap);
+		height: 100%;
+	}
+	.am-default {
+		flex: 1;
+		min-width: 0;
+		height: 100%;
+	}
+	.am-default :global(starlight-theme-select),
+	.am-default :global(starlight-lang-select) {
+		display: none;
+	}
+	.am-controls {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+	}
+
+	/* Starlight clips a title that does not fit. Smaller, with less room
+	   around it, it fits a phone; on the narrowest ones the mark stands alone
+	   and the name stays for assistive technology. */
+	@media (max-width: 29.99rem) {
+		.am-header {
+			gap: 0.5rem;
+		}
+		.am-default :global(.site-title) {
+			gap: 0.5rem;
+			font-size: var(--sl-text-xs);
+		}
+	}
+	@media (max-width: 22.99rem) {
+		.am-default :global(.site-title span) {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+		}
+	}
+
+	/* The language list: only its globe shows, with the native select laid
+	   over it, transparent, so a press opens the browser's own list. The
+	   label's text stays for assistive technology. */
+	.am-language :global(label) {
+		justify-content: center;
+		width: 2rem;
+		height: 2rem;
+		border-radius: var(--am-radius);
+	}
+	.am-language :global(.label-icon) {
+		position: static;
+		font-size: 1.25rem;
+	}
+	.am-language :global(.label-icon svg) {
+		font-size: inherit;
+	}
+	.am-language :global(.caret) {
+		display: none;
+	}
+	.am-language :global(select) {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		margin: 0;
+		padding: 0;
+		opacity: 0;
+	}
+	/* The select's own focus ring is as transparent as it is. */
+	.am-language :global(label:has(:focus-visible)) {
+		color: var(--sl-color-white);
+		outline: 2px solid var(--sl-color-accent);
+		outline-offset: 2px;
+	}
+</style>

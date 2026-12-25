@@ -4,17 +4,14 @@
 package main
 
 import (
-	"context"
 	"fmt"
 	"slices"
 	"strings"
 
-	"github.com/modelcontextprotocol/go-sdk/mcp"
-
+	"github.com/jmrplens/arcane-mcp/v3/cmd/internal/served"
 	"github.com/jmrplens/arcane-mcp/v3/internal/domaindocs"
 	"github.com/jmrplens/arcane-mcp/v3/internal/tools/actioncatalog"
 	"github.com/jmrplens/arcane-mcp/v3/internal/toolutil"
-	"github.com/jmrplens/arcane-mcp/v3/internal/wiring"
 )
 
 // The two references a model or a retriever reads beside llms.txt, as
@@ -38,65 +35,13 @@ const (
 )
 
 // listing is what the server lists on the default (dynamic) surface.
-type listing struct {
-	tools     []*mcp.Tool
-	resources []*mcp.Resource
-	templates []*mcp.ResourceTemplate
-	prompts   []*mcp.Prompt
-}
-
-// listServer lists the tools, resources, resource templates and prompts of
-// a server on the dynamic surface over cat, in memory.
-func listServer(cat *actioncatalog.Catalog) (listing, error) {
-	ctx := context.Background()
-	server, err := wiring.NewServer(cat, nil, wiring.Options{Surface: "dynamic"})
-	if err != nil {
-		return listing{}, fmt.Errorf("server: %w", err)
-	}
-	st, ct := mcp.NewInMemoryTransports()
-	ss, err := server.Connect(ctx, st, nil)
-	if err != nil {
-		return listing{}, fmt.Errorf("connect: %w", err)
-	}
-	defer func() { _ = ss.Close() }()
-	cs, err := mcp.NewClient(&mcp.Implementation{Name: "gen_llms", Version: "1"}, nil).Connect(ctx, ct, nil)
-	if err != nil {
-		return listing{}, fmt.Errorf("client: %w", err)
-	}
-	defer func() { _ = cs.Close() }()
-	var l listing
-	for t, iterErr := range cs.Tools(ctx, nil) {
-		if iterErr != nil {
-			return listing{}, fmt.Errorf("tools/list: %w", iterErr)
-		}
-		l.tools = append(l.tools, t)
-	}
-	for r, iterErr := range cs.Resources(ctx, nil) {
-		if iterErr != nil {
-			return listing{}, fmt.Errorf("resources/list: %w", iterErr)
-		}
-		l.resources = append(l.resources, r)
-	}
-	for r, iterErr := range cs.ResourceTemplates(ctx, nil) {
-		if iterErr != nil {
-			return listing{}, fmt.Errorf("resources/templates/list: %w", iterErr)
-		}
-		l.templates = append(l.templates, r)
-	}
-	for p, iterErr := range cs.Prompts(ctx, nil) {
-		if iterErr != nil {
-			return listing{}, fmt.Errorf("prompts/list: %w", iterErr)
-		}
-		l.prompts = append(l.prompts, p)
-	}
-	return l, nil
-}
+type listing = served.Listing
 
 // referenceHeader opens both references.
 func referenceHeader(b *strings.Builder, title, version, arcane string, cat *actioncatalog.Catalog, l listing) {
 	fmt.Fprintf(b, "# arcane-mcp: %s\n\n", title)
 	fmt.Fprintf(b, "> Version %s for Arcane %s | %d actions in %d domains | 2 dynamic tools, %d meta tools, %d individual tools | %d resources, %d resource templates | %d prompts\n\n",
-		version, arcane, cat.Len(), len(cat.Domains()), len(cat.Domains()), cat.Len(), len(l.resources), len(l.templates), len(l.prompts))
+		version, arcane, cat.Len(), len(cat.Domains()), len(cat.Domains()), cat.Len(), len(l.Resources), len(l.Templates), len(l.Prompts))
 }
 
 // renderMedium is llms-medium.txt.
@@ -150,7 +95,7 @@ func writeSurfaces(b *strings.Builder, l listing, full bool) {
 	b.WriteString("- meta (`ARCANE_MCP_TOOL_SURFACE=meta`): one tool per domain, `arcane_<domain>`, with the action's name in `action` and its parameters in `params`.\n")
 	b.WriteString("- individual (`ARCANE_MCP_TOOL_SURFACE=individual`): one tool per action, `arcane_<domain>_<action>`, its parameters as the arguments.\n\n")
 	b.WriteString("A destructive action runs only once confirmed: `confirm: true` at the top level of `arcane_execute_action` (and of a meta tool, a parameter of an individual tool), or, on a call without it, the user's answer when the client supports MCP elicitation, ARCANE_MCP_ELICITATION is not off and safe mode is off.\n\n")
-	for _, t := range l.tools {
+	for _, t := range l.Tools {
 		fmt.Fprintf(b, "### %s\n\n%s\n\n", t.Name, oneLine(t.Description))
 		if full {
 			fmt.Fprintf(b, "Input schema: `%s`\n\n", toolutil.JSONText(t.InputSchema, ""))
@@ -223,14 +168,14 @@ func writeFullAction(b *strings.Builder, s *toolutil.ActionSpec) {
 // prompts with their descriptions.
 func writeResourcesAndPrompts(b *strings.Builder, l listing) {
 	b.WriteString("## Resources\n\n")
-	for _, r := range l.resources {
+	for _, r := range l.Resources {
 		fmt.Fprintf(b, "- `%s`: %s\n", r.URI, oneLine(r.Description))
 	}
-	for _, r := range l.templates {
+	for _, r := range l.Templates {
 		fmt.Fprintf(b, "- `%s`: %s\n", r.URITemplate, oneLine(r.Description))
 	}
 	b.WriteString("\n## Prompts\n\n")
-	for _, p := range l.prompts {
+	for _, p := range l.Prompts {
 		args := make([]string, 0, len(p.Arguments))
 		for _, a := range p.Arguments {
 			name := a.Name

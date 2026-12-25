@@ -42,7 +42,7 @@ El modo de solo lectura retira todas las escrituras, y el modo seguro las previs
 
 ## Superficies y resultados
 
-- La superficie `individual` registra 536 herramientas, y algunos clientes limitan cuántas envían al modelo (consulta [Cómo elegir](/arcane-mcp/es/tool-surfaces/#cómo-elegir)).
+- La superficie `individual` registra %%actions%% herramientas, y algunos clientes limitan cuántas envían al modelo (consulta [Cómo elegir](/arcane-mcp/es/tool-surfaces/#cómo-elegir)).
 - Una parte de la respuesta de Arcane que no encaja en el esquema de salida de su herramienta se envía como `null` en `structuredContent`, con el valor de Arcane en el texto (consulta [Cuando un resultado aun así no encaja](/arcane-mcp/es/reference/output-schemas/#cuando-un-resultado-aun-así-no-encaja)).
 - En modo seguro, un modelo puede dar un cambio por hecho aunque no se haya enviado nada: la vista previa dice **NOT EXECUTED** (consulta [Un cambio se dio por hecho pero no ha pasado nada](/arcane-mcp/es/operations/troubleshooting/#un-cambio-se-dio-por-hecho-pero-no-ha-pasado-nada)).
 

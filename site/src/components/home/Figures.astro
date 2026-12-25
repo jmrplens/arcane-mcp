@@ -1,0 +1,31 @@
+---
+// Copyright (c) 2026 José M. Requena Plens
+// SPDX-License-Identifier: MIT
+
+// A strip of figures: each a value and what it counts, a link where the
+// figure has a page that explains it.
+import type { Figure } from "../../data/home/content.ts";
+
+interface Props {
+	items: Figure[];
+	class?: string;
+}
+
+const { items, class: className } = Astro.props;
+---
+
+<ul class:list={["figures", className]} role="list">
+	{
+		items.map(({ value, label, href }) => {
+			const Cell = href ? "a" : "div";
+			return (
+				<li>
+					<Cell class="figure" href={href}>
+						<span class="figure-value">{value}</span>
+						<span class="figure-label">{label}</span>
+					</Cell>
+				</li>
+			);
+		})
+	}
+</ul>

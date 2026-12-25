@@ -16,7 +16,7 @@ One 32 × 32 PNG goes with:
 
 Each copy is 820 bytes in the response.
 
-Every tool carries the same icon: one mark for the whole server, not one per domain. At the 16 to 22 pixels a client draws a tool icon, a separate glyph for each of the 53 domains would not be recognisable, and the tool name already says the domain.
+Every tool carries the same icon: one mark for the whole server, not one per domain. At the 16 to 22 pixels a client draws a tool icon, a separate glyph for each of the %%domains%% domains would not be recognisable, and the tool name already says the domain.
 
 The icon is an embedded `data:` URI (base64). A server started over stdio has no web address a client could load an image from, and clients may refuse images from any other address (the MCP specification allows it, and VS Code does it), so nothing is fetched over the network.
 

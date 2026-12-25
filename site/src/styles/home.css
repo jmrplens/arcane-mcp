@@ -1,0 +1,323 @@
+/* Copyright (c) 2026 José M. Requena Plens */
+/* SPDX-License-Identifier: MIT */
+
+/* The landing page (src/components/home): numbered, ruled sections, hairlines
+ * instead of shadows, and the monospaced face wherever a count or an
+ * identifier appears. The tokens are brand.css's. */
+
+/* With a menu the page loses the width Starlight gives a page without a
+   sidebar; there is no column on either side here, so the text can be wider
+   than on an inner page. */
+:root[data-has-hero] {
+	--sl-content-width: 62rem;
+}
+
+/* ---- The hero ---- */
+.hero > img {
+	width: 6rem;
+}
+.hero .sl-link-button {
+	border-radius: var(--am-radius);
+}
+@media (min-width: 50rem) {
+	.hero {
+		padding-block: clamp(1.5rem, 6vmin, 4rem);
+	}
+	.hero > img {
+		width: min(100%, 15rem);
+	}
+}
+
+/* ---- Sections ---- */
+.home {
+	display: flex;
+	flex-direction: column;
+	gap: clamp(2.5rem, 6vw, 4rem);
+	counter-reset: block;
+}
+.home .block {
+	display: flex;
+	flex-direction: column;
+	gap: 1.25rem;
+	min-width: 0;
+	padding-top: 1.25rem;
+	border-top: 1px solid var(--am-border);
+	counter-increment: block;
+}
+.home h2 {
+	font-size: var(--sl-text-h2);
+	font-weight: 600;
+	line-height: var(--sl-line-height-headings);
+	color: var(--sl-color-white);
+}
+/* The number is decoration: the empty text after the slash keeps it out of
+   the heading's name. */
+.home h2::before {
+	content: counter(block, decimal-leading-zero) / "";
+	display: block;
+	margin-bottom: 0.5rem;
+	font-family: var(--am-mono);
+	font-size: var(--sl-text-xs);
+	font-weight: 400;
+	letter-spacing: 0.12em;
+	color: var(--am-mark);
+}
+.home h3 {
+	font-size: var(--sl-text-lg);
+	font-weight: 600;
+	line-height: 1.35;
+	color: var(--sl-color-white);
+}
+.home a {
+	color: var(--sl-color-text-accent);
+}
+.home a:hover {
+	color: var(--sl-color-white);
+}
+.home strong {
+	color: var(--sl-color-white);
+}
+.home :not(pre) > code {
+	padding: 0.125rem 0.35rem;
+	background: var(--sl-color-bg-inline-code);
+	/* Its own color: the grey of a note is too faint on this ground. */
+	color: var(--sl-color-gray-2);
+	font-family: var(--am-mono);
+	font-size: 0.9em;
+	overflow-wrap: anywhere;
+}
+.home .prose {
+	display: grid;
+	gap: 0.9rem;
+	max-width: 70ch;
+}
+.home .lead {
+	max-width: 65ch;
+	color: var(--sl-color-gray-3);
+}
+.home .note {
+	max-width: 75ch;
+	font-size: var(--sl-text-sm);
+	line-height: 1.6;
+	color: var(--sl-color-gray-3);
+}
+
+/* ---- Figures ---- */
+.home .figures {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	/* The gap over the border's colour draws one rule between cells. */
+	gap: 1px;
+	padding: 0;
+	overflow: hidden;
+	list-style: none;
+	background: var(--am-border);
+	border: 1px solid var(--am-border);
+	border-radius: var(--am-radius);
+}
+.home .figures + .note {
+	margin-top: 0.75rem;
+}
+.home .figure {
+	display: flex;
+	flex-direction: column;
+	gap: 0.35rem;
+	height: 100%;
+	padding: 1rem;
+	background: var(--am-surface);
+	text-decoration: none;
+}
+.home .figure-value {
+	font-family: var(--am-mono);
+	font-size: clamp(1.5rem, 1.2rem + 1.3vw, 2rem);
+	font-variant-numeric: tabular-nums;
+	line-height: 1.1;
+	color: var(--am-accent-ink);
+}
+.home .figure-label {
+	font-size: var(--sl-text-xs);
+	line-height: 1.45;
+	color: var(--sl-color-gray-3);
+}
+.home a.figure:hover .figure-label,
+.home a.figure:focus-visible .figure-label {
+	color: var(--sl-color-white);
+	text-decoration: underline;
+}
+.home a.figure:focus-visible {
+	/* The strip clips what is drawn outside a cell. */
+	outline-offset: var(--sl-outline-offset-inside);
+}
+@media (min-width: 50rem) {
+	.home .figures {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+	}
+}
+.home .figures-three {
+	grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 40rem) {
+	.home .figures-three {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+}
+
+/* ---- Panels ---- */
+.home .columns {
+	display: grid;
+	gap: 1.25rem;
+}
+@media (min-width: 50rem) {
+	.home .columns {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+.home .panel {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+	min-width: 0;
+	padding: 1.25rem;
+	background: var(--am-surface);
+	border: 1px solid var(--am-border);
+	border-radius: var(--am-radius);
+}
+.home .panel-quiet {
+	background: transparent;
+	border-style: dashed;
+	border-color: var(--am-border-strong);
+}
+.home .panel p {
+	font-size: var(--sl-text-sm);
+	line-height: 1.65;
+}
+/* A code sample on a panel takes the page's ground. */
+.home .panel .expressive-code {
+	--ec-frm-trmBg: var(--sl-color-bg);
+	--ec-codeBg: var(--sl-color-bg);
+	min-width: 0;
+}
+.home .marks {
+	display: grid;
+	gap: 0.7rem;
+	max-width: 80ch;
+	padding: 0;
+	list-style: none;
+	font-size: var(--sl-text-sm);
+	line-height: 1.6;
+}
+.home .marks > li {
+	position: relative;
+	padding-inline-start: 1.4rem;
+}
+.home .marks > li::before {
+	content: "+" / "";
+	position: absolute;
+	inset-inline-start: 0;
+	font-family: var(--am-mono);
+	color: var(--am-mark);
+}
+.home .marks-minus > li::before {
+	content: "−" / "";
+	color: var(--sl-color-gray-3);
+}
+
+/* ---- Tables ---- */
+.home table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: var(--sl-text-sm);
+	line-height: 1.6;
+}
+.home :is(th, td) {
+	padding: 0.75rem 1.25rem 0.75rem 0;
+	border-bottom: 1px solid var(--am-border);
+	text-align: start;
+	vertical-align: top;
+}
+.home tbody tr:last-child > * {
+	border-bottom: 0;
+}
+.home thead th {
+	padding-block: 0 0.5rem;
+	border-bottom-color: var(--am-border-strong);
+	font-size: var(--sl-text-xs);
+	font-weight: 600;
+	color: var(--sl-color-gray-3);
+}
+.home tbody th {
+	width: 38%;
+	font-weight: 600;
+	color: var(--sl-color-white);
+}
+.home .summary {
+	display: block;
+	margin-top: 0.25rem;
+	font-size: var(--sl-text-xs);
+	font-weight: 400;
+	color: var(--sl-color-gray-3);
+}
+.home .count {
+	font-family: var(--am-mono);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+	color: var(--am-accent-ink);
+}
+@media (width < 45rem) {
+	.home :is(table, tbody, tr, tbody th, td) {
+		display: block;
+		width: 100%;
+	}
+	.home thead {
+		display: none;
+	}
+	.home tr {
+		padding-block: 0.9rem;
+		border-bottom: 1px solid var(--am-border);
+	}
+	.home tbody tr:last-child {
+		padding-bottom: 0;
+		border-bottom: 0;
+	}
+	.home :is(tbody th, td) {
+		padding: 0 0 0.35rem;
+		border: 0;
+	}
+	/* The column's name, now that its header is gone. */
+	.home td[data-label]::before {
+		content: attr(data-label) ": ";
+		font-family: var(--__sl-font);
+		color: var(--sl-color-gray-3);
+	}
+}
+
+/* ---- Steps ---- */
+/* Two short lines in a narrow card, small enough to stay whole; the copy
+   button would cover them. */
+.home .steps .expressive-code {
+	--ec-codeFontSize: 0.75rem;
+	--ec-codePadInl: 0.75rem;
+}
+/* The room it reserves on the first line goes with it. */
+.home .steps .expressive-code .ec-line .code {
+	padding-inline-end: var(--ec-codePadInl);
+}
+.home .steps .copy {
+	display: none;
+}
+.home .steps {
+	display: grid;
+	gap: 1.25rem;
+	padding: 0;
+	list-style: none;
+}
+@media (min-width: 60rem) {
+	.home .steps {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+}
+.home .step-link {
+	margin-top: auto;
+	font-size: var(--sl-text-sm);
+	font-weight: 600;
+}

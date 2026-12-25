@@ -42,7 +42,7 @@ Read-only mode removes every write, and safe mode previews them instead of sendi
 
 ## Surfaces and results
 
-- The `individual` surface registers 536 tools, and some clients limit how many tools they send to the model (see [How to choose](/arcane-mcp/tool-surfaces/#how-to-choose)).
+- The `individual` surface registers %%actions%% tools, and some clients limit how many tools they send to the model (see [How to choose](/arcane-mcp/tool-surfaces/#how-to-choose)).
 - A part of Arcane's answer that does not fit its tool's output schema is sent as `null` in `structuredContent`, with Arcane's value in the text (see [When a result still does not fit](/arcane-mcp/reference/output-schemas/#when-a-result-still-does-not-fit)).
 - In safe mode a model may report a change as done although nothing was sent: the preview says **NOT EXECUTED** (see [A change was reported but nothing happened](/arcane-mcp/operations/troubleshooting/#a-change-was-reported-but-nothing-happened)).
 

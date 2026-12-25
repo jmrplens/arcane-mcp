@@ -1,0 +1,53 @@
+/* Copyright (c) 2026 José M. Requena Plens */
+/* SPDX-License-Identifier: MIT */
+
+/* The menu of the pages with a hero (the landing pages and the 404).
+ *
+ * src/routeData.ts gives them a sidebar so that Starlight renders its menu
+ * button. Below 50rem that is all: the button opens Starlight's own
+ * full-width menu. From 50rem up Starlight hides the button and turns the
+ * sidebar into a column, which would push the hero off centre; here the
+ * button stays and opens the same navigation as a drawer below it. The script
+ * in src/components/Header.astro keeps the popover attribute that needs.
+ */
+@media (min-width: 50rem) {
+	/* Both attributes: Starlight sets this on [data-has-sidebar] with the
+	   weight of two selectors. */
+	:root[data-has-hero][data-has-sidebar] {
+		/* The room of the column that is not there; Starlight's header
+		   aligns the search box to it too. */
+		--sl-content-inline-start: 0rem;
+	}
+	:root[data-has-hero] .page > .header {
+		/* What Starlight reserves for the button below 50rem. */
+		padding-inline-end: calc(
+			var(--sl-nav-gap) + var(--sl-nav-pad-x) + var(--sl-menu-button-size)
+		);
+	}
+	:root[data-has-hero] .sl-menu-button {
+		display: flex;
+	}
+	:root[data-has-hero] .sidebar-pane {
+		inset-inline: auto 0;
+		border-inline: 1px solid var(--sl-color-hairline);
+		box-shadow: var(--sl-shadow-lg);
+	}
+	:root[data-has-hero] .sidebar-pane:not(:popover-open) {
+		display: none;
+	}
+	/* Starlight makes the page behind an open menu inert. Below 50rem the
+	   menu covers it; here it is still in view, so it is dimmed and does not
+	   scroll. The header stays in use, so the tint starts below it, at a
+	   height the pane hands down: Starlight sets --sl-nav-height on
+	   ::backdrop itself, and there it keeps the phone's. */
+	:root[data-has-hero] .sidebar-pane {
+		--am-drawer-top: var(--sl-nav-height);
+	}
+	:root[data-has-hero] .sidebar-pane::backdrop {
+		inset-block-start: var(--am-drawer-top, 4rem);
+		background-color: var(--sl-color-backdrop-overlay);
+	}
+	:root[data-has-hero] body:has(#starlight__sidebar:popover-open) {
+		overflow: hidden;
+	}
+}

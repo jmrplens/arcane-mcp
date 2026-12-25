@@ -1,0 +1,70 @@
+---
+// Copyright (c) 2026 José M. Requena Plens
+// SPDX-License-Identifier: MIT
+
+// A light/dark switch for the header, one button at every width.
+//
+// It writes what Starlight's own ThemeSelect writes (the `starlight-theme`
+// key and the root's data-theme) and moves the select in the mobile menu
+// along, so the two never disagree. "Auto" stays available there. The icon is
+// the theme a press switches to: a sun while dark, a moon while light.
+import { Icon } from "@astrojs/starlight/components";
+---
+
+<am-theme-toggle>
+	<button type="button" aria-label={Astro.locals.t("themeSelect.accessibleLabel")}>
+		<Icon name="sun" class="am-sun" />
+		<Icon name="moon" class="am-moon" />
+	</button>
+</am-theme-toggle>
+
+<script>
+	class ThemeToggle extends HTMLElement {
+		constructor() {
+			super();
+			this.querySelector("button")?.addEventListener("click", () => {
+				const root = document.documentElement;
+				const next = root.dataset.theme === "light" ? "dark" : "light";
+				root.dataset.theme = next;
+				try {
+					localStorage.setItem("starlight-theme", next);
+				} catch {
+					// Storage is blocked: the theme still holds for this page.
+				}
+				document
+					.querySelectorAll<HTMLSelectElement>("starlight-theme-select select")
+					.forEach((select) => {
+						select.value = next;
+					});
+			});
+		}
+	}
+	customElements.define("am-theme-toggle", ThemeToggle);
+</script>
+
+<style>
+	button {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 2rem;
+		height: 2rem;
+		padding: 0;
+		border: 0;
+		border-radius: var(--am-radius);
+		background: transparent;
+		color: var(--sl-color-gray-2);
+		font-size: 1.25rem;
+		cursor: pointer;
+	}
+	button:hover {
+		color: var(--sl-color-white);
+	}
+	button :global(svg) {
+		font-size: inherit;
+	}
+	:global([data-theme="light"]) button :global(.am-sun),
+	:global([data-theme="dark"]) button :global(.am-moon) {
+		display: none;
+	}
+</style>

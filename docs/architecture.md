@@ -356,6 +356,11 @@ and the checklist for adding a limit or a refusal.
   which names an extra route by its id or an operation by its operationId),
   every action covers a route. An allowlist entry that names neither, or an
   operation that is also mapped, fails the inventory's load.
+- `cmd/gen_site_stats -check` (`make check-site-stats`) — the figures the
+  documentation site shows (`site/src/data/stats.json`) are what the catalog,
+  the inventory, a server on each surface and the e2e coverage record say. The
+  landing pages and the guides name a figure instead of typing it
+  (`site/README.md`).
 - `cmd/gen_permissions -check` (`make check-permissions`) — one entry in
   `api/permissions.yaml` per action and none stale, each coherent with the
   routes, the vocabulary, the OpenAPI document (public exactly where it says

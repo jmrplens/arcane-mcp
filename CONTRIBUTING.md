@@ -72,7 +72,8 @@ The catalog is the only place tools come from (catalog-first):
    usage notes, aliases, related actions, and a `Handler` only when the
    generic executor cannot do the job.
 4. Regenerate the derived files: `make gen-tool-reference` (site reference,
-   English and Spanish) and `make inventory` (`docs/capabilities.md`).
+   English and Spanish), `make gen-site-stats` (the figures it shows)
+   and `make inventory` (`docs/capabilities.md`).
 5. Add unit tests and an e2e scenario that runs the action on all three
    surfaces. List it in `test/e2e/untested.yaml` only when it genuinely
    cannot run, with the reason.
@@ -127,7 +128,9 @@ kind carries the lines.
 - A pull request does not loosen a ratchet: the e2e floor's `covered` and
   `modes` (`test/e2e/coverage-floor.json`) only rise, by
   `make e2e-coverage-adopt`, and the number of open domain overviews
-  (`go run ./cmd/gen_tool_reference -open`) only falls. CI's `Ratchets` job
+  (`go run ./cmd/gen_tool_reference -open`) only falls. Run
+  `make gen-site-stats` after an adoption: the site shows the record's
+  figures, and `make check` fails while they are stale. CI's `Ratchets` job
   compares both with the merge base of the pull request's base and head;
   `make check-ratchets` does it before you push (commit first: it reads git).
 - A pull request becomes one commit on `main`. GOVERNANCE.md says

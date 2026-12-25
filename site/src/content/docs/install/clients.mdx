@@ -66,11 +66,11 @@ Destructive actions (deletes, prunes, kills, restores, redeploys…) never run w
 
 ### Which surface for which client
 
-`ARCANE_MCP_TOOL_SURFACE` (or `--tool-surface`) decides how many tools the client sees; every surface reaches all 536 actions. See [Tool surfaces](/arcane-mcp/tool-surfaces/#how-to-choose).
+`ARCANE_MCP_TOOL_SURFACE` (or `--tool-surface`) decides how many tools the client sees; every surface reaches all %%actions%% actions. See [Tool surfaces](/arcane-mcp/tool-surfaces/#how-to-choose).
 
-- **`dynamic` (the default, 2 tools, about 900 tokens)** suits every client and is the one to keep on clients that cap the number of tools or have a small context window: VS Code accepts at most 128 tools per chat request, and local models in LM Studio or Goose pay for every tool definition in their context.
-- **`meta` (53 tools, about 40 k tokens)** fits under those caps and lets the model read every action name up front.
-- **`individual` (536 tools, about 639 k tokens)** exceeds VS Code's limit and is heavy for most clients; use it with [exclusions](/arcane-mcp/safety/#exclusions) (`ARCANE_MCP_EXCLUDE_TOOLS`) when you want per-tool approvals or allow-lists in the client.
+- **`dynamic` (the default, 2 tools, about %%tokens.dynamic%% tokens)** suits every client and is the one to keep on clients that cap the number of tools or have a small context window: VS Code accepts at most 128 tools per chat request, and local models in LM Studio or Goose pay for every tool definition in their context.
+- **`meta` (%%tools.meta%% tools, about %%tokens.meta%% tokens)** fits under those caps and lets the model read every action name up front.
+- **`individual` (%%actions%% tools, about %%tokens.individual%% tokens)** exceeds VS Code's limit and is heavy for most clients; use it with [exclusions](/arcane-mcp/safety/#exclusions) (`ARCANE_MCP_EXCLUDE_TOOLS`) when you want per-tool approvals or allow-lists in the client.
 
 Several clients also filter tools on their side (Codex `enabled_tools`, Gemini CLI `includeTools`, Goose `available_tools`, Kiro and Windsurf per-tool toggles); `ARCANE_MCP_EXCLUDE_TOOLS` does the same on the server, for every client at once.
 

@@ -60,6 +60,7 @@ make lint                  # golangci-lint --build-tags e2e,stdioe2e,httpe2e
 make generate              # after editing api/*.yaml
 make inventory             # docs/capabilities.md
 make gen-tool-reference    # site/src/content/docs/{,es/}reference/tools
+make gen-site-stats        # site/src/data/stats.json, the figures the site shows
 make e2e-up && make test-e2e && make audit-e2e && make e2e-down   # one estate per machine: do not run two at once
 ARCANE_URL=http://<arcane> make update-spec   # new Arcane release: use a disposable Arcane, never a production one
 ```

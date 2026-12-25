@@ -8,7 +8,6 @@ import (
 	"context"
 	"fmt"
 	"io"
-	"math"
 	"os"
 	"path/filepath"
 	"strings"
@@ -18,29 +17,6 @@ import (
 	"github.com/jmrplens/arcane-mcp/v3/internal/toolutil"
 	"github.com/jmrplens/arcane-mcp/v3/internal/wiring"
 )
-
-// TestEstimateTokens_Calibration holds the estimator to tiktoken's counts on
-// three samples (cl100k_base and o200k_base gave the same or nearly: 45, 24
-// and 17 tokens), and to the scale of the whole payloads it was calibrated
-// on.
-func TestEstimateTokens_Calibration(t *testing.T) {
-	for _, tc := range []struct {
-		text  string
-		count int
-	}{
-		{`{"name":"arcane_container_list","description":"List containers in an environment.","input_schema":{"type":"object","properties":{"environmentId":{"type":"string","description":"Environment ID."},"limit":{"type":"integer"}}}}`, 45},
-		{"Restarts the container. Use container.get first to check its state; the restart keeps its configuration, volumes and networks.", 24},
-		{"Reinicia el contenedor. Usa container.get antes para comprobar su estado.", 17},
-	} {
-		got := estimateTokens(tc.text)
-		if math.Abs(float64(got-tc.count))/float64(tc.count) > 0.25 {
-			t.Errorf("estimateTokens(%.30q...) = %d, tiktoken %d", tc.text, got, tc.count)
-		}
-	}
-	if estimateTokens("") != 0 || estimateTokens("a") != 1 || estimateTokens("   ") != 1 {
-		t.Errorf("edge cases: %d %d %d", estimateTokens(""), estimateTokens("a"), estimateTokens("   "))
-	}
-}
 
 func TestParseNumber(t *testing.T) {
 	for in, want := range map[string]float64{
@@ -80,6 +56,32 @@ func TestClaimsIn(t *testing.T) {
 	}
 	if mb := claimsIn("x.md", "dynamic costs 1.5 MB (~400 tokens)"); len(mb) != 2 || mb[1].Value != 1.5e6 {
 		t.Fatalf("MB figure: %+v", mb)
+	}
+}
+
+// The page that gives each surface's size names its token figures instead of
+// typing them, and its sizes are checked all the same, in both languages.
+func TestClaimsIn_SizesBesideNamedTokenFigures(t *testing.T) {
+	got := claimsIn("doc.md", "meta **175 KB (~%%tokens.meta%% tokens)**\nmeta grows from 121 KB\nmeta has %%tools.meta%% tools in 5 KB")
+	if len(got) != 1 || got[0].Line != 1 || got[0].Unit != "bytes" || got[0].Value != 175000 {
+		t.Errorf("claims: %+v, want the 175 KB of line 1 only", got)
+	}
+	for _, page := range []string{"tool-surfaces.md", "es/tool-surfaces.md"} {
+		data, err := os.ReadFile(filepath.Join("..", "..", "site", "src", "content", "docs", filepath.FromSlash(page)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		sizes := map[string]int{}
+		for _, c := range claimsIn(page, string(data)) {
+			if c.Unit == "bytes" {
+				sizes[c.Surface]++
+			}
+		}
+		for _, surface := range surfaces {
+			if sizes[surface] == 0 {
+				t.Errorf("%s: the size of the %s surface is not checked (found %v)", page, surface, sizes)
+			}
+		}
 	}
 }
 
@@ -154,6 +156,15 @@ func TestRun_ChecksTheQuotedFigures(t *testing.T) {
 	var out bytes.Buffer
 	if drift, _ := run(ctx, stale, true, defaultTolerance, &out); drift != 1 || !strings.Contains(out.String(), `README.md:1: dynamic quotes "9 k tokens"`) {
 		t.Fatalf("stale figure: drift %d\n%s", drift, out.String())
+	}
+}
+
+// A stale size fails the check also when its token figure is only named.
+func TestRun_StaleSizeBesideANamedTokenFigure(t *testing.T) {
+	var out bytes.Buffer
+	drift, err := run(context.Background(), docRoot(t, "dynamic **99 KB (~%%tokens.dynamic%% tokens)**"), true, defaultTolerance, &out)
+	if err != nil || drift != 1 || !strings.Contains(out.String(), `README.md:1: dynamic quotes "99 KB"`) {
+		t.Fatalf("drift %d, %v\n%s", drift, err, out.String())
 	}
 }
 
@@ -237,20 +248,6 @@ func TestMeasure_CountsOutputSchemas(t *testing.T) {
 	}
 }
 
-// isLetter takes the ASCII letters and nothing next to them.
-func TestIsLetter(t *testing.T) {
-	for _, b := range []byte("azAZmM") {
-		if !isLetter(b) {
-			t.Errorf("%q is not a letter", b)
-		}
-	}
-	for _, b := range []byte("`{@[09 _") {
-		if isLetter(b) {
-			t.Errorf("%q is a letter", b)
-		}
-	}
-}
-
 // documents reads README.md, docs/*.md and every Markdown page of the site
 // (.md and .mdx, the reference pages and their other directories included)
 // but the generated tool reference; a site without pages is no error.
@@ -296,23 +293,5 @@ func TestRun_ReadsEverySitePage(t *testing.T) {
 	}
 	if paths, docErr := documents(t.TempDir()); docErr != nil || len(paths) != 0 {
 		t.Errorf("a root without a site: %v, %v", paths, docErr)
-	}
-}
-
-// Each kind of piece is priced by its own rule: a whitespace run is one
-// token however long, letters cost one per 8, digits (from 0 to 9) one per
-// 3, other characters one per 4, all scaled by tokenScale.
-func TestEstimateTokens_PieceRules(t *testing.T) {
-	for text, want := range map[string]int{
-		"        ":         1, // 1 whitespace run
-		"abcdefghijklmnop": 2, // 16 letters: 2
-		"000000000000":     4, // 12 digits: 4, as letters or symbols it would be 2 or 3
-		"999999999999":     4,
-		"555555555555":     4,
-		"!!!!!!!!!!!!":     3, // 12 symbols: 3
-	} {
-		if got := estimateTokens(text); got != want {
-			t.Errorf("estimateTokens(%q) = %d, want %d", text, got, want)
-		}
 	}
 }

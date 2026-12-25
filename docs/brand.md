@@ -120,6 +120,15 @@ Used only by the Starlight header in the light theme
 | Light | `--sl-color-accent-high` | `#134e4a` | 8.41:1 on accent-low |
 | Light | `--sl-color-accent-low` | `#ccfbf1` | — |
 
+The landing page and the site's own components are built from a few more
+tokens in the same file: `--am-surface` and `--am-border` (panels and their
+rules), `--am-border-strong`, `--am-accent-ink` (figures) and `--am-mark`
+(section numbers and list marks). They add no color to the accents: ink is
+the high step of each theme and the mark its accent. Corners are 4 px
+(`--am-radius`). `TestSiteStyles_Contrast` in `cmd/gen_brand` measures every
+text color on every ground it is used on, in both themes, and fails when the
+light theme forgets a token.
+
 ## Typography
 
 DejaVu Sans (bold for titles) and DejaVu Sans Mono for identifiers, URLs and

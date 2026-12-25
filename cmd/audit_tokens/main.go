@@ -15,14 +15,17 @@
 //     definitions, with the output schema MCP adds, which a client may pass
 //     on and gitlab-mcp-server counts too, D35/D59); titles, annotations and
 //     icons are display data and are not counted;
-//   - tokens: an estimate of the model bytes in tokens (estimateTokens).
+//   - tokens: an estimate of the model bytes in tokens
+//     (served.EstimateTokens).
 //
 // With -check (the default) it then reads README.md, docs/*.md and the
 // documentation site's pages, finds every token figure quoted on a line that
 // names a surface ("dynamic ... ~750 tokens", "about 18 k tokens", "unos
-// 94 k tokens"), and every KB figure on such a line, and fails when one is
-// more than -tolerance away from the measurement of the surface named last
-// before it. The output lists the measured figures, rounded the way the
+// 94 k tokens"), and every KB or MB figure on such a line, and fails when one
+// is more than -tolerance away from the measurement of the surface named last
+// before it. A line that names its token figures ("%%tokens.meta%%", which the
+// site's build writes from the file cmd/gen_site_stats keeps) has its sizes
+// checked too. The output lists the measured figures, rounded the way the
 // documentation writes them, so a stale page can be corrected.
 //
 // Usage:
@@ -50,6 +53,7 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"github.com/jmrplens/arcane-mcp/v3/cmd/internal/served"
 	"github.com/jmrplens/arcane-mcp/v3/internal/config"
 	"github.com/jmrplens/arcane-mcp/v3/internal/tools/actioncatalog"
 	"github.com/jmrplens/arcane-mcp/v3/internal/wiring"
@@ -72,14 +76,6 @@ type measurement struct {
 	Tokens     int    `json:"tokens"`
 }
 
-// modelTool is a tool definition as a client passes it to a model.
-type modelTool struct {
-	Name         string `json:"name"`
-	Description  string `json:"description"`
-	InputSchema  any    `json:"input_schema"`
-	OutputSchema any    `json:"output_schema,omitempty"`
-}
-
 // measure lists the tools of a server on surface over cat.
 func measure(ctx context.Context, cat *actioncatalog.Catalog, surface string) (measurement, error) {
 	server, err := wiring.NewServer(cat, nil, wiring.Options{Surface: surface})
@@ -98,7 +94,7 @@ func measure(ctx context.Context, cat *actioncatalog.Catalog, surface string) (m
 	}
 	defer func() { _ = cs.Close() }()
 	m := measurement{Surface: surface}
-	var model []modelTool
+	var tools []*mcp.Tool
 	cursor := ""
 	for {
 		res, listErr := cs.ListTools(ctx, &mcp.ListToolsParams{Cursor: cursor})
@@ -110,59 +106,19 @@ func measure(ctx context.Context, cat *actioncatalog.Catalog, surface string) (m
 			return measurement{}, fmt.Errorf("%s: encode: %w", surface, encErr)
 		}
 		m.WireBytes += len(wire)
-		for _, t := range res.Tools {
-			model = append(model, modelTool{Name: t.Name, Description: t.Description, InputSchema: t.InputSchema, OutputSchema: t.OutputSchema})
-		}
+		tools = append(tools, res.Tools...)
 		if res.NextCursor == "" {
 			break
 		}
 		cursor = res.NextCursor
 	}
-	data, err := json.Marshal(model)
+	data, err := served.ModelDefinitions(tools)
 	if err != nil {
 		return measurement{}, fmt.Errorf("%s: encode: %w", surface, err)
 	}
-	m.Tools, m.ModelBytes, m.Tokens = len(model), len(data), estimateTokens(string(data))
+	m.Tools, m.ModelBytes, m.Tokens = len(tools), len(data), served.EstimateTokens(string(data))
 	return m, nil
 }
-
-// piece is one pre-tokenization piece, the way BPE tokenizers split text
-// before merging: a run of ASCII letters, of digits, of other non-space
-// characters (each with the space before it), or of whitespace.
-var piece = regexp.MustCompile(` ?[A-Za-z]+| ?\d+|\s+| ?[^\sA-Za-z0-9]+`)
-
-// tokenScale corrects the piece count to tokens.
-const tokenScale = 0.893
-
-// estimateTokens approximates how many tokens a model's tokenizer makes of
-// s, without a tokenizer: every piece costs ceil(letters/8), ceil(digits/3),
-// ceil(symbols/4) or one per whitespace run, and the sum is scaled by
-// tokenScale. It was calibrated on 2026-10-20 against tiktoken's cl100k_base
-// and o200k_base (the mean of the two) on the three surfaces' model payloads
-// and twelve English and Spanish site pages: within 2% on the payloads and
-// 7% on the pages. Claude's tokenizer is not public; its counts for English
-// and JSON are of the same order.
-func estimateTokens(s string) int {
-	n := 0
-	for _, p := range piece.FindAllString(s, -1) {
-		word := strings.TrimPrefix(p, " ")
-		switch {
-		case word == "" || strings.TrimSpace(word) == "":
-			n++
-		case isLetter(word[0]):
-			n += ceilDiv(len(word), 8)
-		case word[0] >= '0' && word[0] <= '9':
-			n += ceilDiv(len(word), 3)
-		default:
-			n += ceilDiv(len(word), 4)
-		}
-	}
-	return int(math.Round(float64(n) * tokenScale))
-}
-
-func isLetter(b byte) bool { return b >= 'a' && b <= 'z' || b >= 'A' && b <= 'Z' }
-
-func ceilDiv(a, b int) int { return (a + b - 1) / b }
 
 // claim is one figure a document quotes for a surface.
 type claim struct {
@@ -178,16 +134,20 @@ var (
 	surfaceWord = regexp.MustCompile(`\b(dynamic|meta|individual)\b`)
 	// tokenFigure is "750 tokens", "18 k tokens", "~94k tokens", "18 000 tokens".
 	tokenFigure = regexp.MustCompile(`(\d+(?:[ \x{00a0}.,]\d{3})*(?:[.,]\d+)?)\s*([kK])?\s*tokens\b`)
+	// tokenName is a token figure a page names for the site's build to write,
+	// "%%tokens.meta%% tokens": cmd/gen_site_stats keeps its value.
+	tokenName = regexp.MustCompile(`%%tokens\.[a-z]+%%`)
 	// sizeFigure is "3 KB", "73 KB", "1.2 MB".
 	sizeFigure = regexp.MustCompile(`(\d+(?:[.,]\d+)?)\s*(KB|kB|MB)\b`)
 )
 
 // claimsIn finds the figures quoted in one document. Only lines that quote a
-// token figure count; a figure belongs to the surface named last before it.
+// token figure, typed or by its name, count: a size on any other line is of
+// something else. A figure belongs to the surface named last before it.
 func claimsIn(source, body string) []claim {
 	var out []claim
 	for i, line := range strings.Split(body, "\n") {
-		if tokenFigure.MatchString(line) {
+		if tokenFigure.MatchString(line) || tokenName.MatchString(line) {
 			out = append(out, lineClaims(source, i+1, line)...)
 		}
 	}

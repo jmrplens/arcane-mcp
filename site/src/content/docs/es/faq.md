@@ -5,10 +5,10 @@ description: Respuestas a lo que se pregunta antes de poner en marcha arcane-mcp
 
 ## ¿Qué superficie de herramientas elijo?
 
-Quédate con la predeterminada, `dynamic`, salvo que tengas un motivo para cambiarla. Muestra al cliente dos herramientas (`arcane_find_action` para buscar en el catálogo y `arcane_execute_action` para ejecutar una acción), ocupa unos 900 tokens de contexto y funciona con cualquier cliente, incluidos los que limitan el número de herramientas.
+Quédate con la predeterminada, `dynamic`, salvo que tengas un motivo para cambiarla. Muestra al cliente dos herramientas (`arcane_find_action` para buscar en el catálogo y `arcane_execute_action` para ejecutar una acción), ocupa unos %%tokens.dynamic%% tokens de contexto y funciona con cualquier cliente, incluidos los que limitan el número de herramientas.
 
-- Elige `meta` (53 herramientas, una por dominio, unos 40 k tokens) si tu modelo se maneja mejor con una lista fija que puede leer de antemano.
-- Elige `individual` (536 herramientas, unos 639 k tokens) si quieres que tu cliente apruebe o permita las herramientas una a una. Supera el límite de algunos clientes (VS Code acepta 128 herramientas por petición), así que combínala con `ARCANE_MCP_EXCLUDE_TOOLS` para recortarla.
+- Elige `meta` (%%tools.meta%% herramientas, una por dominio, unos %%tokens.meta%% tokens) si tu modelo se maneja mejor con una lista fija que puede leer de antemano.
+- Elige `individual` (%%actions%% herramientas, unos %%tokens.individual%% tokens) si quieres que tu cliente apruebe o permita las herramientas una a una. Supera el límite de algunos clientes (VS Code acepta 128 herramientas por petición), así que combínala con `ARCANE_MCP_EXCLUDE_TOOLS` para recortarla.
 
 Desde las tres se llega a todas las acciones, con los mismos parámetros y las mismas reglas de seguridad; solo cambia la forma de la lista de herramientas. Consulta [Superficies de herramientas](/arcane-mcp/es/tool-surfaces/#cómo-elegir) y, para cada cliente, [Configuración de clientes](/arcane-mcp/es/install/clients/).
 
