@@ -49,6 +49,11 @@ func FuzzBuildRequest(f *testing.F) {
 		f.Fatal(specErr)
 	}
 	ops := specDoc.Operations()
+	for _, op := range ops {
+		if bodyChecks[op.BodyContentType] == nil {
+			f.Fatalf("%s sends %q, a body no check here knows", op.ID, op.BodyContentType)
+		}
+	}
 	for _, seed := range []struct{ op, args string }{
 		{"get-image", `{"imageId":"library/nginx:latest"}`},
 		{"get-image", `{"environmentId":"7","imageId":"a b/../?#{imageId}%2F"}`},
@@ -81,6 +86,8 @@ func FuzzBuildRequest(f *testing.F) {
 		{"upload-chunk", `{"content":"raw bytes"}`},
 		{"upload-chunk", `{"contentBase64":"AAEC/w=="}`},
 		{"upload-chunk", `{"content":"a","contentBase64":"YQ=="}`},
+		{"import-plugin", `{"content":""}`},
+		{"import-plugin", `{"contentBase64":"UEsDBA=="}`},
 		{"login", `{"username":"u","password":"p"}`},
 		// Operations with a constant query parameter (action=...), alone,
 		// beside query, path and header bindings, and with an argument of
@@ -251,17 +258,24 @@ func checkRequest(t *testing.T, op *openapi.Operation, env string, args map[stri
 		t.Fatalf("%s: method %s session %v anonymous %v", op.ID, req.Method, req.Session, req.Anonymous)
 	}
 	checkParameters(t, op, env, args, req)
-	switch op.BodyContentType {
-	case "application/json":
-		checkJSONBody(t, op, args, req)
-	case "multipart/form-data":
-		checkMultipartBody(t, op, args, req)
-	case "application/octet-stream":
-		checkRawBody(t, op, args, req)
-	default:
-		if req.Body != nil || req.ContentType != "" {
-			t.Fatalf("%s takes no body, got %q (%s)", op.ID, req.Body, req.ContentType)
-		}
+	bodyChecks[op.BodyContentType](t, op, args, req)
+}
+
+// bodyChecks is how each kind of body is checked, by the media type the
+// document gives it. FuzzBuildRequest refuses to start when the document has
+// one that is not here, so a new kind is noticed before any input is tried.
+var bodyChecks = map[string]func(*testing.T, *openapi.Operation, map[string]any, arcane.Request){
+	"":                         checkNoBody,
+	"application/json":         checkJSONBody,
+	"multipart/form-data":      checkMultipartBody,
+	"application/octet-stream": checkRawBody,
+	"application/zip":          checkRawBody,
+}
+
+func checkNoBody(t *testing.T, op *openapi.Operation, _ map[string]any, req arcane.Request) {
+	t.Helper()
+	if req.Body != nil || req.ContentType != "" {
+		t.Fatalf("%s takes no body, got %q (%s)", op.ID, req.Body, req.ContentType)
 	}
 }
 
@@ -531,7 +545,7 @@ func checkRawBody(t *testing.T, op *openapi.Operation, args map[string]any, req 
 		data, _ := base64.StdEncoding.DecodeString(b64)
 		want = string(data)
 	}
-	if req.ContentType != "application/octet-stream" || string(req.Body) != want {
+	if req.ContentType != op.BodyContentType || string(req.Body) != want {
 		t.Fatalf("%s: body %q (%s), want %q", op.ID, req.Body, req.ContentType, want)
 	}
 }
