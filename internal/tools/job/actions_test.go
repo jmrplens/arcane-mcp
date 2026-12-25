@@ -43,10 +43,11 @@ func TestReadsAndSchedules_NeverDestructive(t *testing.T) {
 
 // job.run and job.run_lifecycle ask for confirmation only for the jobs whose
 // run prunes (scheduled-prune), recreates containers (auto-update, and
-// auto-patch when the imageAutoPatchDeploy setting is on) or runs a
-// GitOps sync (any gitops-sync:<syncId> child), in any spelling a model may
+// auto-patch when the imageAutoPatchDeploy setting is on), runs a
+// GitOps sync (any gitops-sync:<syncId> child) or runs a plugin's command
+// (any plugin-<pluginId>.<command> job), in any spelling a model may
 // send, and show the note naming what they do.
-func TestRunAndLifecycle_DestructiveOnlyForPruneAutoUpdateAndGitOpsSync(t *testing.T) {
+func TestRunAndLifecycle_DestructiveOnlyForPruneAutoUpdateGitOpsSyncAndPlugins(t *testing.T) {
 	for _, id := range []string{job.ActionRun, job.ActionRunLifecycle} {
 		s := spec(t, id)
 		if !s.Destructive || !s.Mutating {
@@ -71,6 +72,10 @@ func TestRunAndLifecycle_DestructiveOnlyForPruneAutoUpdateAndGitOpsSync(t *testi
 			{map[string]any{"jobId": "gitops-sync:5b3e9c7a-2f14-4d8b-a6e1-90c4f7d2b358", "action": "run"}, true},
 			{map[string]any{"jobId": " GitOps-Sync:abc", "action": "retry"}, true},
 			{map[string]any{"jobId": "gitops-sync", "action": "run"}, false},
+			{map[string]any{"jobId": "plugin-dns-sync.refresh", "action": "run"}, true},
+			{map[string]any{"jobId": " Plugin-dns-sync.refresh", "action": "retry"}, true},
+			{map[string]any{"jobId": "plugin", "action": "run"}, false},
+			{map[string]any{"jobId": "my-plugin-job", "action": "run"}, false},
 			{map[string]any{"action": "run"}, false},
 		} {
 			if got := s.DestructiveFor(tc.args); got != tc.want {
@@ -81,11 +86,12 @@ func TestRunAndLifecycle_DestructiveOnlyForPruneAutoUpdateAndGitOpsSync(t *testi
 				strings.Contains(note, "auto-update pulls newer images and recreates every container") &&
 				strings.Contains(note, "auto-patch builds patched images and, when the imageAutoPatchDeploy setting is on, recreates the containers") &&
 				strings.Contains(note, "A gitops-sync:<syncId> child runs that GitOps sync unless it is skipped") &&
-				strings.Contains(note, "redeploys it when it is running or redeployAfterSync is on"); got != tc.want {
+				strings.Contains(note, "redeploys it when it is running or redeployAfterSync is on") &&
+				strings.Contains(note, "A plugin-<pluginId>.<command> job runs a scheduled command of an installed plugin"); got != tc.want {
 				t.Errorf("%s ConfirmNoteFor(%v) = %q, want the note: %v", id, tc.args, note, tc.want)
 			}
 		}
-		if got := s.DestructiveWhenText(); got != `jobId is scheduled-prune or auto-update or auto-patch or jobId starts with "gitops-sync:"` {
+		if got := s.DestructiveWhenText(); got != `jobId is scheduled-prune or auto-update or auto-patch or jobId starts with "gitops-sync:" or jobId starts with "plugin-"` {
 			t.Errorf("%s DestructiveWhenText = %q", id, got)
 		}
 	}
@@ -111,6 +117,9 @@ func TestUsage_V321Notes(t *testing.T) {
 			// remote.Catalog falls back to the stored catalog (remote/service.go:280-338).
 			"the last catalog seen comes back with offline true",
 			"status needs_attention for a job whose schedule is not installed",
+			// startHooks registers them outside the catalog ListJobs reads
+			// (plugin/hooks.go:352-370 at v3.5.0).
+			"plugin-<pluginId>.<command>, and are not listed here: plugin.list names them",
 			// ListJobs on an agent filters nothing (job/service.go:312-375 at v3.4.1).
 			"It lists the managerOnly jobs too, which only the manager runs (provider-refresh, since Arcane v3.4.1, is one",
 		},
@@ -119,6 +128,9 @@ func TestUsage_V321Notes(t *testing.T) {
 			"which must agree",
 			"A manual run never joins another queued run of the job",
 			"job is not registered for an unknown id",
+			// startHooks (plugin/hooks.go:343-370), and the remote branch of
+			// Submit (job/service.go:485-487), both at v3.5.0.
+			"it exists only while the plugin has background access, it can be started only on environment 0 (job is not remotely runnable elsewhere), and its runs need confirm=true",
 			"only jobs that are not managerOnly and can run manually (and gitops-sync or volume-backup children) are accepted",
 			"ends canceled",
 			"it fails when its requester no longer holds jobs:run",
@@ -212,6 +224,16 @@ func TestSchedulesUpdate_IntervalNotes(t *testing.T) {
 		example, _ := note.Example.(string)
 		if fields := strings.Fields(example); len(fields) != 5 && !strings.HasPrefix(example, "@") {
 			t.Errorf("%s example %q is neither five fields nor a descriptor", param, example)
+		}
+	}
+	// The settings these jobs depend on belong to an environment
+	// (settings/model.go), so settings.update refuses them.
+	for param, setting := range map[string]string{
+		"autoHealInterval": "autoHealEnabled", "autoUpdateInterval": "autoUpdate", "imageAutoPatchInterval": "imageAutoPatchEnabled",
+		"pollingInterval": "pollingEnabled", "scheduledPruneInterval": "scheduledPruneEnabled", "vulnerabilityScanInterval": "vulnerabilityScanEnabled",
+	} {
+		if d := s.ParamNotes[param].Description; !strings.Contains(d, setting) || !strings.Contains(d, "`settings.environment_update`") || strings.Contains(d, "`settings.update`") {
+			t.Errorf("%s description %q does not send %s to settings.environment_update", param, d, setting)
 		}
 	}
 	for param, value := range s.Example {

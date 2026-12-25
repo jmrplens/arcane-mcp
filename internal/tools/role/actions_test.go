@@ -116,9 +116,9 @@ func TestUsage_ArcaneV321(t *testing.T) {
 		want []string
 		not  []string
 	}{
-		{role.ActionList, []string{"six built-in", "directly or through a group", "manager-wide", "group.role_assignments_set"}, nil},
+		{role.ActionList, []string{"seven built-in", "Plugin User", "directly or through a group", "manager-wide", "group.role_assignments_set"}, nil},
 		{role.ActionGet, []string{"stored permissions", "directly or through a group", "404"}, nil},
-		{role.ActionPermissions, []string{"transitively", "accessSurfaces", "signed-in caller", "add the required permissions themselves"}, nil},
+		{role.ActionPermissions, []string{"transitively", "accessSurfaces", "signed-in caller", "plugin:<plugin id>:<command>", "add the required permissions themselves"}, nil},
 		{role.ActionCreate, []string{"name left out answers 400", "adds the permissions each one requires", "group.role_assignments_set", "OIDC or LDAP"}, nil},
 		{role.ActionUpdate, []string{"Partial update", "a field left out keeps its value", "replaces the whole list", "confirm=true", "404", "through a group"}, []string{"both required", "omitting it clears"}},
 		{role.ActionDelete, []string{"group role assignment", "federated credential", "409", "404"}, nil},
@@ -155,7 +155,7 @@ func TestParamNotes_ArcaneV321(t *testing.T) {
 		{role.ActionCreate, "name", []string{"only whitespace", "422", "409", "Left out, the call answers 400", "an empty or a longer name is refused before the call is sent"}, []string{"a longer one answers 422"}},
 		{role.ActionCreate, "description", []string{"a longer one is refused before the call is sent"}, []string{"answers 422"}},
 		{role.ActionUpdate, "description", []string{"a longer one is refused before the call is sent"}, nil},
-		{role.ActionCreate, "permissions", []string{"Arcane adds every permission each one requires", "manifest's order", "an empty list answers 400"}, []string{"Stored exactly as sent"}},
+		{role.ActionCreate, "permissions", []string{"Arcane adds every permission each one requires", "manifest's order, with plugin commands last in the order sent", "an empty list answers 400"}, []string{"Stored exactly as sent"}},
 		{role.ActionUpdate, "name", []string{"Left out, the name is kept"}, []string{"Send the current name"}},
 		{role.ActionUpdate, "description", []string{"Left out, the stored one is kept", "empty string empties it"}, []string{"is cleared"}},
 		{role.ActionUpdate, "permissions", []string{"Left out, the stored list is kept", "null or an empty list answers 400", "Arcane adds every permission"}, []string{"Stored exactly as sent"}},

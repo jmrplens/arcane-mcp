@@ -216,7 +216,9 @@ func srvAppVersion(t *T) {
 		t.Fatalf("server.app_version enabledFeatures = %v, want mobile-push-v1 among them", av["enabledFeatures"])
 	}
 	srvNoUpdate(t, "server.app_version", av)
-	for _, f := range []string{"releaseUrl", "currentTag", "currentDigest"} {
+	// The published image is built without optional features, and no plugin
+	// signs visitors in on the estate.
+	for _, f := range []string{"releaseUrl", "currentTag", "currentDigest", "buildables", "signInProvider"} {
 		if _, ok := av[f]; ok {
 			t.Fatalf("server.app_version has %s on the estate: %v", f, av)
 		}

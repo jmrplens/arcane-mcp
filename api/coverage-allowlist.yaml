@@ -29,6 +29,99 @@ allow:
       call them. Global variables are managed with the variable actions.
   - id: agent-materialized-variables-update
     reason: *agent-materialized-variables
+  - id: receive-plugin
+    reason: &agent-plugins >-
+      Arcane registers receive-plugin and remove-agent-plugin only on an agent
+      (agent mode), behind RequireSudo: only the manager's agent token passes.
+      They are the manager's channel for installing a plugin on its agents and
+      deleting it there, not a user capability: no user credential can call
+      them. Plugins are installed and uninstalled, on the agents too, with
+      plugin.install and plugin.uninstall.
+  - id: remove-agent-plugin
+    reason: *agent-plugins
+  - id: plugin-http-get
+    reason: &plugin-http >-
+      Forwards a request to an installed plugin's own web application or
+      webhook receiver, for browsers and outside services. Its paths, methods
+      and answers belong to the plugin, not to Arcane, so there is no contract
+      an action could declare, and an action with a free path would hide reads
+      and deletes behind one name. A plugin's commands run with plugin.call.
+      Plugins are a preview in v3.5.0: decide again when they leave it.
+  - id: plugin-http-head
+    reason: *plugin-http
+  - id: plugin-http-post
+    reason: *plugin-http
+  - id: plugin-http-put
+    reason: *plugin-http
+  - id: plugin-http-patch
+    reason: *plugin-http
+  - id: plugin-http-delete
+    reason: *plugin-http
+  - id: plugin-sign-in
+    reason: >-
+      Signs in a visitor who has no credential: the selected sign-in plugin
+      decides from the address and browser of the caller, which through this
+      server would be the MCP host's and not the user's. This server already
+      holds its credential. The plugin is selected with
+      plugin.sign_in_provider_set.
+  - id: scim-get-service-provider-config
+    reason: &scim-protocol >-
+      SCIM 2.0 protocol, called by the identity provider that provisions users
+      and groups. Arcane accepts only the SCIM token there and refuses every
+      user credential, API keys included. Users and groups are managed with
+      the user and group actions, and the token with scim.token_rotate and
+      scim.token_revoke.
+  - id: scim-list-resource-types
+    reason: *scim-protocol
+  - id: scim-get-resource-type
+    reason: *scim-protocol
+  - id: scim-list-schemas
+    reason: *scim-protocol
+  - id: scim-get-schema
+    reason: *scim-protocol
+  - id: scim-list-users
+    reason: *scim-protocol
+  - id: scim-search-users
+    reason: *scim-protocol
+  - id: scim-search
+    reason: *scim-protocol
+  - id: scim-create-user
+    reason: *scim-protocol
+  - id: scim-get-user
+    reason: *scim-protocol
+  - id: scim-replace-user
+    reason: *scim-protocol
+  - id: scim-patch-user
+    reason: *scim-protocol
+  - id: scim-delete-user
+    reason: *scim-protocol
+  - id: scim-list-groups
+    reason: *scim-protocol
+  - id: scim-create-group
+    reason: *scim-protocol
+  - id: scim-get-group
+    reason: *scim-protocol
+  - id: scim-replace-group
+    reason: *scim-protocol
+  - id: scim-patch-group
+    reason: *scim-protocol
+  - id: scim-delete-group
+    reason: *scim-protocol
+  - id: scim-bulk
+    reason: &scim-unsupported >-
+      SCIM 2.0 protocol, for the identity provider's SCIM token only. Arcane
+      does not support bulk operations or /Me: these routes answer 501 with a
+      SCIM error, so there is nothing to expose.
+  - id: scim-me-get
+    reason: *scim-unsupported
+  - id: scim-me-post
+    reason: *scim-unsupported
+  - id: scim-me-put
+    reason: *scim-unsupported
+  - id: scim-me-patch
+    reason: *scim-unsupported
+  - id: scim-me-delete
+    reason: *scim-unsupported
   - id: telemetry-relay
     reason: Relays the browser UI's own OpenTelemetry signals to the configured collector; not an Arcane capability.
   - id: auto-login-config

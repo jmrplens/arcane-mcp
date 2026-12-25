@@ -37,28 +37,30 @@ settings and diagnostics, to any MCP client.
 It is an independent community project, not affiliated with or endorsed by the
 Arcane project.
 
-- **1:1 parity.** Every Arcane OpenAPI operation (525 in Arcane v3.4.2, the
-  HEAD twin of the health check and the pprof redirect and GET symbol twins
-  aside, allowlisted with their reasons) and every route Arcane serves
-  outside its OpenAPI document (WebSocket log and stats streams, the
-  container terminal, the webhook trigger, the federated token exchange) maps to one catalog action: **536 actions in 53
-  domains**. `make audit-1to1` enforces it in CI; the full list is in
+- **1:1 parity.** Every Arcane OpenAPI operation (557 in Arcane v3.5.0) and
+  every route Arcane serves outside its OpenAPI document (WebSocket log and
+  stats streams, the container terminal, the webhook trigger, the federated
+  token exchange) maps to one catalog action or is
+  [listed with the reason it does not](api/coverage-allowlist.yaml), such as
+  the SCIM routes only an identity provider can call and the web addresses a
+  plugin serves itself: **549 actions in 55 domains**.
+  `make audit-1to1` enforces it in CI; the full list is in
   [docs/capabilities.md](docs/capabilities.md).
 - **Validated live.** The e2e suite drives a Docker-in-Docker estate of two
   Arcane managers, agents, a Swarm node and a Podman host, through the real
   binary, on all three surfaces. Self-upgrade and image patching run on
   setups the suite builds for them: a disposable Arcane inside the Docker it
   manages, and a Docker daemon with the containerd image store. The latest
-  recorded run covers all 536 actions on the three surfaces against Arcane
-  v3.4.2 ([E2E coverage](https://docs.jmrp.io/arcane-mcp/testing/e2e-coverage/)).
+  recorded run covers all 549 actions on the three surfaces against Arcane
+  v3.5.0 ([E2E coverage](https://docs.jmrp.io/arcane-mcp/testing/e2e-coverage/)).
 - **Three tool surfaces over one catalog**, the same design as
   [gitlab-mcp-server](https://github.com/jmrplens/gitlab-mcp-server):
 
   | Surface | Select with | Tools | Context cost | Best for |
   | --- | --- | --- | --- | --- |
   | `dynamic` (default) | nothing, or `ARCANE_MCP_TOOL_SURFACE=dynamic` | 2: `arcane_find_action`, `arcane_execute_action` | ~900 tokens | Any client; smallest tool list |
-  | `meta` | `ARCANE_MCP_TOOL_SURFACE=meta` | 53: one per domain (`arcane_container`, `arcane_image`, …) | ~40 k tokens | Clients that work better with a fixed, browsable tool list |
-  | `individual` | `ARCANE_MCP_TOOL_SURFACE=individual` | 536: one per action (`arcane_container_lifecycle`, …) | ~639 k tokens | Maximum granularity; per-tool allow-lists |
+  | `meta` | `ARCANE_MCP_TOOL_SURFACE=meta` | 55: one per domain (`arcane_container`, `arcane_image`, …) | ~41 k tokens | Clients that work better with a fixed, browsable tool list |
+  | `individual` | `ARCANE_MCP_TOOL_SURFACE=individual` | 549: one per action (`arcane_container_lifecycle`, …) | ~657 k tokens | Maximum granularity; per-tool allow-lists |
 
 - **Safe by default where it matters.** Destructive actions (deletes, prunes,
   kills, restores, redeploys…) need approval: without `confirm: true`, a client

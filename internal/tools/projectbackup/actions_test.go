@@ -128,6 +128,7 @@ func TestUsage_ArcaneV321(t *testing.T) {
 			"[] none, so only the files",
 			"the volume holding Arcane's backups are refused with 400",
 			"stopContainers defaults to true",
+			"since Arcane v3.5.0, the Docker socket proxy Arcane connects through when the project holds it",
 			"also needs projects:down and projects:deploy while they run, 403 otherwise",
 			"an Arcane that runs in a container the Docker daemon it manages does not hold (DOCKER_HOST pointing at another daemon) finds no container of its own, and every backup it starts ends failed with failed to inspect Arcane container mounts",
 			"A local_s3 backup whose S3 copy fails still ends succeeded, with destination local and the error kept",
@@ -174,7 +175,7 @@ func TestUsage_ArcaneV321(t *testing.T) {
 			"keeps its newest retentionCount succeeded and newest retentionCount failed backups",
 			"unmanagedBackupRetentionDays days later (a setting, 0 keeps them)",
 			"a retentionCount outside 0 to 3650",
-			"An id that is no policy of this project, or the same id twice, fails with 500.",
+			"An id that is no policy of this project, or the same id twice, is refused with 400 (500 on Arcane older than v3.5.0).",
 			"An unknown project gives 404.",
 			"An enabled project policy makes the global project policies skip this project.",
 			remote, "Needs projects:backup.",
@@ -216,6 +217,20 @@ func TestUsage_ArcaneV321(t *testing.T) {
 			if strings.Contains(s.Usage, g) {
 				t.Errorf("%s usage still says %q", id, g)
 			}
+		}
+	}
+}
+
+// What Arcane v3.5.0 answers to a wrong policy id (backup/service.go
+// Reconcile) and does with S3 copies of a policy whose S3 is off.
+func TestParamNotes_PoliciesUpdateV350(t *testing.T) {
+	notes := spec(t, projectbackup.ActionPoliciesUpdate).ParamNotes
+	for param, want := range map[string]string{
+		"policies[].id":             "is refused with 400 (500 on Arcane older than v3.5.0) and changes nothing",
+		"policies[].retentionCount": "While s3Enabled is false, the S3 copies stay",
+	} {
+		if got := notes[param].Description; !strings.Contains(got, want) {
+			t.Errorf("%s note %q lacks %q", param, got, want)
 		}
 	}
 }

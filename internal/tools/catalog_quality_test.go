@@ -786,7 +786,7 @@ type expectedInput struct {
 	required bool
 	// file marks a multipart file part (an object of content and
 	// contentBase64, or an array of them); raw the content of an
-	// octet-stream body. Neither is compared facet by facet.
+	// octet-stream or ZIP body. Neither is compared facet by facet.
 	file, raw bool
 	// nested lists the fields of a JSON body served whole under "body"
 	// (D5), each compared inside it.
@@ -798,7 +798,7 @@ type expectedInput struct {
 // environment {id} optional as environmentId on sub-resources (D7), a body
 // whose fields collide with a parameter (or that is not an object of
 // fields) served whole under "body" (D5), multipart files and octet-stream
-// bodies as content/contentBase64.
+// or ZIP bodies as content/contentBase64.
 func (rs *rawSpec) expectedInputs(op *rawOp) []expectedInput {
 	rs = rs.forWrite(op)
 	var out []expectedInput
@@ -835,10 +835,15 @@ func (rs *rawSpec) expectedInputs(op *rawOp) []expectedInput {
 			file := isBinarySchema(s) || (hasType(s, "array") && isBinarySchema(rs.resolve(mapOf(s["items"]))))
 			out = append(out, expectedInput{name: name, schema: s, required: slices.Contains(req, name), file: file})
 		}
-	case hasKey(content, "application/octet-stream"):
+	case hasKey(content, "application/octet-stream"), hasKey(content, "application/zip"):
 		out = append(out,
 			expectedInput{name: openapi.FileContent, raw: true},
 			expectedInput{name: openapi.FileContentBase64, raw: true})
+	default:
+		// No served property has this name, so a body type these checks do
+		// not know fails them instead of going unchecked.
+		types := slices.Sorted(maps.Keys(content))
+		out = append(out, expectedInput{name: fmt.Sprintf("(request body of type %v, unknown to this test)", types)})
 	}
 	return out
 }
@@ -915,7 +920,7 @@ func inputProblems(where string, e expectedInput, got map[string]any, skip []str
 	switch {
 	case e.raw:
 		if !hasType(got, "string") {
-			return []string{where + ": the octet-stream body is not served as a string"}
+			return []string{where + ": the raw body is not served as a string"}
 		}
 	case e.file:
 		obj := got
@@ -1486,7 +1491,7 @@ func TestInputParityProblems_FieldLost_Fires(t *testing.T) {
 			}
 		}, []string{"the file part is not served as content/contentBase64"}},
 		{"octet-stream unchanged", "upload-chunk", func(map[string]any) {}, nil},
-		{"octet-stream content not a string", "upload-chunk", func(m map[string]any) { prop(m, openapi.FileContent)["type"] = "object" }, []string{"input content: the octet-stream body is not served as a string"}},
+		{"octet-stream content not a string", "upload-chunk", func(m map[string]any) { prop(m, openapi.FileContent)["type"] = "object" }, []string{"input content: the raw body is not served as a string"}},
 		{"octet-stream base64 dropped", "upload-chunk", func(m map[string]any) { delete(mapOf(m["properties"]), openapi.FileContentBase64) }, []string{"input contentBase64: in Arcane's operation but not"}},
 	}
 	for _, tt := range tests {
@@ -1674,6 +1679,11 @@ const syntheticDoc = `{
     }}}}},
     "responses": {"200": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/EnvOpen"}}}}}
    }
+  },
+  "/bytes": {
+   "put": {"operationId": "put-bytes", "requestBody": {"required": true, "content": {"application/octet-stream": {}}}},
+   "post": {"operationId": "post-zip", "requestBody": {"required": true, "content": {"application/zip": {}}}},
+   "patch": {"operationId": "patch-text", "requestBody": {"content": {"text/plain": {}, "application/xml": {}}}}
   }
  }
 }`
@@ -1681,8 +1691,8 @@ const syntheticDoc = `{
 func TestExpectedInputs_ByDesignTransformations(t *testing.T) {
 	rs := loadRawSpec(t, []byte(syntheticDoc))
 	type in struct {
-		required, file bool
-		nested         int
+		required, file, raw bool
+		nested              int
 	}
 	tests := []struct {
 		opID string
@@ -1705,12 +1715,17 @@ func TestExpectedInputs_ByDesignTransformations(t *testing.T) {
 		// body is flattened and none of its fields is required.
 		{"delete-env", map[string]in{"environmentId": {required: true}, "force": {}}},
 		{"patch-env", map[string]in{"files": {required: true, file: true}, "note": {}}},
+		// Raw bytes as either of two strings, whatever their type.
+		{"put-bytes", map[string]in{"content": {raw: true}, "contentBase64": {raw: true}}},
+		{"post-zip", map[string]in{"content": {raw: true}, "contentBase64": {raw: true}}},
+		// An unknown type is an input no schema has, so it fails.
+		{"patch-text", map[string]in{"(request body of type [application/xml text/plain], unknown to this test)": {}}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.opID, func(t *testing.T) {
 			got := map[string]in{}
 			for _, e := range rs.expectedInputs(rs.ops[tt.opID]) {
-				got[e.name] = in{required: e.required, file: e.file, nested: len(e.nested)}
+				got[e.name] = in{required: e.required, file: e.file, raw: e.raw, nested: len(e.nested)}
 			}
 			if !reflect.DeepEqual(got, tt.want) {
 				t.Errorf("expected inputs = %+v, want %+v", got, tt.want)

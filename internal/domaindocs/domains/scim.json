@@ -1,0 +1,28 @@
+{
+	"overview": {
+		"en": [
+			"SCIM 2.0 lets an identity provider such as Okta, Entra ID or Authentik create, update, disable and delete users and groups of this manager by itself. These actions manage the connection, not the users: `scim.config` is where to start, with the base URL to enter in the provider and the metadata of the current token, never the token itself. `scim.token_rotate` makes the token and shows it once, since Arcane keeps only its hash, and it needs a logged-in session (ARCANE_USERNAME and ARCANE_PASSWORD). SCIM is off by default: until `settings.authentication_update` sets scimEnabled to true the provider is refused with 403. All three actions are for global administrators.",
+			"There is only one SCIM token, so `scim.token_rotate` revokes the current one as it makes the next, and `scim.token_revoke` leaves none. Both ask for confirmation, because the provider is cut off at once and nothing brings the old token back. The users and groups it provisioned stay. `api_key.list` shows the token too, as SCIM Provisioning Token, and `api_key.delete` revokes it like any key. Provisioned accounts are on [Users](/arcane-mcp/reference/tools/user/), and a provisioned group grants nothing until it gets a role on [Groups](/arcane-mcp/reference/tools/group/). Single sign-on is set up apart, on [OIDC](/arcane-mcp/reference/tools/oidc/) and [Settings](/arcane-mcp/reference/tools/settings/)."
+		],
+		"es": [
+			"SCIM 2.0 permite que un proveedor de identidad como Okta, Entra ID o Authentik cree, actualice, desactive y borre por sí mismo usuarios y grupos de este manager. Estas acciones gestionan la conexión, no los usuarios: `scim.config` es el punto de partida, con la URL base que hay que poner en el proveedor y los metadatos del token actual, nunca el token en sí. `scim.token_rotate` crea el token y lo muestra una sola vez, porque Arcane guarda solo su hash, y necesita una sesión iniciada (ARCANE_USERNAME y ARCANE_PASSWORD). SCIM está apagado por defecto: hasta que `settings.authentication_update` pone scimEnabled a true, el proveedor recibe un 403. Las tres acciones son para administradores globales.",
+			"Solo hay un token SCIM, así que `scim.token_rotate` revoca el actual al crear el siguiente, y `scim.token_revoke` no deja ninguno. Las dos piden confirmación, porque el proveedor se queda sin acceso al momento y nada recupera el token anterior. Los usuarios y grupos que aprovisionó se quedan. `api_key.list` también muestra el token, como SCIM Provisioning Token, y `api_key.delete` lo revoca como cualquier clave. Las cuentas aprovisionadas están en [Usuarios](/arcane-mcp/es/reference/tools/user/), y un grupo aprovisionado no concede nada hasta que recibe un rol en [Grupos](/arcane-mcp/es/reference/tools/group/). El inicio de sesión único se configura aparte, en [OIDC](/arcane-mcp/es/reference/tools/oidc/) y [Ajustes](/arcane-mcp/es/reference/tools/settings/)."
+		]
+	},
+	"questions": {
+		"en": [
+			"Which base URL do I enter in our identity provider for SCIM provisioning?",
+			"Is there a SCIM token, and when was it last used?",
+			"Create a SCIM token so that Entra ID can provision our users",
+			"The SCIM token leaked: replace it",
+			"Stop the identity provider from provisioning users here"
+		],
+		"es": [
+			"¿Qué URL base pongo en nuestro proveedor de identidad para el aprovisionamiento SCIM?",
+			"¿Hay un token SCIM y cuándo se usó por última vez?",
+			"Crea un token SCIM para que Entra ID pueda aprovisionar nuestros usuarios",
+			"El token SCIM se ha filtrado: sustitúyelo",
+			"Haz que el proveedor de identidad deje de aprovisionar usuarios aquí"
+		]
+	}
+}

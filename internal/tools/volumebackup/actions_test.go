@@ -79,7 +79,11 @@ func TestUsage_V321Notes(t *testing.T) {
 		volumebackup.ActionList:         {"Arcane v3.3.1 ignores it", "discovered", "system-volume:"},
 		volumebackup.ActionDiscover:     {"refused with 400 when no key is set", "needs no key", "trigger discovered"},
 		volumebackup.ActionPolicyUpdate: {"Their backups stay", "unmanagedBackupRetentionDays", "502"},
-		volumebackup.ActionUpload:       {"no stop and no safety backup then", "Needs volumes:upload", "403"},
+		volumebackup.ActionUpload: {
+			"no stop and no safety backup then", "Needs volumes:upload", "403",
+			"refused with 400 invalid archive before any container is stopped (500 on Arcane older than v3.5.0), and uses the session up",
+			"label com.getarcaneapp.arcane or com.getarcaneapp.arcane.agent, and since Arcane v3.5.0 com.getarcaneapp.arcane.server",
+		},
 		// StartBackup inspects the volume after the access check
 		// (volume/children/backup/service.go:1185-1193 at v3.4.2).
 		volumebackup.ActionCreate: {"answers 202", "409 a backup is already running for this volume", "agent", "Since Arcane v3.4.2 a volume that does not exist answers 404 volume <name> not found before anything is queued"},

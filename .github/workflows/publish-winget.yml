@@ -20,8 +20,8 @@
 #            site: development/release, "winget") the job warns and submits
 #            nothing. The fork is synced first: komac branches from it, and a
 #            stale fork fails. Every write uses WINGET_TOKEN (a classic token
-#            with public_repo, in the `release` environment); without it the
-#            job warns and submits nothing.
+#            with repo and workflow, in the `release` environment); without
+#            it the job warns and submits nothing.
 #
 # Every stable release is submitted, backports included: winget-pkgs keeps
 # every version and installs the highest. Rehearsal: the manifests job runs
@@ -56,7 +56,7 @@ on:
         type: string
     secrets:
       WINGET_TOKEN:
-        description: "Classic token with public_repo, for jmrplens/winget-pkgs and pull requests to microsoft/winget-pkgs"
+        description: "Classic token with repo and workflow, for jmrplens/winget-pkgs and pull requests to microsoft/winget-pkgs"
         required: false
 
 permissions: {}

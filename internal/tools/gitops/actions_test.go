@@ -191,6 +191,32 @@ func TestTexts_V341(t *testing.T) {
 	}
 }
 
+// TestTexts_V350 holds the texts to Arcane v3.5.0: a variable deleted from
+// the project's .env leaves the sync too (#5837), with a 409 when the
+// variables change during the run, and a directory sync refuses an archived
+// project as the others do (#5643).
+func TestTexts_V350(t *testing.T) {
+	for _, c := range []struct {
+		id, param string // param "" is the usage
+		want      []string
+	}{
+		{gitops.ActionCreate, "envContent", []string{"Since Arcane v3.5.0", "deleted from the project's .env stays deleted", "where an older Arcane writes it back", "`project.update` takes it out of the sync at once, and after an edit of the file outside Arcane the next run does"}},
+		{gitops.ActionUpdate, "envContent", []string{"deleted from the project's .env stays deleted"}},
+		{gitops.ActionSync, "", []string{"archived project fails (project.lifecycle unarchive first)", "an Arcane older than v3.5.0 still writes one whose sync has syncDirectory", "when the sync's envContent changed during the run"}},
+	} {
+		s := spec(t, c.id)
+		text := s.Usage
+		if c.param != "" {
+			text = s.ParamNotes[c.param].Description
+		}
+		for _, w := range c.want {
+			if !strings.Contains(text, w) {
+				t.Errorf("%s %s lacks %q: %s", c.id, c.param, w, text)
+			}
+		}
+	}
+}
+
 // TestTexts_AlwaysUnchanged: which runs redeploy an unchanged always sync
 // (Arcane v3.4.1, gitops/children/sync/service.go). An agent records job.run
 // as a remote run, which redeploys nothing unchanged: only the local

@@ -31,7 +31,7 @@ Añade un servicio al proyecto de Compose que ejecuta Arcane: así el servidor l
 ```yaml
 services:
   arcane:
-    image: ghcr.io/getarcaneapp/manager:v3.4.2
+    image: ghcr.io/getarcaneapp/manager:v3.5.0
     # ... tu servicio de Arcane tal como está hoy
 
   arcane-mcp:
@@ -81,7 +81,7 @@ Con Traefik en el mismo proyecto de Compose, en una red donde tenga una direcci�
 ```yaml
 services:
   arcane:
-    image: ghcr.io/getarcaneapp/manager:v3.4.2
+    image: ghcr.io/getarcaneapp/manager:v3.5.0
     # ... tu servicio de Arcane tal como está hoy
 
   traefik:
@@ -148,7 +148,7 @@ Con Caddy en el mismo proyecto de Compose, también con una dirección fija:
 ```yaml
 services:
   arcane:
-    image: ghcr.io/getarcaneapp/manager:v3.4.2
+    image: ghcr.io/getarcaneapp/manager:v3.5.0
     # ... tu servicio de Arcane tal como está hoy
 
   caddy:
@@ -302,7 +302,7 @@ Sin proxy, el servidor puede hablar HTTPS él mismo:
 ```yaml
 services:
   arcane:
-    image: ghcr.io/getarcaneapp/manager:v3.4.2
+    image: ghcr.io/getarcaneapp/manager:v3.5.0
     # ... tu servicio de Arcane tal como está hoy
 
   arcane-mcp:
@@ -421,7 +421,7 @@ Ninguna de las dos pide el token ni toca `/mcp`, y la comprobación de disponibi
 - Con varias instancias, `versionMatch` está en `instances`, una entrada por instancia con su `name` y su `status` (`ok` o lo que falló).
 
 ```json
-{"status":"ready","versionMatch":false,"catalogVersion":"v3.4.2"}
+{"status":"ready","versionMatch":false,"catalogVersion":"v3.5.0"}
 ```
 
 La versión exacta de Arcane no está en la respuesta: `/readyz` no pide credencial, y la versión permitiría a cualquiera que llegue al servidor identificar el Arcane que hay detrás. Está en el log del servidor, en las líneas de aviso e información descritas en [La versión de Arcane y la del catálogo difieren](/arcane-mcp/es/operations/troubleshooting/#la-versión-de-arcane-y-la-del-catálogo-difieren). Una versión que difiere de la del catálogo se registra como aviso y aparece aquí como `versionMatch: false`, pero nunca hace fallar `/readyz`. La forma en texto nunca pregunta a Arcane su versión; la forma JSON la vuelve a leer cuando la que tiene es de hace más de 10 minutos.

@@ -572,7 +572,9 @@ func vocabulary(v *arcanescan.Vocabulary) map[string]inventory.PermissionInfo {
 }
 
 // checkRoles refuses a built-in role the dumper does not map: Arcane's
-// BuiltInRole* constants must be exactly the dumper's roles.
+// BuiltInRole* constants must be exactly the dumper's roles. A role whose
+// permissions Arcane's source lists in place must hold exactly those, and
+// each role the dumper lists by hand must have such a list to be held to.
 func checkRoles(scan *arcanescan.Result, vocab *arcanescan.Vocabulary) []error {
 	var errs []error
 	ids := map[string]bool{}
@@ -587,7 +589,22 @@ func checkRoles(scan *arcanescan.Result, vocab *arcanescan.Vocabulary) []error {
 			errs = append(errs, fmt.Errorf("the permission dumper maps role %q, which Arcane's pkg/authz no longer defines", id))
 		}
 	}
+	for id, list := range scan.RoleLists {
+		if got, want := sortedSet(vocab.Roles[id]), sortedSet(list); !slices.Equal(got, want) {
+			errs = append(errs, fmt.Errorf("the permission dumper gives built-in role %s %v, but Arcane's source gives it %v (cmd/internal/arcanescan/vocab.go)", id, got, want))
+		}
+	}
+	for _, id := range arcanescan.HandListedRoles {
+		if _, read := scan.RoleLists[id]; ids[id] && !read {
+			errs = append(errs, fmt.Errorf("the permission dumper lists the permissions of built-in role %s by hand, and Arcane's source no longer lists them where the scan reads them (cmd/internal/arcanescan/roles.go)", id))
+		}
+	}
 	return errs
+}
+
+// sortedSet is list sorted, each value once.
+func sortedSet(list []string) []string {
+	return slices.Compact(slices.Sorted(slices.Values(list)))
 }
 
 // checkSites holds the notes to the in-handler sites the scan found: each

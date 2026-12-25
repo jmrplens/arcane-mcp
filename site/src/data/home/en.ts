@@ -99,7 +99,7 @@ export const en: HomeContent = {
 				],
 				[
 					"“The container <code>web</code> seems stuck; restart it.”",
-					"<code>container.lifecycle</code> restarts it. A change, but nothing is lost, so it does not ask.",
+					"<code>container.lifecycle</code> restarts it. An ordinary container loses nothing, so it does not ask. For one that a Podman unit runs from a Kubernetes manifest, or may run, it asks first.",
 				],
 				[
 					"“Is an update waiting for any of the images the project <code>media</code> uses?”",
@@ -162,7 +162,7 @@ export const en: HomeContent = {
 		items: [
 			{
 				title: "1:1 with the API",
-				body: 'Each of the {routes.operations} operations, and {routes.extra} more routes Arcane serves outside its OpenAPI document, maps to an action. The few left out, such as profiler twins, are listed with a reason, and <a href="/arcane-mcp/architecture/#parity-checks">an audit in CI</a> fails on any other.',
+				body: 'Each of the {routes.operations} operations, and {routes.extra} more routes Arcane serves outside its OpenAPI document, maps to an action. The ones left out, such as the SCIM routes only an identity provider can call and the web addresses a plugin serves itself, are listed with a reason, and <a href="/arcane-mcp/architecture/#parity-checks">an audit in CI</a> fails on any other.',
 			},
 			{
 				title: "Tested against live servers",

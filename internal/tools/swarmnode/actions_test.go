@@ -143,27 +143,27 @@ func TestConfirmNotes(t *testing.T) {
 // (backend/internal/swarm/children/nodes/handler.go and service.go,
 // backend/internal/environment/service.go:1427-1742,
 // backend/internal/environment/children/enrollment/service.go:52-99 and
-// backend/internal/middleware/environment.go:355-392), and away from what
-// earlier releases or a hurried reading said: the node's name and version
-// are shown now, the permission is not swarm:nodes, the deployment token
-// replaces the previous one, and a hidden environment is legacy only.
+// backend/internal/middleware/environment.go:355-392), and away from what a
+// hurried reading says: the node's name and version are shown, the permission
+// is not swarm:nodes, the deployment token replaces the previous one, and a
+// hidden environment is legacy only.
 func TestUsage_ArcaneV321(t *testing.T) {
 	cases := []struct {
 		id   string
 		want []string
 		not  []string
 	}{
-		{swarmnode.ActionList, []string{"409 Swarm mode is not enabled", "403 Swarm manager access required", "name (the node spec's name", "version and agent", "mismatched or ambiguous", "local, environment or dedicated", "bindingKind local with environmentId 0, meaning that agent itself"}, []string{"swarm:nodes"}},
+		{swarmnode.ActionList, []string{"409 Swarm mode is not enabled", "403 Swarm manager access required", "name (the node spec's name", "version and agent", "mismatched or ambiguous", "local, environment or dedicated", "While no environment is bound to it, the node the named environment runs on shows bindingKind local with that environment's own ID in environmentId", "Once one is bound, as swarm_node.agent_deployment_create does, it shows that one instead", "except on the manager's local environment (0), whose own node always shows local and 0", "never listed as a candidate", "availability, created or updated, and since Arcane v3.5.0 by engineVersion"}, []string{"swarm:nodes", "with environmentId 0"}},
 		{swarmnode.ActionGet, []string{"answers 404", "labels, name and version show the node spec"}, nil},
-		{swarmnode.ActionTasks, []string{"desiredState", "nodeName", "image", "Sort by service, node, state, created or updated"}, nil},
+		{swarmnode.ActionTasks, []string{"desiredState", "nodeName", "image", "Sort by service, node, state, created or updated, and since Arcane v3.5.0 by name or desiredState"}, nil},
 		{swarmnode.ActionUpdate, []string{"only the fields the call sends", "Two changes need confirm=true", "drain shuts down every task", "role worker demotes a manager", "{} clears them"}, []string{"swarm:nodes", "or null"}},
 		{swarmnode.ActionRoleChange, []string{"needs confirm=true", "Docker refuses to demote the last manager"}, nil},
 		{swarmnode.ActionDelete, []string{"refused unless force is true", "A manager is refused even with force", "stays bound"}, []string{"swarm:nodes"}},
 		{swarmnode.ActionAgentBindingSet, []string{"cached for 30 seconds", "visible, enabled, connected", "answers 400 with its reason", "The local environment cannot be bound", "Every call needs confirm=true"}, nil},
-		{swarmnode.ActionAgentBindingDelete, []string{"Clears every visible environment bound to the node", "does not ask Docker", "a node with no binding included"}, nil},
+		{swarmnode.ActionAgentBindingDelete, []string{"Clears every visible environment bound to the node", "A nodeId that no visible environment is bound to is looked up in the swarm first, so a hostname or an ID prefix finds its node", "a node the swarm does not know answer it too", "409 outside a swarm, 403 on a worker, 503 for an agent that is not connected"}, []string{"does not ask Docker"}},
 		{swarmnode.ActionAgentDeploymentCreate, []string{"a visible one before a legacy hidden one", "else 404", "pending until its agent enrolls", "agent://swarm-node-", "first 12 characters", "even for a node another environment already covers", "replacing the environment's previous enrollment token", "keeps its own agent token"}, []string{"revokes nothing", "rotate"}},
-		{swarmnode.ActionAgentDeploymentDelete, []string{"legacy hidden (dedicated)", "no longer creates hidden environments", "does not ask Docker"}, nil},
-		{swarmnode.ActionAgentsReconcile, []string{"exactly one visible, enabled agent environment", "without rebinding", "already bound to another node", "that agent reports its own node and is bound to it", "state connected for a node it just bound"}, []string{"swarm:nodes"}},
+		{swarmnode.ActionAgentDeploymentDelete, []string{"legacy hidden (dedicated)", "creates no hidden environments itself", "does not ask Docker"}, nil},
+		{swarmnode.ActionAgentsReconcile, []string{"exactly one visible, enabled agent environment", "without rebinding", "already bound to another node", "which is never a candidate itself: this call does not bind the node it runs on, whose result names that environment", "unless another one is already bound to the node", "state connected for a node it just bound"}, []string{"swarm:nodes", "is bound to it"}},
 	}
 	for _, c := range cases {
 		s := spec(t, c.id)
@@ -194,6 +194,11 @@ func TestParamNotes_ArcaneV321(t *testing.T) {
 		{swarmnode.ActionUpdate, "availability", []string{"drain needs confirm=true"}, []string{"null"}},
 		{swarmnode.ActionUpdate, "role", []string{"worker on a manager demotes it and needs confirm=true"}, []string{"null"}},
 		{swarmnode.ActionUpdate, "labels", []string{"Replaces the whole set", "An empty object removes them all"}, nil},
+		// Which nodeId forms each agent action takes, checked live.
+		{swarmnode.ActionAgentBindingSet, "nodeId", []string{"Full ID", "a prefix or a hostname does not work here"}, nil},
+		{swarmnode.ActionAgentDeploymentDelete, "nodeId", []string{"Full ID", "a prefix or a hostname does not work here"}, nil},
+		{swarmnode.ActionAgentDeploymentCreate, "nodeId", []string{"Since Arcane v3.5.0 its hostname or a unique prefix of its ID works too", "Arcane asks Docker for the node and uses its full ID"}, []string{"does not work here"}},
+		{swarmnode.ActionAgentBindingDelete, "nodeId", []string{"Since Arcane v3.5.0 its hostname or a unique prefix of its ID works too while the node is in the swarm", "For a node removed from the swarm pass the full ID"}, []string{"does not work here"}},
 		{swarmnode.ActionAgentBindingSet, "body.rebind", []string{"leaves its other node"}, nil},
 		{swarmnode.ActionAgentBindingSet, "body.environmentId", []string{"agent environment"}, nil},
 	}

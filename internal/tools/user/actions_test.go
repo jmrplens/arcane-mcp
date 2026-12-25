@@ -231,6 +231,12 @@ func TestUsage_V321Facts(t *testing.T) {
 		{user.ActionCreate, "Preferences and the font size are each user's own, set with auth.profile_update"},
 		// SubmittedFields: an empty email clears it (service.go:346-357).
 		{user.ActionUpdate, "an empty displayName or email clears it"},
+		// ClaimUsername compares LOWER(username).
+		{user.ActionCreate, "409 when another user has it, compared case-insensitively since Arcane v3.5.0 and exactly before"},
+		// scim/service.go ReplaceUser and PatchUser write what the provider
+		// sends, through user/service.go UpdateProvisionedUser.
+		{user.ActionUpdate, "over SCIM may set username, displayName and email again"},
+		{user.ActionList, "disabled (set by the LDAP sync or by an identity provider over SCIM)"},
 		{user.ActionUpdate, "revokes every session of the user, so a call with one needs confirm=true"},
 		{user.ActionUpdate, "a password for your own user (since Arcane v3.2.1, use auth.change_password)"},
 		{user.ActionUpdate, "an email change while the oidcMergeAccounts setting is on"},

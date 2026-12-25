@@ -156,6 +156,7 @@ createGitRepository: {domain: git_repository, action: create} # POST /gitops/rep
 createGitCredential: {domain: git_repository, action: credential_create} # POST /gitops/credentials (v3.4.0)
 deleteGitCredential: {domain: git_repository, action: credential_delete} # DELETE /gitops/credentials/{id} (v3.4.0)
 listGitCredentials: {domain: git_repository, action: credential_list} # GET /gitops/credentials (v3.4.0)
+getGitCredentialPublicKey: {domain: git_repository, action: credential_public_key} # GET /gitops/credentials/{id}/public-key (v3.5.0)
 updateGitCredential: {domain: git_repository, action: credential_update, destructive: true} # PATCH /gitops/credentials/{id} (v3.4.0; a secret sent replaces one no route can read back: overlay DestructiveWhen)
 deleteGitRepository: {domain: git_repository, action: delete} # DELETE /gitops/repositories/{id}
 getGitRepository: {domain: git_repository, action: get} # GET /gitops/repositories/{id}
@@ -294,6 +295,17 @@ begin-passkey-step-up: {domain: passkey, action: step_up_begin} # POST /auth/me/
 finish-passkey-step-up: {domain: passkey, action: step_up_finish} # POST /auth/me/passkeys/reauth/finish
 password-step-up: {domain: passkey, action: step_up_password} # POST /auth/me/passkeys/reauth/password
 
+# --- plugin ---
+call-plugin: {domain: plugin, action: call, destructive: true} # POST /agents/{id}/plugins/{pluginId}/api/{method} (v3.5.0; the command is the plugin's own and Arcane does not say what it does)
+import-plugin: {domain: plugin, action: import} # POST /plugins/store (v3.5.0; stores a ZIP without running it)
+install-plugin: {domain: plugin, action: install, destructive: true} # POST /plugins/store/{pluginId}/install (v3.5.0; runs third-party native code on the manager and every enabled agent)
+list-plugins: {domain: plugin, action: list} # GET /agents/{id}/plugins (v3.5.0)
+get-plugin-page: {domain: plugin, action: page_get} # GET /agents/{id}/plugins/{pluginId}/page (v3.5.0)
+change-plugin-registry: {domain: plugin, action: registry_change, destructive: true} # PATCH /plugins/store/registries (v3.5.0; remove deletes a registry: overlay DestructiveWhen)
+select-sign-in-provider: {domain: plugin, action: sign_in_provider_set, destructive: true} # PUT /plugins/signin (v3.5.0; replaces the plugin that signs visitors in, an empty id clears it)
+plugin-store: {domain: plugin, action: store_list} # GET /plugins/store (v3.5.0)
+uninstall-plugin: {domain: plugin, action: uninstall} # DELETE /plugins/store/{pluginId} (v3.5.0)
+
 # --- podman ---
 run-podman-autoupdate: {domain: podman, action: auto_update_run, destructive: true} # POST /agents/{id}/podman/autoupdate (pulls newer images and recreates the containers whose auto-update policy matches, like updater.run; a dryRun=true call only reports and needs no confirm: overlay DestructiveWhen)
 get-podman-info: {domain: podman, action: info} # GET /agents/{id}/podman/info
@@ -411,6 +423,11 @@ s3-destination-action: {domain: s3_destination, action: test} # POST /backups/s3
 test-s3-destination-configuration: {domain: s3_destination, action: test_configuration} # POST /backups/s3/test (writes, reads back and deletes a probe object in the bucket, as test does)
 update-s3-destination: {domain: s3_destination, action: update} # PATCH /backups/s3/{id}
 get-s3-destination-usage: {domain: s3_destination, action: usage} # GET /backups/s3/{id}/usage
+
+# --- scim ---
+get-scim-config: {domain: scim, action: config} # GET /scim/config (v3.5.0)
+revoke-scim-token: {domain: scim, action: token_revoke} # DELETE /scim/token (v3.5.0)
+rotate-scim-token: {domain: scim, action: token_rotate, destructive: true} # POST /scim/token (v3.5.0; revokes the current token)
 
 # --- search ---
 search-resources: {domain: search, action: resources} # GET /search (v3.3.0; replays the caller's own list routes, so it reads only what the caller may list)

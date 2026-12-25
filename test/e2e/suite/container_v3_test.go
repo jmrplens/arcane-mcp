@@ -85,14 +85,18 @@ func TestContainerV3_StopReadsFirst(t *testing.T) {
 // TestContainerV3_ExecKillDelete runs commands through the terminal as
 // another user and with the auto shell, then checks which calls of
 // container.lifecycle and container.delete need confirm: kill does, stop
-// does not, and delete names the volumes it removes when volumes=true.
+// does not, and delete names the volumes it removes when volumes=true. The
+// backup policies of the named volume go with it, those of the anonymous one
+// stay.
 func TestContainerV3_ExecKillDelete(t *testing.T) {
 	EachSurface(t, func(t *T) {
 		pullTestImage(t)
 		name := ctrName(t, "exec")
 		vol := ctrName(t, "exec-vol")
 		t.Cleanup("volume.delete", map[string]any{"volumeName": vol, "force": true})
-		id := ctrStart(t, name, map[string]any{"volumes": []any{vol + ":/data"}})
+		id := ctrStart(t, name, map[string]any{"volumes": []any{vol + ":/data"}, "hostConfig": map[string]any{
+			"mounts": []any{map[string]any{"type": "volume", "source": "", "target": "/anon"}},
+		}})
 
 		// user: busybox's nobody is uid 65534.
 		if out := t.Must("container.exec", map[string]any{"containerId": id, "command": "id -u", "user": "nobody"}); Str(out, "output") != "65534" || Str(out, "exitCode") != "0" {
@@ -134,15 +138,60 @@ func TestContainerV3_ExecKillDelete(t *testing.T) {
 		if !strings.Contains(msg, "named volumes") {
 			t.Fatalf("unconfirmed delete with volumes has no note on named volumes: %q", msg)
 		}
+		if !strings.Contains(msg, "backup policies") {
+			t.Fatalf("unconfirmed delete with volumes does not name the backup policies: %q", msg)
+		}
 		if msg = t.MustFail("container.delete", map[string]any{"containerId": id}, false); strings.Contains(msg, "named volumes") {
 			t.Fatalf("unconfirmed plain delete names volumes: %q", msg)
 		}
-		t.MustConfirm("container.delete", map[string]any{"containerId": id, "volumes": true})
-		t.MustFail("container.get", map[string]any{"containerId": id}, false)
-		t.Eventually(30*time.Second, "volume "+vol+" to be removed with its container", func() bool {
-			return FindItem(Items(t.Must("volume.list", map[string]any{"search": vol, "limit": 100})), "name", vol) == nil
-		})
+		ctrDeleteWithPolicies(t, id, vol)
 	})
+}
+
+// ctrDeleteWithPolicies gives the named volume vol of container id and its
+// anonymous volume on /anon a disabled backup policy each, deletes the
+// container with volumes=true and checks that both volumes go. The policy of
+// the named one goes with it. That of the anonymous one, which Docker removes
+// together with the container, stays, and is cleared here.
+func ctrDeleteWithPolicies(t *T, id, vol string) {
+	t.Helper()
+	var anon string
+	got := t.Must("container.get", map[string]any{"containerId": id})
+	for _, m := range platformList(got, "mounts") {
+		if Str(m, "destination") == "/anon" {
+			anon = Str(m, "name")
+		}
+	}
+	if anon == "" {
+		t.Fatalf("container.get shows no anonymous volume on /anon: %s", coreJSON(got))
+	}
+	policies := func(volume string) int {
+		return len(platformList(t.Must("volume_backup.policy_get", map[string]any{"volumeName": volume}), "policies"))
+	}
+	for _, v := range []string{vol, anon} {
+		platformCleanup(t, "volume_backup.policy_update", map[string]any{"volumeName": v, "policies": []any{}})
+		t.Must("volume_backup.policy_update", map[string]any{"volumeName": v, "policies": []any{vbPolicy(nil)}})
+		if n := policies(v); n != 1 {
+			t.Fatalf("volume %s has %d backup policies before the delete, want 1", v, n)
+		}
+	}
+	t.MustConfirm("container.delete", map[string]any{"containerId": id, "volumes": true})
+	t.MustFail("container.get", map[string]any{"containerId": id}, false)
+	for _, v := range []string{vol, anon} {
+		t.Eventually(30*time.Second, "volume "+v+" to be removed with its container", func() bool {
+			return FindItem(Items(t.Must("volume.list", map[string]any{"search": v, "limit": 100})), "name", v) == nil
+		})
+	}
+	if n := policies(vol); n != 0 {
+		t.Fatalf("the named volume %s left %d backup policies, want none", vol, n)
+	}
+	if n := policies(anon); n != 1 {
+		t.Fatalf("the anonymous volume %s left %d backup policies, want its one", anon, n)
+	}
+	t.Must("volume_backup.policy_update", map[string]any{"volumeName": anon, "policies": []any{}})
+	if n := policies(anon); n != 0 {
+		t.Fatalf("clearing the policies of the deleted volume %s left %d", anon, n)
+	}
 }
 
 // TestContainerV3_AutoUpdateInclude switches the environment's auto-update

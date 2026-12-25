@@ -48,10 +48,10 @@ func TestUsage_ArcaneV321(t *testing.T) {
 		want []string
 		not  []string
 	}{
-		{swarmservice.ActionList, []string{"swarm-services:list", manager, "swarmOperationTimeout", "replicated-job", "com.docker.stack.namespace"}, []string{"swarm:services"}},
+		{swarmservice.ActionList, []string{"swarm-services:list", manager, "swarmOperationTimeout", "replicated-job", "com.docker.stack.namespace", "(since Arcane v3.5.0) stackName"}, []string{"swarm:services"}},
 		{swarmservice.ActionGet, []string{"swarm-services:read", manager, "left out when called by name", "replaced no task"}, nil},
 		{swarmservice.ActionCreate, []string{"swarm-services:create", manager, "decoded case-sensitively", "image reference must be provided", "400 failed to parse service spec", "409"}, nil},
-		{swarmservice.ActionUpdate, []string{"swarm-services:update", manager, "update out of sequence", "renaming services is not supported", "every duration field round-trips", "refused as invalid params before the call", "anonymous volumes", "left out or 0"}, []string{"fails with 422", "(required"}},
+		{swarmservice.ActionUpdate, []string{"swarm-services:update", manager, "500 update out of sequence", "400 renaming services is not supported", "400 service mode change is not allowed (both 500 before Arcane v3.5.0)", "every duration field round-trips", "refused as invalid params before the call", "anonymous volumes", "left out or 0"}, []string{"fails with 422", "(required"}},
 		{swarmservice.ActionRedeploy, []string{"swarm-services:update", manager, "swaps the two specs", "400 does not have a previous spec", "anonymous volumes", "docker service update --force", "drops the pinned digest", "saved registries", "answers 422 to force-update"}, []string{"swarm:services"}},
 		{swarmservice.ActionScale, []string{"swarm-services:update", manager, "When the count goes down", "every call needs confirm=true", "anonymous volumes", "even an unchanged one", "refused with 400"}, []string{"No confirmation is asked"}},
 		{swarmservice.ActionTasks, []string{"swarm-services:read", manager, "Since Arcane v3.4.2 error holds only Docker's error, empty for a task that has not failed", "name is <service>.<slot> (or <service>.<nodeId> for a global service)"}, []string{"name is empty", "status message"}},
@@ -83,7 +83,10 @@ func TestParamNotes_ArcaneV321(t *testing.T) {
 		{swarmservice.ActionUpdate, "version", "Left out or 0"},
 		{swarmservice.ActionRedeploy, "action", "force-update replaces every task"},
 		{swarmservice.ActionUpdate, "spec", "refused"},
-		{swarmservice.ActionUpdate, "spec.Name", "renaming services is not supported"},
+		{swarmservice.ActionUpdate, "spec.Name", "answers 400 with renaming services is not supported (500 before Arcane v3.5.0)"},
+		{swarmservice.ActionUpdate, "spec.Mode", "answers 400 with service mode change is not allowed (500 before Arcane v3.5.0)"},
+		{swarmservice.ActionList, "sort", "since Arcane v3.5.0, stackName"},
+		{swarmservice.ActionTasks, "sort", "Since Arcane v3.5.0 also name, desiredState, and nodeName and currentState"},
 		{swarmservice.ActionUpdate, "spec.Mode.Replicated.Replicas", "removes every task"},
 		{swarmservice.ActionCreate, "spec", "one replica"},
 		{swarmservice.ActionScale, "replicas", "anonymous volumes"},

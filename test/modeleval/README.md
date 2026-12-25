@@ -42,7 +42,7 @@ tested without Arcane or a provider (`go test ./internal/testutil/...
 
 `scripts/target.sh up` creates the network `me-net`, a privileged
 `docker:28-dind` named `me-docker` (tcp 2375 on that network only), and
-`ghcr.io/getarcaneapp/manager:v3.4.2` named `me-arcane` with
+`ghcr.io/getarcaneapp/manager:v3.5.0` named `me-arcane` with
 `DOCKER_HOST=tcp://me-docker:2375` and its build workspace root `/builds` on
 a volume of its own, `me-arcane-builds`, owned by the user Arcane runs as
 (Arcane v3 refuses a root inside its data directory, and cannot create

@@ -24,6 +24,11 @@ const (
 	BuiltInRoleDeployer      = "role_deployer"
 	BuiltInRoleMonitor       = "role_monitor"
 	BuiltInRoleViewer        = "role_viewer"
+	BuiltInRolePluginUser    = "role_plugin_user"
+
+	PermPluginsList    = "containers:list"
+	PermPluginsRead    = "containers:list"
+	PermPluginsExecute = "containers:exec"
 )
 
 type PermissionCatalogAction struct{ Key, Permission, Label, Description string }
@@ -70,7 +75,8 @@ func TestLoadVocabulary_RunsTheDumperWithoutWritingTheCheckout(t *testing.T) {
 	if !reflect.DeepEqual(v.Permissions, want) {
 		t.Errorf("permissions %v, want %v", v.Permissions, want)
 	}
-	if len(v.Roles) != DumpedRoles || !slices.Equal(v.Roles["role_no_shell_editor"], []string{"containers:list"}) || len(v.Roles["role_admin"]) != 3 {
+	if len(v.Roles) != DumpedRoles || !slices.Equal(v.Roles["role_no_shell_editor"], []string{"containers:list"}) || len(v.Roles["role_admin"]) != 3 ||
+		!slices.Equal(v.Roles["role_plugin_user"], []string{"containers:list", "containers:list", "containers:exec"}) {
 		t.Errorf("roles %v", v.Roles)
 	}
 	entries, err := os.ReadDir(filepath.Join(root, "backend"))

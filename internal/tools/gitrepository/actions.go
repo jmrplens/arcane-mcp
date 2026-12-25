@@ -139,6 +139,8 @@ var overlay = toolutil.Overlay{
 		},
 		ConfirmNote: &toolutil.ConfirmNote{
 			Text: "The stored secrets cannot be read back: a token, key or passphrase sent replaces the stored one (an empty one clears it), and binding a saved credential erases the repository's own username, token and SSH key. GitOps syncs and image builds then use the new ones.",
+			// The host the new secrets go to.
+			Values: []string{"url"},
 		},
 		Params: map[string]toolutil.ParamNote{
 			"id":                     {Description: "ID of the repository configuration to change, from `git_repository.list` or `git_repository.create`.", Example: exampleRepositoryID},
@@ -185,7 +187,7 @@ var overlay = toolutil.Overlay{
 	ActionCredentialList: {
 		Usage:          "Lists the Git credentials saved on this Arcane instance (manager-wide, by name, not paged), which repositories share by sending their id as credentialId to git_repository.create or git_repository.update: id, name, host, authType (http or ssh), repositoryCount (how many repositories use it) and updatedAt. The username, token and SSH key are never returned. A credential a manager pushed to this instance is listed too, with the id it has on the manager, but cannot be changed or deleted here (404 and 409). Needs Arcane v3.4.0 or later.",
 		Aliases:        []string{"saved git credentials", "git logins"},
-		RelatedActions: []string{ActionCredentialCreate, ActionCredentialUpdate, ActionCredentialDelete, ActionList},
+		RelatedActions: []string{ActionCredentialCreate, ActionCredentialUpdate, ActionCredentialDelete, ActionCredentialPublicKey, ActionList},
 		NextSteps: []string{
 			"Bind one to a repository on its host by passing its id as credentialId to `git_repository.create` or `git_repository.update`.",
 			"To see which repositories use one, look for its id as credentialId in `git_repository.list`.",
@@ -194,7 +196,7 @@ var overlay = toolutil.Overlay{
 	ActionCredentialCreate: {
 		Usage:          "Saves a Git credential that several repositories can share, bound to one host. name, host and authType are required: with http a token (and a username when the forge asks for one), with ssh an unencrypted or passphrase-protected private key in sshKey. A field of the other method, a host with a scheme or a path, or a key that does not parse or unlock fails with 400 naming the field, and a name already used with 409. Nothing is contacted: bind the returned id to a repository with credentialId and run git_repository.test. An http credential is only ever sent over https://, so a forge reached over plain http needs the token in the repository itself. A remote environment receives the credential with the first repository that uses it. The secrets are stored encrypted and never returned. Needs Arcane v3.4.0 or later.",
 		Aliases:        []string{"add git credential", "save git token"},
-		RelatedActions: []string{ActionCredentialList, ActionUpdate, ActionCreate, ActionTest},
+		RelatedActions: []string{ActionCredentialList, ActionCredentialPublicKey, ActionUpdate, ActionCreate, ActionTest},
 		Params: map[string]toolutil.ParamNote{
 			"name":             {Description: "Name of the credential, unique on this instance.", Example: exampleCredentialName},
 			"host":             {Description: "Exact host the credential is sent to, with no scheme, path or wildcard, such as git.example.com or git.example.com:8443. Name the port when the repository url does, because host and port must both match the url's. It cannot change later.", Example: exampleCredentialHost},
@@ -204,8 +206,27 @@ var overlay = toolutil.Overlay{
 			"sshKey":           {Description: "Private SSH key in PEM or OpenSSH format, required when authType is ssh and refused with http. Stored encrypted and never returned."},
 			"sshKeyPassphrase": {Description: "Passphrase of sshKey when the key is protected, checked on save. Stored encrypted and never returned."},
 		},
-		Example:   map[string]any{"name": exampleCredentialName, "host": exampleCredentialHost, "authType": "http", "username": exampleUsername, "token": exampleToken},
-		NextSteps: []string{"Pass the returned id as credentialId to `git_repository.create` or `git_repository.update`, then check it with `git_repository.test`."},
+		Example: map[string]any{"name": exampleCredentialName, "host": exampleCredentialHost, "authType": "http", "username": exampleUsername, "token": exampleToken},
+		NextSteps: []string{
+			"For an ssh credential, `git_repository.credential_public_key` with the returned id gives the public key to register on the git host (Arcane v3.5.0 or later).",
+			"Pass the returned id as credentialId to `git_repository.create` or `git_repository.update`, then check it with `git_repository.test`.",
+		},
+	},
+	// CredentialPublicKey (gitrepo/credentials.go:112 at Arcane v3.5.0):
+	// looks the id up among the ssh credentials only, derives the key from
+	// the stored one (ssh.MarshalAuthorizedKey, no comment) and answers the
+	// same 404 for an unknown id and an http credential.
+	ActionCredentialPublicKey: {
+		Usage:          "Reads the public half of a saved SSH credential by id (from git_repository.credential_list, an item whose authType is ssh), to register it as a deploy key on the git host. The answer is one line in OpenSSH authorized_keys format, the key type and the base64 key without a comment. Arcane derives it from the stored private key, which is never returned, so after git_repository.credential_update sends another sshKey the answer is the new key's. An unknown id and an http credential both fail with 404 SSH credential not found, and an sshKey kept in a repository itself has no such action. Needs Arcane v3.5.0 or later.",
+		Aliases:        []string{"deploy key", "ssh public key", "id_ed25519.pub", "authorized_keys line"},
+		RelatedActions: []string{ActionCredentialList, ActionCredentialCreate, ActionCredentialUpdate, ActionTest},
+		Params: map[string]toolutil.ParamNote{
+			"id": {Description: "ID of a saved credential whose authType is ssh, from `git_repository.credential_list` or `git_repository.credential_create`. An http credential fails with 404, as an unknown ID does.", Example: exampleCredentialID},
+		},
+		Example: map[string]any{"id": exampleCredentialID},
+		NextSteps: []string{
+			"Add the line as a deploy key of the repository, or as an SSH key of the account, on the git host, with write access when a GitOps sync pushes there. Then check it with `git_repository.test` on a repository that uses the credential.",
+		},
 	},
 	ActionCredentialUpdate: {
 		Usage:          "Changes a saved Git credential by id (from git_repository.credential_list): only the fields sent change, and a new secret applies at once to every repository that uses the credential. A manager then pushes it to every remote environment in the background (environment.sync pushes to one and waits). The stored secret cannot be read back, so a call with username, token, sshKey or sshKeyPassphrase needs confirm=true, while one that only renames it does not. host and authType cannot change (400, create another credential), a name already used fails with 409, and an unknown id or one a manager pushed to this instance with 404. Needs Arcane v3.4.0 or later.",
@@ -244,17 +265,17 @@ var overlay = toolutil.Overlay{
 		NoNextSteps: "The answer is only a confirmation message: the credential and its secret are gone and nothing carries over.",
 	},
 	ActionTest: {
-		Usage:          "Checks that Arcane can reach and authenticate to the repository (optionally a branch) with the stored credentials. It does a shallow clone of branch (the remote default when omitted) and discards it, within gitOperationTimeout (300 s by default). Success returns 'Connection successful', failure a 400 carrying the git error (e.g. authentication required). Each run on a known id records a success or error event (event.list). With authType ssh and accept_new, the key of a host seen for the first time is added to Arcane's known_hosts. Works on a disabled repository too. id from git_repository.list.",
+		Usage:          "Checks that Arcane can reach and authenticate to the repository (optionally a branch) with the stored credentials. It does a shallow clone of branch (the remote default when omitted) and discards it, within gitOperationTimeout (300 s by default). Success returns 'Connection successful', failure a 400 carrying the git error (e.g. authentication required), and an unknown id a 404 (400 on an Arcane older than v3.5.0). Each run on a known id records a success or error event (event.list). With authType ssh and accept_new, the key of a host seen for the first time is added to Arcane's known_hosts. Works on a disabled repository too. id from git_repository.list.",
 		RelatedActions: []string{ActionBranches, ActionUpdate, "event.list"},
 		Params: map[string]toolutil.ParamNote{
-			"id":     {Description: "ID of the repository configuration to test, from `git_repository.list` or `git_repository.create`. An unknown id also fails with 400.", Example: exampleRepositoryID},
+			"id":     {Description: "ID of the repository configuration to test, from `git_repository.list` or `git_repository.create`. An unknown id fails with 404 (400 on an Arcane older than v3.5.0).", Example: exampleRepositoryID},
 			"branch": {Description: "Branch name to clone, from `git_repository.branches` (a branch, not a tag or commit). Left out, the remote's default branch is cloned.", Example: exampleBranch},
 		},
 		Example:   map[string]any{"id": exampleRepositoryID, "branch": exampleBranch},
 		NextSteps: []string{"The credentials work: pick a branch with `git_repository.branches` for `gitops.create`."},
 	},
 	ActionBranches: {
-		Usage:          "Lists the remote's branches live (a remote ref listing, like git ls-remote, with the stored credentials, no clone, cut after 60 s) for the repository id from git_repository.list. branches[] holds name and isDefault, the default branch (the one the remote HEAD points to) first, then the others by name. Use a name as branch for git_repository.browse_files, git_repository.test or gitops.create. Fails with 400 when the remote is unreachable, the credentials are wrong or the id is unknown.",
+		Usage:          "Lists the remote's branches live (a remote ref listing, like git ls-remote, with the stored credentials, no clone, cut after 60 s) for the repository id from git_repository.list. branches[] holds name and isDefault, the default branch (the one the remote HEAD points to) first, then the others by name. Use a name as branch for git_repository.browse_files, git_repository.test or gitops.create. Fails with 400 when the remote is unreachable or the credentials are wrong, and with 404 when the id is unknown (400 on an Arcane older than v3.5.0).",
 		RelatedActions: []string{ActionList, ActionBrowseFiles, "gitops.create"},
 		Params: map[string]toolutil.ParamNote{
 			"id": {Description: "ID of the repository configuration whose remote is listed, from `git_repository.list` or `git_repository.create`.", Example: exampleRepositoryID},
@@ -263,7 +284,7 @@ var overlay = toolutil.Overlay{
 		NextSteps: []string{"Pass a branch name to `git_repository.browse_files` to find the compose file, then to `gitops.create` as branch."},
 	},
 	ActionBrowseFiles: {
-		Usage:          "Lists the files of one branch at a path: Arcane makes a shallow clone of branch with the stored credentials (within gitOperationTimeout, 300 s by default), lists the direct entries of path (the root when empty) and discards the clone. Each entry has name, path, type (file or directory) and size in bytes, .git left out. Pass branch (Arcane answers 400 without it), names come from git_repository.branches. A path that is a file or does not exist, an unknown id, an unreachable remote or wrong credentials fail with 400. Works on a disabled repository too.",
+		Usage:          "Lists the files of one branch at a path: Arcane makes a shallow clone of branch with the stored credentials (within gitOperationTimeout, 300 s by default), lists the direct entries of path (the root when empty) and discards the clone. Each entry has name, path, type (file or directory) and size in bytes, .git left out. Pass branch (Arcane answers 400 without it), names come from git_repository.branches. A path that is a file or does not exist, an unreachable remote or wrong credentials fail with 400, and an unknown id with 404 (400 on an Arcane older than v3.5.0). Works on a disabled repository too.",
 		RelatedActions: []string{ActionBranches, "gitops.create"},
 		Params: map[string]toolutil.ParamNote{
 			"id":     {Description: "ID of the repository configuration to browse, from `git_repository.list` or `git_repository.create`.", Example: exampleRepositoryID},

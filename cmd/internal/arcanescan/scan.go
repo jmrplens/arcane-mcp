@@ -13,6 +13,7 @@ import (
 	"go/printer"
 	"go/token"
 	"io/fs"
+	"maps"
 	"os"
 	"path"
 	"path/filepath"
@@ -132,6 +133,9 @@ type Result struct {
 	// RoleConstants are the BuiltInRole* constants of pkg/authz, by name,
 	// with their values: the built-in roles Arcane seeds.
 	RoleConstants map[string]string
+	// RoleLists are the permission lists the source writes in place for a
+	// built-in role, by role id (roleLists).
+	RoleLists map[string][]string
 	// Lines is the number of lines of every Go file read, by its path
 	// relative to the checkout: a citation of a place that is no site
 	// (a note's reason for narrowing credentials) is held to it.
@@ -149,7 +153,7 @@ func Scan(root string) (*Result, error) {
 		// was read, so there is no partial result to compare.
 		return nil, fmt.Errorf("arcanescan: %s has no backend/go.mod", root)
 	}
-	res := &Result{RoleConstants: map[string]string{}, Lines: map[string]int{}}
+	res := &Result{RoleConstants: map[string]string{}, RoleLists: map[string][]string{}, Lines: map[string]int{}}
 	var errs []error
 	for _, pf := range ix.files {
 		if !strings.HasPrefix(pf.rel, "backend/") {
@@ -160,6 +164,9 @@ func Scan(root string) (*Result, error) {
 		res.Routes = append(res.Routes, routes...)
 		res.Sites = append(res.Sites, sites...)
 		errs = append(errs, scanErrs...)
+		lists, listErrs := ix.roleLists(pf)
+		maps.Copy(res.RoleLists, lists)
+		errs = append(errs, listErrs...)
 	}
 	if inheritErr := ix.inheritedCredentials(res.Routes); inheritErr != nil {
 		errs = append(errs, inheritErr)
@@ -749,8 +756,33 @@ func (ix *index) str(e ast.Expr, sc *scope) (s string, exact bool) {
 		return ix.identStr(x, sc)
 	case *ast.SelectorExpr:
 		return ix.selectorStr(x, sc)
+	case *ast.CallExpr:
+		if isLowerCall(x, sc) {
+			v, ok := ix.str(x.Args[0], sc)
+			if ok {
+				v = strings.ToLower(v)
+			}
+			return v, ok
+		}
 	}
 	return "{?}", false
+}
+
+// isLowerCall reports a call of the standard library's strings.ToLower
+// (Arcane v3.5.0 names its plugin-http operations "plugin-http-" +
+// strings.ToLower(method)), the one call str evaluates: not a function or a
+// method of that name, nor one of a value that hides the import.
+func isLowerCall(call *ast.CallExpr, sc *scope) bool {
+	sel, isSelector := call.Fun.(*ast.SelectorExpr)
+	if !isSelector || sel.Sel.Name != "ToLower" || len(call.Args) != 1 {
+		return false
+	}
+	id, isIdent := sel.X.(*ast.Ident)
+	if !isIdent || sc.file.imports[id.Name] != "strings" || sc.isLocalName(id.Name) {
+		return false
+	}
+	_, isRange := sc.ranges[id.Name]
+	return !isRange
 }
 
 // boolean evaluates e to a bool: true and false, a comparison (== or !=)

@@ -204,6 +204,22 @@ func gitcredGet(t *T, id string) map[string]any {
 	return c
 }
 
+// gitcredPublicKey checks that git_repository.credential_public_key gives,
+// in the data and in the text a client shows, the key of authorized (a line
+// of authorized_keys) without its comment.
+func gitcredPublicKey(t *T, id, authorized string) {
+	t.Helper()
+	fields := strings.Fields(authorized)
+	if len(fields) < 2 {
+		t.Fatalf("no public key in %q", authorized)
+	}
+	want := fields[0] + " " + fields[1]
+	res := t.MustResult("git_repository.credential_public_key", map[string]any{"id": id}, false)
+	if got := Str(res.Data, "value"); strings.TrimSpace(got) != want || !strings.Contains(res.Text, want) {
+		t.Fatalf("git_repository.credential_public_key = %v (text %q), want %q", res.Data, res.Text, want)
+	}
+}
+
 // gitcredRefused calls id with each case's arguments, which Arcane must
 // refuse with 400 and the case's message.
 func gitcredRefused(t *T, id string, base map[string]any, confirm bool, cases []gitcredCase) {
@@ -253,6 +269,12 @@ func gitcredRules(t *T) {
 		t.Fatalf("git_repository.credential_list item = %v", c)
 	}
 	mustFailWithStatus(t, "git_repository.credential_create", valid, false, 409)
+	// An HTTPS credential has no public key, and neither has an unknown one.
+	for _, noKey := range []string{id, projUUID()} {
+		if msg := t.MustFail("git_repository.credential_public_key", map[string]any{"id": noKey}, false); statusOf(msg) != 404 || !strings.Contains(msg, "SSH credential not found") {
+			t.Fatalf("git_repository.credential_public_key(%s) = %s, want 404", noKey, msg)
+		}
+	}
 
 	repoID := gitcredBinding(t, id, host)
 	gitcredChanges(t, id, name)
@@ -389,6 +411,7 @@ func gitcredSSH(t *T, g *gitcredSSHServer) {
 	private, authorized := gitcredKey(t.T, "first")
 	gitcredAuthorize(t, g, authorized)
 	id := gitcredCreate(t, map[string]any{"name": t.Name("u3-ssh"), "host": g.Host, "authType": "ssh", "sshKey": private})
+	gitcredPublicKey(t, id, authorized)
 
 	gitcredRefused(t, "git_repository.create", map[string]any{"name": t.Name("u3-ssh-repo"), "url": g.URL, "credentialId": id}, false, []gitcredCase{
 		{map[string]any{"sshHostKeyVerification": "skip"}, "saved SSH credentials require host key verification"},
@@ -453,6 +476,7 @@ func gitcredSSH(t *T, g *gitcredSSHServer) {
 	if upd := t.MustConfirm("git_repository.credential_update", rotate); Str(upd, "repositoryCount") != "1" {
 		t.Fatalf("git_repository.credential_update with a new key = %v", upd)
 	}
+	gitcredPublicKey(t, id, gitcredExec(t, g, "cat /srv/new.pub"))
 	if res := t.Must("git_repository.test", test); Str(res, "message") != "Connection successful" {
 		t.Fatalf("git_repository.test after the rotation = %v", res)
 	}
@@ -527,6 +551,7 @@ func gitcredSync(t *T, g *gitcredSSHServer) {
 	if c := gitcredGet(t, credID); Str(c, "host") != g.Host || Str(c, "repositoryCount") != "1" {
 		t.Fatalf("git_repository.credential_list item of the pushed credential = %v", c)
 	}
+	gitcredPublicKey(t, credID, authorized)
 	if res := t.Must("git_repository.test", map[string]any{"id": repoID}); Str(res, "message") != "Connection successful" {
 		t.Fatalf("git_repository.test with the pushed credential = %v", res)
 	}

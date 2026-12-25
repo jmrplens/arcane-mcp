@@ -44,17 +44,27 @@ const (
 // entityjobs.go:30, which internal/job/service.go:486 compares with a
 // case-sensitive strings.HasPrefix). The volume-backup:<policyId> and
 // system-backup:<policyId> children are backups, like the fixed backup jobs.
+//
+// Since Arcane v3.5.0 a plugin with background access registers each of its
+// scheduled commands as the job plugin-<pluginId>.<command>
+// (internal/plugin/hooks.go:359-368). job.list does not show it, and the
+// manager runs it by id like any registered job (validateLocalJob,
+// internal/job/service.go:506-535). Only the plugin knows what its command
+// does, so a run of one asks, as plugin.call does: a plugin's command asks
+// whichever action starts it. No fixed job's id starts with plugin-
+// (types/meta.go).
 var destructiveJobs = []any{"scheduled-prune", "auto-update", "auto-patch"}
 
 // destructiveWhen is the condition job.run and job.run_lifecycle share: a
-// fixed job of destructiveJobs or a gitops-sync child.
+// fixed job of destructiveJobs, a gitops-sync child or a plugin's command.
 var destructiveWhen = []toolutil.DestructiveCondition{
 	{Param: "jobId", Values: destructiveJobs},
 	{Param: "jobId", Prefix: "gitops-sync:"},
+	{Param: "jobId", Prefix: "plugin-"},
 }
 
 // destructiveJobsNote is the confirmation note of a run (or a retry) of one
-// of destructiveJobs or of a gitops-sync child. The prune defaults are
+// of destructiveJobs, of a gitops-sync child or of a plugin's command. The prune defaults are
 // those of internal/settings/model.go:95-102 (pruneContainerMode stopped,
 // pruneImageMode dangling, pruneNetworkMode unused, volumes and build cache
 // none). A gitops-sync child runs the sync step of the gitops-sync
@@ -64,7 +74,7 @@ var destructiveWhen = []toolutil.DestructiveCondition{
 // branch head is still its last synced commit with no redeploy pending
 // (SkipRunFn :357-371, gitops/children/sync/service.go:126-141), otherwise
 // PerformSync as gitops.sync runs it (the note repeats that action's).
-const destructiveJobsNote = "scheduled-prune removes from the whole environment what the prune settings select (by default stopped containers, dangling images and unused networks), not only what this conversation created. auto-update pulls newer images and recreates every container with a pending update that automatic updates cover. auto-patch builds patched images and, when the imageAutoPatchDeploy setting is on, recreates the containers that run the originals (those that need approval wait in updater.patch_list). A gitops-sync:<syncId> child runs that GitOps sync unless it is skipped (auto sync off, repository disabled, or a deploy sync whose branch is unchanged since its last successful run): a deploy sync writes the branch's files over the project's and redeploys it when it is running or redeployAfterSync is on, a backup sync pushes a commit to the repository, and a bidirectional sync does both."
+const destructiveJobsNote = "scheduled-prune removes from the whole environment what the prune settings select (by default stopped containers, dangling images and unused networks), not only what this conversation created. auto-update pulls newer images and recreates every container with a pending update that automatic updates cover. auto-patch builds patched images and, when the imageAutoPatchDeploy setting is on, recreates the containers that run the originals (those that need approval wait in updater.patch_list). A gitops-sync:<syncId> child runs that GitOps sync unless it is skipped (auto sync off, repository disabled, or a deploy sync whose branch is unchanged since its last successful run): a deploy sync writes the branch's files over the project's and redeploys it when it is running or redeployAfterSync is on, a backup sync pushes a commit to the repository, and a bidirectional sync does both. A plugin-<pluginId>.<command> job runs a scheduled command of an installed plugin, which can do anything the plugin can: Arcane does not say what it does."
 
 // cronRules is the sentence every interval of job.schedules_update shares.
 // JobService.UpdateJobSchedules (internal/job/service.go:132-233) checks each
@@ -81,7 +91,7 @@ const cronRules = " A standard five-field cron expression (minute hour day-of-mo
 var overlay = toolutil.Overlay{
 	ActionList: {
 		Usage: "Start here: lists every background job of the environment, sorted by id, with its id (the jobId of the other job actions), name, category, schedule, nextRun, enabled, canRunManually, isContinuous, managerOnly, prerequisites (each with isMet), currentRun, lastRun, lastSuccess, lastError and workerHealth (for the image-polling worker, and status needs_attention for a job whose schedule is not installed). " +
-			"Per-entity jobs are listed as children of their parent: gitops-sync:<syncId> for a GitOps sync with auto sync, volume-backup:<policyId> and system-backup:<policyId> for backup policies, each with its own id to pass as jobId. On the local environment environment-health is listed as environment-health:0. " +
+			"Per-entity jobs are listed as children of their parent: gitops-sync:<syncId> for a GitOps sync with auto sync, volume-backup:<policyId> and system-backup:<policyId> for backup policies, each with its own id to pass as jobId. On the local environment environment-health is listed as environment-health:0. The scheduled commands of installed plugins are jobs too, plugin-<pluginId>.<command>, and are not listed here: plugin.list names them. " +
 			"The answer also has timezone (the zone schedules run in) and isAgent. For a remote environment the agent's catalog is returned (isAgent true) with the manager's delivery records applied. It lists the managerOnly jobs too, which only the manager runs (provider-refresh, since Arcane v3.4.1, is one: it reads the variable providers again and sends their values to the environments). When the agent cannot be reached the last catalog seen comes back with offline true.",
 		Aliases:        []string{"scheduled tasks", "cron jobs", "background tasks"},
 		RelatedActions: []string{ActionRun, ActionListRuns, ActionSchedulesGet, ActionRunLifecycle},
@@ -90,7 +100,7 @@ var overlay = toolutil.Overlay{
 	},
 	ActionRun: {
 		Usage: "Starts a job now (jobId from job.list, a child's id included), as action says. action run queues a run and answers 202 with runId and status (queued for a new run), the job running in the background. runId is optional: Arcane assigns a UUID when it is omitted, and passing your own UUID (as runId or idempotencyKey, which must agree) makes a repeated call return the same run instead of queuing another. A manual run never joins another queued run of the job. " +
-			"On the local environment the job must have canRunManually true, be enabled and have every prerequisite met, or the call fails with 400 (job cannot be run manually, job is disabled, job prerequisites are not met, and job is not registered for an unknown id). Registered per-entity jobs that job.list does not show, such as project-backup:<policyId>, run by id too. " +
+			"On the local environment the job must have canRunManually true, be enabled and have every prerequisite met, or the call fails with 400 (job cannot be run manually, job is disabled, job prerequisites are not met, and job is not registered for an unknown id). Registered per-entity jobs that job.list does not show, such as project-backup:<policyId>, run by id too. So does plugin-<pluginId>.<command>, a scheduled command of an installed plugin (its schedules are the names after schedule. in the hooks of plugin.list): it exists only while the plugin has background access, it can be started only on environment 0 (job is not remotely runnable elsewhere), and its runs need confirm=true, because Arcane does not say what the command does. " +
 			"On a remote environment the manager queues the run and delivers it to the agent: the environment must be enabled, and only jobs that are not managerOnly and can run manually (and gitops-sync or volume-backup children) are accepted, others fail with job is not remotely runnable. A job disabled on the agent, or one whose prerequisites are not met there, ends canceled. " +
 			"The run is checked again when it starts: it fails when its requester no longer holds jobs:run. scheduled-prune, auto-update and auto-patch can change the environment (a prune, container recreation), so those runs need confirm=true. auto-patch needs the imageAutoPatchEnabled setting on, Docker's containerd image store and a stored vulnerability scan with fixable findings, and what it proposes for approval is in updater.patch_list. provider-refresh runs on the manager only (environment 0). One provider that cannot be read makes the run end failed, with that provider's error in outcome.message, although it keeps its last values and the environments still get them and those of the other providers. partial means every provider was read but some environments did not get the values. A gitops-sync child runs that sync the way its schedule does: it ends skipped when the repository is disabled, auto sync was switched off, or (for a deploy sync) the branch head is still the commit of the last successful sync and no redeploy is pending (since Arcane v3.4.0 a sync on the local environment whose redeployPolicy is always is not skipped for that, and redeploys its project), and otherwise it syncs as gitops.sync does, which can redeploy the project, so its runs need confirm=true too. " +
 			"action restart restarts a worker of an instance with local Docker, an agent included, and queues no run: image-polling, or since Arcane v3.4.0 metrics-sampler, which records the metrics history, is not in job.list and cannot be run. Any other jobId fails with watcher not found.",
@@ -98,9 +108,10 @@ var overlay = toolutil.Overlay{
 		RelatedActions:  []string{ActionList, ActionGetRun, ActionListRuns, ActionRunLifecycle, "gitops.sync", "updater.patch_list", "variable.provider_refresh"},
 		Destructive:     new(true),
 		DestructiveWhen: destructiveWhen,
-		ConfirmNote:     &toolutil.ConfirmNote{Text: destructiveJobsNote},
+		// A plugin's job can have a longer id than the question shows.
+		ConfirmNote: &toolutil.ConfirmNote{Text: destructiveJobsNote, Values: []string{"jobId"}},
 		Params: map[string]toolutil.ParamNote{
-			"jobId":          {Description: "ID of the job, the id of an entry of `job.list` or of one of its children (gitops-sync:<syncId>, volume-backup:<policyId>, system-backup:<policyId>). Runs of scheduled-prune, auto-update, auto-patch and any gitops-sync:<syncId> child need confirmation.", Example: exampleJobID},
+			"jobId":          {Description: "ID of the job, the id of an entry of `job.list` or of one of its children (gitops-sync:<syncId>, volume-backup:<policyId>, system-backup:<policyId>), or plugin-<pluginId>.<command> for a schedule of a plugin in `plugin.list`. Runs of scheduled-prune, auto-update, auto-patch, any gitops-sync:<syncId> child and any plugin- job need confirmation.", Example: exampleJobID},
 			"action":         {Description: "run queues a run of the job, restart restarts the image-polling or metrics-sampler worker without queuing a run.", Example: "run"},
 			"runId":          {Description: "With action run, a UUID of your own for the new run (the runId that `job.get_run` then takes), so that repeating the call returns the existing run with that ID, in whatever state, instead of queuing another. Arcane makes a random one when it is left out, refuses a value that is not a UUID (invalid run ID) and one that differs from idempotencyKey (Conflicting run IDs).", Example: exampleRunID},
 			"idempotencyKey": {Description: "Sent as the Idempotency-Key header and used as the run's ID when runId is left out: a UUID that makes a repeated call return the existing run of this job with that ID instead of queuing another. Pass it, runId, or both with the same value.", Example: exampleRunID},
@@ -130,7 +141,7 @@ var overlay = toolutil.Overlay{
 			"retry requeues the run under the same runId, keeping its outcome and target progress: only failed or partial runs are eligible (run is not eligible for retry), on the local environment the job must still be manually runnable, enabled and with its prerequisites met, remote work whose outcome is not yet confirmed is refused, and a run that retention already dropped from job.list_runs cannot be restarted. " +
 			"cancel withdraws a run only while it is queued and never attempted or delivered (only unstarted pending runs can be canceled): it cannot stop a running job. " +
 			"ack marks a finished run as settled (remoteSettled true, refused with run is not terminal before it ends) so retention can drop a delivered remote run, without changing its status. On a remote environment retry and cancel of a run the manager has no record of go to the agent, and ack needs the manager's record (404 otherwise). " +
-			"Calls on a run of scheduled-prune, auto-update, auto-patch or a gitops-sync:<syncId> child need confirm=true, because a retry runs that job again. To start a fresh run use job.run.",
+			"Calls on a run of scheduled-prune, auto-update, auto-patch, a gitops-sync:<syncId> child or a plugin-<pluginId>.<command> job need confirm=true, because a retry runs that job again. To start a fresh run use job.run.",
 		Aliases:         []string{"retry job run", "cancel job run", "acknowledge job run"},
 		RelatedActions:  []string{ActionListRuns, ActionGetRun, ActionRun},
 		Destructive:     new(true),
@@ -139,7 +150,8 @@ var overlay = toolutil.Overlay{
 		// retry" (conditions are OR-ed), so cancel and ack of such a run ask
 		// too, and the note says they change nothing.
 		ConfirmNote: &toolutil.ConfirmNote{
-			Text: "A retry runs the job again. " + destructiveJobsNote + " A cancel or an ack only changes the run record.",
+			Text:   "A retry runs the job again. " + destructiveJobsNote + " A cancel or an ack only changes the run record.",
+			Values: []string{"jobId"},
 		},
 		Params: map[string]toolutil.ParamNote{
 			"action": {Description: "retry requeues a failed or partial run, cancel withdraws a run still queued and never attempted, ack settles a finished run.", Example: "retry"},
@@ -150,7 +162,7 @@ var overlay = toolutil.Overlay{
 	ActionSchedulesGet: {
 		Usage: "Returns the cron expressions of the ten configurable job intervals (environmentHealthInterval, eventCleanupInterval, expiredSessionsCleanupInterval, autoUpdateInterval, dockerClientRefreshInterval, pollingInterval, scheduledPruneInterval, vulnerabilityScanInterval, imageAutoPatchInterval and autoHealInterval). " +
 			"For a remote environment they are the agent's own. Read it before job.schedules_update. job.list shows each job's effective schedule and nextRun, also of the jobs whose schedule is a setting outside these ten, such as provider-refresh (providerRefreshInterval, hourly by default, with providerRefreshEnabled to switch it, both changed with settings.update).",
-		RelatedActions: []string{ActionSchedulesUpdate, ActionList, "settings.update"},
+		RelatedActions: []string{ActionSchedulesUpdate, ActionList, "settings.environment_update", "settings.update"},
 		Example:        map[string]any{"environmentId": exampleEnvironmentID},
 		NextSteps:      []string{"To change an interval, pass only that field, with a new cron expression, to `job.schedules_update`."},
 	},
@@ -163,16 +175,16 @@ var overlay = toolutil.Overlay{
 		Aliases:        []string{"change cron schedule", "set job interval"},
 		RelatedActions: []string{ActionSchedulesGet, ActionList},
 		Params: map[string]toolutil.ParamNote{
-			"autoHealInterval":               {Description: "When the auto-heal job checks container health and restarts unhealthy containers, default */5 * * * * (every 5 minutes). It runs only while the autoHealEnabled setting is true (`settings.update`)." + cronRules, Example: "*/2 * * * *"},
-			"autoUpdateInterval":             {Description: "When the auto-update job updates containers whose images have a newer version, default 0 0 * * * (daily at midnight). It runs only while the autoUpdate and pollingEnabled settings are true (`settings.update`)." + cronRules, Example: "0 4 * * *"},
+			"autoHealInterval":               {Description: "When the auto-heal job checks container health and restarts unhealthy containers, default */5 * * * * (every 5 minutes). It runs only while the autoHealEnabled setting is true (`settings.environment_update`)." + cronRules, Example: "*/2 * * * *"},
+			"autoUpdateInterval":             {Description: "When the auto-update job updates containers whose images have a newer version, default 0 0 * * * (daily at midnight). It runs only while the autoUpdate and pollingEnabled settings are true (`settings.environment_update`)." + cronRules, Example: "0 4 * * *"},
 			"dockerClientRefreshInterval":    {Description: "When the docker-client-refresh job refreshes the cached Docker API version (after a daemon restart or upgrade), default */5 * * * * (every 5 minutes)." + cronRules, Example: "*/10 * * * *"},
 			"environmentHealthInterval":      {Description: "When the environment-health job checks the connectivity of every enabled environment, default */2 * * * * (every 2 minutes). Only the manager runs it, so it matters on environment 0 only." + cronRules, Example: "*/5 * * * *"},
 			"eventCleanupInterval":           {Description: "When the event-cleanup job deletes events older than 36 hours and prunes the activity, build, auto-update and image patch history past their retention settings, default 0 */6 * * * (every 6 hours)." + cronRules, Example: "30 */12 * * *"},
 			"expiredSessionsCleanupInterval": {Description: "When the expired-sessions-cleanup job deletes expired sessions and sessions revoked more than 7 days ago, default 0 0 * * * (daily at midnight). Only the manager runs it, so it matters on environment 0 only." + cronRules, Example: "@daily"},
-			"imageAutoPatchInterval":         {Description: "When the auto-patch job patches images whose latest scan found fixable OS package vulnerabilities (and, with the imageAutoPatchDeploy setting on, recreates their containers), default 0 3 * * * (daily at 03:00). It runs only while the imageAutoPatchEnabled and featureVulnerabilityManagementEnabled settings are true (`settings.update`)." + cronRules, Example: "0 5 * * 0"},
-			"pollingInterval":                {Description: "When the image-polling job checks registries for image updates (it also checks after Docker image changes), default 0 * * * * (hourly). It runs only while the pollingEnabled setting is true (`settings.update`)." + cronRules, Example: "0 */6 * * *"},
-			"scheduledPruneInterval":         {Description: "When the scheduled-prune job prunes what the prune settings select (by default stopped containers, dangling images and unused networks, and volumes or build cache only once pruneVolumeMode or pruneBuildCacheMode is set with `settings.update`), default 0 0 * * * (daily at midnight). It runs only while the scheduledPruneEnabled setting is true (`settings.update`)." + cronRules, Example: "0 2 * * 6"},
-			"vulnerabilityScanInterval":      {Description: "When the vulnerability-scan job scans every image with Trivy, default 0 0 * * * (daily at midnight). It runs only while the vulnerabilityScanEnabled and featureVulnerabilityManagementEnabled settings are true (`settings.update`)." + cronRules, Example: "0 1 * * *"},
+			"imageAutoPatchInterval":         {Description: "When the auto-patch job patches images whose latest scan found fixable OS package vulnerabilities (and, with the imageAutoPatchDeploy setting on, recreates their containers), default 0 3 * * * (daily at 03:00). It runs only while the imageAutoPatchEnabled and featureVulnerabilityManagementEnabled settings are true (`settings.environment_update`)." + cronRules, Example: "0 5 * * 0"},
+			"pollingInterval":                {Description: "When the image-polling job checks registries for image updates (it also checks after Docker image changes), default 0 * * * * (hourly). It runs only while the pollingEnabled setting is true (`settings.environment_update`)." + cronRules, Example: "0 */6 * * *"},
+			"scheduledPruneInterval":         {Description: "When the scheduled-prune job prunes what the prune settings select (by default stopped containers, dangling images and unused networks, and volumes or build cache only once pruneVolumeMode or pruneBuildCacheMode is set with `settings.environment_update`), default 0 0 * * * (daily at midnight). It runs only while the scheduledPruneEnabled setting is true (`settings.environment_update`)." + cronRules, Example: "0 2 * * 6"},
+			"vulnerabilityScanInterval":      {Description: "When the vulnerability-scan job scans every image with Trivy, default 0 0 * * * (daily at midnight). It runs only while the vulnerabilityScanEnabled and featureVulnerabilityManagementEnabled settings are true (`settings.environment_update`)." + cronRules, Example: "0 1 * * *"},
 		},
 		Example:   map[string]any{"environmentId": exampleEnvironmentID, "pollingInterval": "0 */6 * * *", "autoHealInterval": "@every 2m"},
 		NextSteps: []string{"`job.list` shows each rescheduled job's schedule and its nextRun in the new timing."},

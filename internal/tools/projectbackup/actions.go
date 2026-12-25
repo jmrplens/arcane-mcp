@@ -78,7 +78,7 @@ var overlay = toolutil.Overlay{
 			"volumes picks compose keys: left out, every volume that exists and keeps its data in Docker (included true in `project_backup.options`), [] none, so only the files. " +
 			"A key the project does not have, a volume not created yet, one whose data is outside Docker (an external or driver-options volume) and the volume holding Arcane's backups are refused with 400. " +
 			"A host directory the project bind mounts is never backed up unless volumes names its absolute path, as `project_backup.options` lists it (kind bind, since Arcane v3.4.0): name the volumes to keep beside it too, since the list replaces the default. " +
-			"stopContainers defaults to true: the project's running containers are stopped for the snapshot and started again afterwards (other containers keep running), which also needs projects:down and projects:deploy while they run, 403 otherwise. " +
+			"stopContainers defaults to true: the project's running containers are stopped for the snapshot and started again afterwards (other containers keep running, and so do Arcane's own and, since Arcane v3.5.0, the Docker socket proxy Arcane connects through when the project holds it), which also needs projects:down and projects:deploy while they run, 403 otherwise. " +
 			"With false the backup is taken live, and data a running container writes meanwhile may be captured inconsistently. " +
 			"destination is local by default, s3 or local_s3 with s3DestinationId (400 without it, and for any other destination). " +
 			"A local_s3 backup whose S3 copy fails still ends succeeded, with destination local and the error kept. " +
@@ -184,16 +184,16 @@ var overlay = toolutil.Overlay{
 			"Each policy needs schedule (five-field cron), retentionCount, enabled, localEnabled and s3Enabled. An invalid schedule, a retentionCount outside 0 to 3650, no target, s3Enabled without a valid s3DestinationId, " +
 			"and a volume key the project does not have or whose data is outside Docker are refused with 400. " +
 			"A bind mount is backed up only when volumes names its host path (since Arcane v3.4.0), and a run that finds it no longer mounted skips it and backs up the rest. " +
-			"stopContainers defaults to true and then also needs projects:down and projects:deploy (403 otherwise). An id that is no policy of this project, or the same id twice, fails with 500. " +
+			"stopContainers defaults to true and then also needs projects:down and projects:deploy (403 otherwise). An id that is no policy of this project, or the same id twice, is refused with 400 (500 on Arcane older than v3.5.0). " +
 			"An unknown project gives 404. An enabled project policy makes the global project policies skip this project. Returns the resulting policies." + remoteEnvNote + " Needs projects:backup.",
 		RelatedActions: []string{ActionPoliciesGet, ActionOptions, "s3_destination.list", "backup.project_config_update"},
 		Params: map[string]toolutil.ParamNote{
 			"projectId":                  {Description: projectIDNote, Example: exampleProjectID},
 			"policies":                   {Description: "The project's complete list of policies, replacing the stored one: an entry with id updates that policy, one without id creates one, and stored policies left out are deleted (their backups stay). An empty list deletes them all."},
-			"policies[].id":              {Description: "ID of the policy to update, from `project_backup.policies_get`. Leave it out to create a new policy. An ID of no policy of this project, or the same ID twice, fails the whole call.", Example: examplePolicyID},
+			"policies[].id":              {Description: "ID of the policy to update, from `project_backup.policies_get`. Leave it out to create a new policy. An ID of no policy of this project, or the same ID twice, is refused with 400 (500 on Arcane older than v3.5.0) and changes nothing.", Example: examplePolicyID},
 			"policies[].enabled":         {Description: "Whether the schedule runs. A disabled policy is kept with its settings. An enabled one makes the global project backup policies skip this project."},
 			"policies[].schedule":        {Description: "When the policy runs: a standard cron expression of exactly five fields, minute first (0 3 * * * runs at 03:00 every day), or a descriptor such as @daily. Six-field expressions with seconds are refused.", Example: exampleSchedule},
-			"policies[].retentionCount":  {Description: "How many backups of this policy to keep, 0 to 3650. After each scheduled run, succeeded and failed backups beyond the newest retentionCount of each are deleted, but never one of the newest retentionCount that have an S3 copy. 0 keeps them all.", Example: 7},
+			"policies[].retentionCount":  {Description: "How many backups of this policy to keep, 0 to 3650. After each scheduled run, succeeded and failed backups beyond the newest retentionCount of each are deleted, but never one of the newest retentionCount that have an S3 copy. While s3Enabled is false, the S3 copies stay (Arcane older than v3.5.0 deletes them too). 0 keeps them all.", Example: 7},
 			"policies[].localEnabled":    {Description: "Keep each backup in the environment's local repository. At least one of localEnabled and s3Enabled must be true."},
 			"policies[].s3Enabled":       {Description: "Also store each backup on S3, in the destination s3DestinationId names. At least one of localEnabled and s3Enabled must be true."},
 			"policies[].s3DestinationId": {Description: "ID of the S3 destination, from `s3_destination.list`. Required with s3Enabled true (400 without a valid one) and dropped when s3Enabled is false.", Example: exampleS3DestinationID},

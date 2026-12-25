@@ -374,8 +374,8 @@ func svcLines(text string) []string {
 	return out
 }
 
-// svcUpdate refuses an update without confirm, a renamed spec and a string
-// duration, then updates the spec as read back with every duration field
+// svcUpdate refuses an update without confirm, a renamed spec, another mode
+// (both 400 since Arcane v3.5.0, #5832) and a string duration, then updates the spec as read back with every duration field
 // doubled and a new Env, and checks that every duration round-trips (the
 // #5228 check) and that a stale version is refused.
 func svcUpdate(t *T, id string) {
@@ -394,8 +394,13 @@ func svcUpdate(t *T, id string) {
 	}
 	renamed := svcClone(t, next)
 	renamed["Name"] = Str(spec, "Name") + "-x"
-	if msg := t.MustFail("swarm_service.update", map[string]any{"serviceId": id, "version": version, "spec": renamed}, true); !strings.Contains(msg, "renaming services is not supported") {
+	if msg := t.MustFail("swarm_service.update", map[string]any{"serviceId": id, "version": version, "spec": renamed}, true); statusOf(msg) != 400 || !strings.Contains(msg, "renaming services is not supported") {
 		t.Fatalf("swarm_service.update with a new name: %s", msg)
+	}
+	remode := svcClone(t, next)
+	remode["Mode"] = map[string]any{"Global": map[string]any{}}
+	if msg := t.MustFail("swarm_service.update", map[string]any{"serviceId": id, "version": version, "spec": remode}, true); statusOf(msg) != 400 || !strings.Contains(msg, "service mode change is not allowed") {
+		t.Fatalf("swarm_service.update from replicated to global: %s", msg)
 	}
 	str := svcClone(t, next)
 	svcSet(str, "TaskTemplate.ContainerSpec.StopGracePeriod", "5s")
@@ -659,6 +664,7 @@ func TestSwarmServiceV3_ModesAndRefusals(t *testing.T) {
 				t.Fatalf("swarm_service.list sort=replicas order=%s limit=1 = %s", order, coreJSON(page))
 			}
 		}
+		svcGlobalRoundTrip(t, gid)
 		t.MustConfirm("swarm_service.delete", map[string]any{"serviceId": jid})
 		t.MustConfirm("swarm_service.delete", map[string]any{"serviceId": gid})
 		if left := t.Must("swarm_service.list", map[string]any{"search": prefix}); len(Items(left)) != 0 {
@@ -667,6 +673,22 @@ func TestSwarmServiceV3_ModesAndRefusals(t *testing.T) {
 
 		svcRefusals(t)
 	})
+}
+
+// svcGlobalRoundTrip reads the spec of a global service, whose Mode.Global
+// is empty and still there, and sends it back with one more label.
+func svcGlobalRoundTrip(t *T, id string) {
+	t.Helper()
+	cur, spec := svcGet(t, id)
+	if swarmMap(spec, "Mode.Global") == nil {
+		t.Fatalf("swarm_service.get of a global service: spec.Mode = %v, want Global {}", spec["Mode"])
+	}
+	next := svcClone(t, spec)
+	svcSet(next, "Labels.round", "trip")
+	t.MustConfirm("swarm_service.update", map[string]any{"serviceId": id, "version": swarmNum(cur, "version.Index"), "spec": next})
+	if _, after := svcGet(t, id); Str(after, "Labels.round") != "trip" || swarmMap(after, "Mode.Global") == nil {
+		t.Fatalf("a global service after its own spec was sent back = %s", coreJSON(after))
+	}
 }
 
 // svcWith copies m with one more field.

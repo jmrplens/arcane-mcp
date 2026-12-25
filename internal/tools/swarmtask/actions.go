@@ -30,7 +30,7 @@ var overlay = toolutil.Overlay{
 			"Each item has id, name, serviceId, serviceName, nodeId, nodeName (empty while the task waits for a node), slot (left out for a global service), desiredState, currentState, error, containerId (left out until the task has a container), image, createdAt and updatedAt. " +
 			"Since Arcane v3.4.2 name is <service>.<slot> as docker service ps shows it (such as shop_web.1), or <service>.<nodeId> for a global service, and error holds only Docker's error, empty for a task that has not failed (such as a running one). The past tasks of one slot share its name, so tell them apart by id. " +
 			"The environment must be a Swarm manager: an engine outside a swarm fails with 409 Swarm mode is not enabled, and a worker node with 403 Swarm manager access required. On a remote environment its agent answers from its own engine. " +
-			"search matches task name, service name, node hostname, task ID or current state. sort accepts service, node, state, created or updated. Paginated with start and limit (20 by default). pagination.totalItems counts the tasks search matched, grandTotalItems every task. " +
+			"search matches task name, service name, node hostname, task ID or current state. sort accepts service, node, state, created or updated, and since Arcane v3.5.0 name, nodeName, currentState and desiredState. Paginated with start and limit (20 by default). pagination.totalItems counts the tasks search matched, grandTotalItems every task. " +
 			"To list the tasks of one known service, node or stack, use swarm_service.tasks, swarm_node.tasks or swarm_stack.tasks instead.",
 		Aliases:        []string{"swarm replicas", "swarm task status", "failed swarm tasks"},
 		RelatedActions: []string{"swarm_service.tasks", "swarm_node.tasks", "swarm_stack.tasks", "swarm_service.logs", "swarm.status"},
@@ -39,7 +39,7 @@ var overlay = toolutil.Overlay{
 			"search": {Description: "Case-insensitive text matched within each task's name (such as shop_web.1, since Arcane v3.4.2), service name, node hostname, task ID or current state (a Docker task state such as running, failed, rejected or shutdown). Surrounding spaces are ignored.", Example: exampleServiceName},
 			// pkg/pagination/sort.go: the first binding (service) is the
 			// fallback and the tie-break, kept ascending.
-			"sort":  {Description: "Field to sort by, in lower case: service (service name, also used when sort is left out or unknown), node (node hostname), state (the current state), created or updated. Ties are broken by service name, ascending whatever the order.", Example: "updated"},
+			"sort":  {Description: "Field to sort by, spelled exactly: service (service name, also used when sort is left out or unknown), node (node hostname), state (the current state), created or updated. Since Arcane v3.5.0 also name, desiredState, and nodeName and currentState, which sort as node and state do. Ties are broken by service name, ascending whatever the order.", Example: "updated"},
 			"order": {Description: "Sort direction, asc when left out. Only desc, in lower case, sorts descending: any other value, DESC included, sorts ascending.", Example: "desc"},
 			// pkg/pagination/pagination.go paginateItemsFunction.
 			"start": {Description: "Index of the first task of the page, counted from 0 after search and sort. A negative value counts as 0, a value at or past the number of matching tasks gives an empty page, and it is ignored when limit is 0 or -1.", Example: 20},

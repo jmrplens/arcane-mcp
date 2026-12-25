@@ -31,7 +31,7 @@ Add a service to the Compose project that runs Arcane, so the server reaches Arc
 ```yaml
 services:
   arcane:
-    image: ghcr.io/getarcaneapp/manager:v3.4.2
+    image: ghcr.io/getarcaneapp/manager:v3.5.0
     # ... your Arcane service as it is today
 
   arcane-mcp:
@@ -81,7 +81,7 @@ With Traefik in the same Compose project, on a network where it has a fixed addr
 ```yaml
 services:
   arcane:
-    image: ghcr.io/getarcaneapp/manager:v3.4.2
+    image: ghcr.io/getarcaneapp/manager:v3.5.0
     # ... your Arcane service as it is today
 
   traefik:
@@ -148,7 +148,7 @@ With Caddy in the same Compose project, also with a fixed address:
 ```yaml
 services:
   arcane:
-    image: ghcr.io/getarcaneapp/manager:v3.4.2
+    image: ghcr.io/getarcaneapp/manager:v3.5.0
     # ... your Arcane service as it is today
 
   caddy:
@@ -302,7 +302,7 @@ Without a proxy, the server can speak HTTPS itself:
 ```yaml
 services:
   arcane:
-    image: ghcr.io/getarcaneapp/manager:v3.4.2
+    image: ghcr.io/getarcaneapp/manager:v3.5.0
     # ... your Arcane service as it is today
 
   arcane-mcp:
@@ -419,7 +419,7 @@ Neither asks for the token or touches `/mcp`, and the readiness check is cached 
 - With several instances, `versionMatch` is in `instances`, one entry per instance with its `name` and `status` (`ok` or what failed).
 
 ```json
-{"status":"ready","versionMatch":false,"catalogVersion":"v3.4.2"}
+{"status":"ready","versionMatch":false,"catalogVersion":"v3.5.0"}
 ```
 
 The exact Arcane version is not in the answer: `/readyz` asks for no credential, and the version would let anyone who reaches the server fingerprint the Arcane behind it. It is in the server's log, in the warning and info lines described in [Arcane's version differs from the catalog's](/arcane-mcp/operations/troubleshooting/#arcanes-version-differs-from-the-catalogs). A version that differs from the catalog's is logged as a warning and shows here as `versionMatch: false`, but never makes `/readyz` fail. The plain form never asks Arcane for its version; the JSON form reads it again when the one it has is older than 10 minutes.

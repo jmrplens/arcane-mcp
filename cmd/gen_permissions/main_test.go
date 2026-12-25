@@ -164,8 +164,14 @@ func TestGenerate_Refusals(t *testing.T) {
 		"an unanswered site": {scan: func(r *arcanescan.Result) {
 			r.Sites = append(r.Sites, arcanescan.Site{Source: "backend/internal/x.go:7", Func: "F", Expr: "ps.IsGlobalAdmin()"})
 		}, want: "in-handler check at backend/internal/x.go:7 (F: ps.IsGlobalAdmin()) is answered by no note or review"},
-		"a citation where no site is":     {scan: func(r *arcanescan.Result) { r.Sites = r.Sites[:1] }, want: "the note of thing.list cites backend/internal/thing/handler.go:12, where Arcane's source has no in-handler check"},
-		"a role the dumper does not map":  {scan: func(r *arcanescan.Result) { r.RoleConstants["BuiltInRoleOwner"] = "role_owner" }, want: `built-in role BuiltInRoleOwner = "role_owner", which the permission dumper does not map`},
+		"a citation where no site is":    {scan: func(r *arcanescan.Result) { r.Sites = r.Sites[:1] }, want: "the note of thing.list cites backend/internal/thing/handler.go:12, where Arcane's source has no in-handler check"},
+		"a role the dumper does not map": {scan: func(r *arcanescan.Result) { r.RoleConstants["BuiltInRoleOwner"] = "role_owner" }, want: `built-in role BuiltInRoleOwner = "role_owner", which the permission dumper does not map`},
+		"a role whose list the source changed": {scan: func(r *arcanescan.Result) {
+			r.RoleLists = map[string][]string{"role_viewer": {"things:read"}}
+		}, want: "the permission dumper gives built-in role role_viewer [things:read users:list], but Arcane's source gives it [things:read]"},
+		"a role listed by hand whose list the scan does not find": {scan: func(r *arcanescan.Result) {
+			r.RoleConstants["BuiltInRolePluginUser"] = "role_plugin_user"
+		}, vocab: func(v *arcanescan.Vocabulary) { v.Roles["role_plugin_user"] = nil }, want: "lists the permissions of built-in role role_plugin_user by hand"},
 		"a role Arcane no longer defines": {vocab: func(v *arcanescan.Vocabulary) { v.Roles["role_gone"] = nil }, want: `maps role "role_gone", which Arcane's pkg/authz no longer defines`},
 		"an access extra-routes.yaml disagrees with": {scan: func(r *arcanescan.Result) {
 			r.Routes[5].Auth = arcanescan.Auth{SignedIn: true, Permissions: []string{"things:write"}, Credentials: arcanescan.AllCredentials}
@@ -337,7 +343,11 @@ const (
 	BuiltInRoleDeployer      = "role_deployer"
 	BuiltInRoleMonitor       = "role_monitor"
 	BuiltInRoleViewer        = "role_viewer"
+	BuiltInRolePluginUser    = "role_plugin_user"
 	PermThingsRead           = "things:read"
+	PermPluginsList          = "things:read"
+	PermPluginsRead          = "things:read"
+	PermPluginsExecute       = "things:write"
 )
 
 type PermissionCatalogAction struct{ Key, Permission, Label, Description string }
@@ -389,6 +399,8 @@ func Register(api huma.API, featureMiddleware huma.Middlewares) {
 func list(ps *authz.PermissionSet) bool {
 	return ps.Allows(authz.PermThingsRead, "")
 }
+
+var seeded = map[string][]string{authz.BuiltInRolePluginUser: []string{authz.PermPluginsExecute, authz.PermPluginsList}}
 `,
 		"backend/api/ws/handler.go": `package ws
 

@@ -227,7 +227,11 @@ func TestUsage_V321Facts(t *testing.T) {
 		// cmp.Or(value, default) (:616), validateValue refuses "" for the rest
 		// (model.go:377-416), projectsDirectories needs a JSON array
 		// (helpers.go:135-138), number keys parse as floats.
-		{updates, "An empty value resets a text, textarea or cron key to its default"},
+		{updates, "An empty value resets a text or textarea key to its default"},
+		// The one cron key of each other scope (model.go:235-236), which
+		// validateValue takes empty.
+		{[]string{settings.ActionUpdate}, "providerRefreshInterval takes a cron expression, or an empty value for its default."},
+		{[]string{settings.ActionAuthenticationUpdate}, "ldapSyncInterval takes a cron expression, or an empty value for its default."},
 		{updates, "booleans, numbers, selects and the JSON key projectsDirectories refuse it"},
 		{updates, "numbers as decimal strings such as \"2\" or \"1.5\""},
 		// Every update answers with its scope read back (handler.go:159-167).
@@ -239,6 +243,8 @@ func TestUsage_V321Facts(t *testing.T) {
 		{[]string{settings.ActionUpdate}, "The branding hashes are refused here: app_image sets them."},
 		{[]string{settings.ActionUpdate}, "Environment keys (enableGravatar, projectsDirectory"},
 		{[]string{settings.ActionEnvironmentGet}, "a remote environment answers with its agent's"},
+		{[]string{settings.ActionEnvironmentUpdate}, "answered with the agent's status and reason"},
+		{[]string{settings.ActionAuthenticationGet, settings.ActionAuthenticationUpdate}, "scimEnabled"},
 		// Keys v3.4.0 does not have (model.go of both tags).
 		{[]string{settings.ActionGet}, "since Arcane v3.4.1, providerRefreshEnabled"},
 		{[]string{settings.ActionEnvironmentGet}, "and v3.4.1 toolsImageVersion and toolsImageAlwaysPull"},
@@ -286,7 +292,7 @@ func TestUsage_V321Facts(t *testing.T) {
 func TestExamples_UseKeysOfTheirScope(t *testing.T) {
 	for id, key := range map[string]string{
 		settings.ActionUpdate:               "avatarMaxUploadSizeMb",
-		settings.ActionEnvironmentUpdate:    "autoUpdateInterval",
+		settings.ActionEnvironmentUpdate:    "containerOperationTimeout",
 		settings.ActionAuthenticationUpdate: "oidcScopes",
 	} {
 		body, _ := lookup(t, id).Example["body"].(map[string]any)
@@ -296,14 +302,59 @@ func TestExamples_UseKeysOfTheirScope(t *testing.T) {
 	}
 }
 
-// TestUpdates_AnswerWithTheScope: the updates answer with their scope read
-// back, so they decide on no next steps, while the reads point to them.
-func TestUpdates_AnswerWithTheScope(t *testing.T) {
-	for _, id := range []string{settings.ActionUpdate, settings.ActionEnvironmentUpdate} {
-		spec := lookup(t, id)
-		if len(spec.NextSteps) != 0 || !strings.Contains(spec.NoNextSteps, "read back after the change") {
-			t.Errorf("%s next steps = %v, reason %q", id, spec.NextSteps, spec.NoNextSteps)
+// jobSchedules are the environment keys no settings update takes
+// (settings/service.go jobScheduleKeys at Arcane v3.5.0).
+var jobSchedules = []string{
+	"environmentHealthInterval", "eventCleanupInterval", "expiredSessionsCleanupInterval", "autoUpdateInterval",
+	"dockerClientRefreshInterval", "pollingInterval", "scheduledPruneInterval", "vulnerabilityScanInterval",
+	"imageAutoPatchInterval", "autoHealInterval",
+}
+
+// TestJobSchedules_SentToTheirAction: settings.environment_update names
+// every job interval as refused and the action that changes them, that
+// action takes each as a parameter, and no example of the domain sends one.
+func TestJobSchedules_SentToTheirAction(t *testing.T) {
+	spec := lookup(t, settings.ActionEnvironmentUpdate)
+	schedules := lookup(t, "job.schedules_update")
+	params, _ := schedules.InputSchema["properties"].(map[string]any)
+	_, refused, ok := strings.Cut(spec.Usage, "The job intervals ")
+	if !ok || !strings.Contains(refused, "are refused with 400 even with their current value or an empty one: job.schedules_update changes them") {
+		t.Fatalf("usage does not send the job intervals to job.schedules_update: %s", spec.Usage)
+	}
+	for _, key := range jobSchedules {
+		if !strings.Contains(refused, key) {
+			t.Errorf("usage does not name %s as refused", key)
 		}
+		if _, taken := params[key]; !taken {
+			t.Errorf("job.schedules_update takes no %s", key)
+		}
+	}
+	for _, s := range settings.Specs() {
+		examples := []any{s.Example["body"], s.ParamNotes["body"].Example}
+		for _, e := range examples {
+			body, _ := e.(map[string]any)
+			for _, key := range jobSchedules {
+				if _, sent := body[key]; sent {
+					t.Errorf("%s has an example that sends %s, which Arcane refuses", s.ID, key)
+				}
+			}
+		}
+	}
+	for _, id := range []string{settings.ActionEnvironmentGet, settings.ActionEnvironmentUpdate} {
+		if steps := strings.Join(lookup(t, id).NextSteps, " "); !strings.Contains(steps, "`job.schedules_update`") {
+			t.Errorf("%s next steps = %q, want job.schedules_update", id, steps)
+		}
+	}
+}
+
+// TestUpdates_AnswerWithTheScope: the updates answer with their scope read
+// back, and the manager's leaves nothing to do next.
+func TestUpdates_AnswerWithTheScope(t *testing.T) {
+	if spec := lookup(t, settings.ActionUpdate); len(spec.NextSteps) != 0 || !strings.Contains(spec.NoNextSteps, "read back after the change") {
+		t.Errorf("settings.update next steps = %v, reason %q", spec.NextSteps, spec.NoNextSteps)
+	}
+	if steps := strings.Join(lookup(t, settings.ActionEnvironmentUpdate).NextSteps, " "); !strings.Contains(steps, "read back after the change") {
+		t.Errorf("settings.environment_update next steps = %q", steps)
 	}
 	if steps := strings.Join(lookup(t, settings.ActionAuthenticationUpdate).NextSteps, " "); !strings.Contains(steps, "`user.ldap_sync`") {
 		t.Errorf("settings.authentication_update next steps = %q", steps)
@@ -314,7 +365,7 @@ func TestUpdates_AnswerWithTheScope(t *testing.T) {
 // with the body as the caller wrote it, environment_update on the given
 // environment, and public reads the environment's public route.
 func TestRun_SendsTheBodyAsGiven(t *testing.T) {
-	want := map[string]any{"autoUpdate": "true", "pollingInterval": ""}
+	want := map[string]any{"autoUpdate": "true", "imagePatchSuffix": ""}
 	for _, c := range []struct {
 		id, path string
 		args     map[string]any

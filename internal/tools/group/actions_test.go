@@ -121,7 +121,7 @@ func TestConfirmNotes(t *testing.T) {
 		want []string
 	}{
 		{group.ActionDelete, map[string]any{"id": "g1"}, []string{"memberships, role assignments and IdP claim mappings", "loses the permissions it granted"}},
-		{group.ActionMembersSet, map[string]any{"id": "g1", "userIds": []any{}}, []string{"left out of userIds leaves the group", "unless an OIDC or LDAP claim also makes them a member", "An empty or null list removes every manual member."}},
+		{group.ActionMembersSet, map[string]any{"id": "g1", "userIds": []any{}}, []string{"left out of userIds leaves the group", "unless an OIDC or LDAP claim or the identity provider's SCIM also makes them a member", "An empty or null list removes every manual member."}},
 		{group.ActionRoleAssignmentsSet, map[string]any{"id": "g1", "assignments": []any{}}, []string{"left out of assignments is removed, for every member at once", "An empty or null list removes them all"}},
 		{group.ActionUpdate, map[string]any{"id": "g1", "roleAssignments": []any{}}, []string{"memberUserIds replaces every manual member", "roleAssignments every role assignment it grants"}},
 		{group.ActionIdpMappingDelete, map[string]any{"id": "m1"}, []string{"stay members until their next OIDC sign-in or the next LDAP sync"}},
@@ -179,7 +179,9 @@ func TestUsage_V321Facts(t *testing.T) {
 		{group.ActionUpdate, "even empty or null"},
 		{group.ActionMembersGet, "listed once per source"},
 		{group.ActionMembersGet, "ordered by username"},
-		{group.ActionMembersSet, "Memberships an OIDC or LDAP claim synced stay."},
+		{group.ActionMembersGet, "scim for one an identity provider set over SCIM"},
+		{group.ActionMembersSet, "Memberships an OIDC or LDAP claim synced or an identity provider set over SCIM stay"},
+		{group.ActionUpdate, "or an identity provider set over SCIM stay"},
 		{group.ActionMembersSet, "synced members included"},
 		{group.ActionRoleAssignmentsGet, "source (manual: Arcane v3.3.1 creates no other)"},
 		{group.ActionRoleAssignmentsGet, "environmentId with resourceType and resourceId for one resource in it"},

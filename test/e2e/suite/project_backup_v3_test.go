@@ -18,7 +18,7 @@ import (
 // Scenarios of the project_backup domain for Arcane v3.2.1: what the served
 // text claims of each action (create answering 202 with the running backup,
 // volume selection and its refusals, stopContainers, list and get and what
-// each leaves out, policy validation and the 500 of an unknown policy id,
+// each leaves out, policy validation and the 400 of an unknown policy id,
 // the exact restore with its safety backup and redeploy, restore_as_new
 // creating a project and refusing to share the original's folder or reuse a
 // name, delete forgetting the backup), on every surface.
@@ -456,8 +456,8 @@ func pbPolicies(t *T, env, id string) {
 }
 
 // pbPolicyRefusals checks that policies_update refuses invalid lists (400,
-// and 500 for an id of no policy of the project) and an unknown project
-// (404), that policies_get answers an unknown project with an empty list,
+// an id of no policy of the project and a repeated one among them) and an
+// unknown project (404), that policies_get answers an unknown project with an empty list,
 // and that the project's one policy pid is left as it was.
 func pbPolicyRefusals(t *T, env, id, pid string) {
 	t.Helper()
@@ -475,10 +475,12 @@ func pbPolicyRefusals(t *T, env, id, pid string) {
 	}
 	pbFail(t, "project_backup.policies_update", on(map[string]any{"projectId": id, "policies": []any{pbPolicy(map[string]any{"volumes": []any{"nope"}})}}),
 		false, 400, "has no volume nope")
-	// An id of no policy of the project: Reconcile's error is not
-	// classified, so Arcane answers 500 (the usage note says so).
+	// An id of no policy of the project, and the same id twice (Reconcile,
+	// backend/internal/backup/service.go:1296 and :1301 at v3.5.0).
 	pbFail(t, "project_backup.policies_update", on(map[string]any{"projectId": id, "policies": []any{pbPolicy(map[string]any{"id": "b3e1f0a2-6c4d-4e8f-9a7b-2d5c8e1f4a90"})}}),
-		false, 500, "project backup policy not found")
+		false, 400, "project backup policy not found")
+	pbFail(t, "project_backup.policies_update", on(map[string]any{"projectId": id, "policies": []any{pbPolicy(map[string]any{"id": pid}), pbPolicy(map[string]any{"id": pid})}}),
+		false, 400, "duplicate project backup policy")
 	pbFail(t, "project_backup.policies_update", on(map[string]any{"projectId": pbGhost, "policies": []any{pbPolicy(nil)}}), false, 404, "")
 	if got := platformList(t.Must("project_backup.policies_get", on(map[string]any{"projectId": pbGhost})), "policies"); len(got) != 0 {
 		t.Fatalf("project_backup.policies_get of an unknown project = %v, want an empty list", got)

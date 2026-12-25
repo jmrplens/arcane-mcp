@@ -108,6 +108,12 @@ func TestDescribeError_UnknownEnvironment_PointsAtEnvironmentList(t *testing.T) 
 		}, "\nHint: the environment does not exist."},
 		{"echoed in a container name", "container.get", &arcane.APIError{Status: 404, Title: "Not Found", Detail: "Failed to retrieve container: No such container: environment not found"}, listFor, "\nHint: the referenced resource does not exist. Use container.list to find valid IDs."},
 		{"a longer sentence", "event.wait_changes", &arcane.APIError{Status: 404, Message: "environment not found in sync"}, listFor, "\nHint: the referenced resource does not exist. Use event.list to find valid IDs."},
+		// The answer of a remote environment's own Arcane, which the manager
+		// passes on with its detail as it is (Arcane v3.5.0) or, for an answer
+		// that is no problem document, nested in a sentence of its own.
+		{"an agent's own detail", "volume.get", &arcane.APIError{Status: 404, Title: "Not Found", Detail: "Environment not found"}, listFor, envHint},
+		{"an agent's detail about its resource", "volume.get", &arcane.APIError{Status: 404, Title: "Not Found", Detail: "Volume not found"}, listFor, "\nHint: the referenced resource does not exist. Use volume.list to find valid IDs."},
+		{"an agent's answer nested", "volume.get", &arcane.APIError{Status: 404, Title: "Not Found", Detail: `environment returned error: {"error":"Environment not found"}`}, listFor, "\nHint: the referenced resource does not exist. Use volume.list to find valid IDs."},
 		{"another resource", "project.get", &arcane.APIError{Status: 404, Title: "Not Found", Detail: "Project not found"}, listFor, "\nHint: the referenced resource does not exist. Use project.list to find valid IDs."},
 	}
 	for _, tt := range tests {
@@ -122,6 +128,129 @@ func TestDescribeError_UnknownEnvironment_PointsAtEnvironmentList(t *testing.T) 
 				t.Errorf("DescribeError = %q, want exactly one hint", got)
 			}
 		})
+	}
+}
+
+// A 403 that relays the Docker daemon's own refusal, or that of a proxy in
+// front of its socket, says so and leaves the credential out of it, even
+// when Docker's reason speaks of permissions. The words alone, without the
+// Docker client's opening, or under another status, are not enough.
+func TestDescribeError_DockerRefused(t *testing.T) {
+	const docker = "\nHint: Docker refused this, not Arcane: "
+	forbidden := func(detail string) *arcane.APIError {
+		return &arcane.APIError{Status: 403, Title: "Forbidden", Detail: detail}
+	}
+	tests := []struct {
+		name string
+		ae   *arcane.APIError
+		want bool
+	}{
+		{"network in use", forbidden(`Failed to remove network: failed to remove network: Error response from daemon: error while removing network: network web has active endpoints (name:"a" id:"b")`), true},
+		{"reason about permissions", forbidden("Failed to create container: Error response from daemon: permission denied: you do not have permission"), true},
+		{"in errors", &arcane.APIError{Status: 403, Title: "Forbidden", Errors: []arcane.ProblemDetail{{Message: "Error response from daemon: <h1>403 Forbidden</h1>"}}}, true},
+		{"envelope", &arcane.APIError{Status: 403, Message: "ERROR RESPONSE FROM DAEMON: no"}, true},
+		{"raw body", &arcane.APIError{Status: 403, Body: "Error response from daemon: no"}, true},
+		{"raw body beside parsed words", &arcane.APIError{Status: 403, Detail: "static API keys cannot be updated", Body: "Error response from daemon: no"}, false},
+		{"access refusal", forbidden("permission denied: networks:delete"), false},
+		{"another reason", forbidden("path escapes the workspace"), false},
+		{"another status", &arcane.APIError{Status: 409, Title: "Conflict", Detail: "Error response from daemon: name in use"}, false},
+	}
+	spec := &toolutil.ActionSpec{ID: "network.delete", Domain: "network"}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := toolutil.DescribeError(spec, tt.ae, nil)
+			if strings.Contains(got, docker) != tt.want {
+				t.Fatalf("DescribeError = %q, want the Docker hint: %v", got, tt.want)
+			}
+			if tt.want && (strings.Count(got, "Hint:") != 1 || strings.Contains(got, "role assignments") || !strings.HasSuffix(got, "before repeating the call.")) {
+				t.Errorf("DescribeError = %q, want the Docker hint alone", got)
+			}
+		})
+	}
+}
+
+// A 403 whose reason the Docker client did not pass on (an empty body or one
+// over its limit) carries the client's guess about the API version instead
+// of its usual opening. It is Docker's too, and its hint sends nobody after
+// a reason the text does not have, nor after Arcane roles.
+func TestDescribeError_DockerRefusedWithoutReason(t *testing.T) {
+	const (
+		silent = "\nHint: Docker refused this, not Arcane, and the text above gives no reason: "
+		empty  = "request returned 403 Forbidden for API route and version http://%2Fvar%2Frun%2Fdocker.sock/v1.52/networks/web, check if the server supports the requested API version"
+		large  = "request returned 403 Forbidden with a message (> 1048576 bytes); check if the server supports the requested API version"
+	)
+	tests := []struct {
+		name string
+		ae   *arcane.APIError
+		want bool
+	}{
+		{"empty body", &arcane.APIError{Status: 403, Title: "Forbidden", Detail: "Failed to remove network: " + empty}, true},
+		{"body over the limit", &arcane.APIError{Status: 403, Title: "Forbidden", Detail: large}, true},
+		{"envelope", &arcane.APIError{Status: 403, Message: empty}, true},
+		{"with a reason too", &arcane.APIError{Status: 403, Detail: "Error response from daemon: " + empty}, false},
+		{"another status", &arcane.APIError{Status: 500, Detail: strings.Replace(empty, "403 Forbidden", "500 Internal Server Error", 1)}, false},
+		{"another reason", &arcane.APIError{Status: 403, Detail: "the server does not support this API version"}, false},
+	}
+	spec := &toolutil.ActionSpec{ID: "network.delete", Domain: "network"}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := toolutil.DescribeError(spec, tt.ae, nil)
+			if strings.Contains(got, silent) != tt.want {
+				t.Fatalf("DescribeError = %q, want the hint without a reason: %v", got, tt.want)
+			}
+			if tt.want && (strings.Count(got, "Hint:") != 1 || strings.Contains(got, "role assignments")) {
+				t.Errorf("DescribeError = %q, want that hint alone", got)
+			}
+		})
+	}
+}
+
+// A 503 whose whole detail says an installed plugin's check of the call did
+// not work names the plugin and says nothing ran; the same words elsewhere,
+// under another status or around no plugin ID do not count. A plugin's
+// refusal (403, "<plugin>: <reason>") has no fixed form and keeps the
+// general 403 hint.
+func TestDescribeErrorWith_PluginCheckFailed(t *testing.T) {
+	const opening = "\nHint: the Arcane plugin "
+	list := "(`plugin.list` shows it)"
+	longest := strings.Repeat("a", 64)
+	tests := []struct {
+		name   string
+		ae     *arcane.APIError
+		render toolutil.RenderOptions
+		want   []string
+	}{
+		{"check failed", &arcane.APIError{Status: 503, Title: "Service Unavailable", Detail: "plugin check failed: image-gate"}, toolutil.RenderOptions{}, []string{opening + "image-gate checks this action before it runs", "Arcane ran nothing", list}},
+		{"invalid body", &arcane.APIError{Status: 503, Detail: " plugin returned an invalid body: a_1 "}, toolutil.RenderOptions{}, []string{opening + "a_1 checks this action", list}},
+		{"longest ID", &arcane.APIError{Status: 503, Detail: "plugin check failed: " + longest}, toolutil.RenderOptions{}, []string{opening + longest + " checks"}},
+		{"list not served", &arcane.APIError{Status: 503, Detail: "plugin check failed: x"}, toolutil.RenderOptions{Lookup: func(string) (*toolutil.ActionSpec, bool) { return nil, false }}, []string{"has to look at the plugin."}},
+		{"another status", &arcane.APIError{Status: 500, Detail: "plugin check failed: image-gate"}, toolutil.RenderOptions{}, nil},
+		{"no plugin ID", &arcane.APIError{Status: 503, Detail: "plugin check failed: Not an ID"}, toolutil.RenderOptions{}, nil},
+		{"ID too long", &arcane.APIError{Status: 503, Detail: "plugin check failed: " + longest + "a"}, toolutil.RenderOptions{}, nil},
+		{"inside a sentence", &arcane.APIError{Status: 503, Detail: "Failed to pull: plugin check failed: image-gate"}, toolutil.RenderOptions{}, nil},
+		{"more after it", &arcane.APIError{Status: 503, Detail: "plugin check failed: image-gate again"}, toolutil.RenderOptions{}, nil},
+		{"another 503", &arcane.APIError{Status: 503, Detail: "service is starting"}, toolutil.RenderOptions{}, nil},
+	}
+	spec := &toolutil.ActionSpec{ID: "container.create", Domain: "container"}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := toolutil.DescribeErrorWith(spec, tt.ae, toolutil.ErrorHints{Render: tt.render})
+			if len(tt.want) == 0 && strings.Contains(got, "Hint:") {
+				t.Fatalf("DescribeErrorWith = %q, want no hint", got)
+			}
+			for _, w := range tt.want {
+				if !strings.Contains(got, w) {
+					t.Errorf("DescribeErrorWith = %q, want %q", got, w)
+				}
+			}
+			if len(tt.want) > 0 && strings.Count(got, "Hint:") != 1 {
+				t.Errorf("DescribeErrorWith = %q, want exactly one hint", got)
+			}
+		})
+	}
+	refused := toolutil.DescribeError(spec, &arcane.APIError{Status: 403, Title: "Forbidden", Detail: "image-gate: no latest tags"}, nil)
+	if !strings.Contains(refused, "Arcane gives its reason above") || strings.Contains(refused, opening) {
+		t.Errorf("a plugin's refusal = %q, want the general 403 hint", refused)
 	}
 }
 

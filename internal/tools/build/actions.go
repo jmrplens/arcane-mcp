@@ -34,11 +34,12 @@ const (
 	// and creates it when missing: a failure there is a plain error, 500.
 	rootNote = " The workspace is the directory the buildsDirectory setting names (/builds by default) on the host of the environment's Arcane process (an agent's own for a remote environment), changed with settings.environment_update. Arcane creates it when it is missing: 500 failed to ensure builds directory means the process cannot create it there (mount a writable volume at /builds or point buildsDirectory elsewhere), 400 that buildsDirectory is relative or overlaps the Arcane data directory."
 
-	// noRollbackNote: workspace.Apply (pkg/workspace/tree.go:225-262)
-	// applies the changes one by one with no saved copy and returns at the
-	// first failure, so the earlier ones stay (unlike the project and volume
-	// workspaces, which save and restore).
-	noRollbackNote = "Changes are applied in order and are not rolled back: when one fails, the earlier ones stay applied, so read the tree again with build.workspace_get before retrying."
+	// rollbackNote: workspace.Apply and undoChanges (pkg/workspace/tree.go
+	// at Arcane v3.5.0, #5869) undo the changes made so far at the first
+	// failure. An undo that fails itself adds "undo workspace changes" to
+	// the error. Arcane v3.4.2 and older saved no copy and kept the changes
+	// before the failing one.
+	rollbackNote = "Changes are applied in order, and since Arcane v3.5.0 a change that fails undoes the ones before it, so a refused call leaves the tree as it was (an error that also says undo workspace changes means the undo failed too: read the tree again with build.workspace_get). An Arcane older than v3.5.0 keeps the earlier changes."
 )
 
 // overlay refines the generated declarations of the build domain: discovery
@@ -111,18 +112,20 @@ var overlay = toolutil.Overlay{
 	// unknown operation is 400, every file part is capped at
 	// projectWorkspaceMaxFileSizeMb (413, handlerutil.go:216-242), the
 	// revision is required and 1 to 500 changes (workspace.go:29-37, 400),
-	// a stale revision is 409 (tree.go:241-249). Apply has no rollback
-	// (noRollbackNote). create_file and create_folder refuse an existing
+	// a stale revision is 409 (tree.go:241-249). Apply undoes a call that
+	// fails (rollbackNote). create_file and create_folder refuse an existing
 	// path (409, tree.go:336-345 and :366-368), update_file needs an existing
-	// file and overwrites it unless baselineIndex differs (409, :377-433),
+	// file and overwrites it unless baselineIndex differs (409, :377-433)
+	// or, since v3.5.0, its current content is over the size limit (400,
+	// updateFile ValidateContentSize(current), needed for the undo),
 	// rename and move refuse an existing target (400, :459-461 and :527-529),
 	// a non-empty folder needs recursive (400, :581-590). The answer is the
 	// new tree, as build.workspace_get returns it.
 	ActionWorkspaceUpdate: {
-		Usage:          `Applies 1 to 500 file changes to the build workspace and answers the new tree with its new fileTreeRevision, as build.workspace_get returns it. manifest is a JSON string {"fileTreeRevision": <required, the current value from build.workspace_get, a stale one fails with 409>, "fileChanges": [{"operation": "create_file", "relativePath", "uploadIndex"} | {"operation": "update_file", "relativePath", "uploadIndex", "baselineIndex"?} | {"operation": "create_folder", "relativePath"} | {"operation": "delete", "relativePath", "recursive"?} | {"operation": "rename", "relativePath", "newName"} | {"operation": "move", "relativePath", "newParentPath"}]}. uploadIndex points into files, and every file part must be used exactly once. create_file and create_folder fail with 409 on an existing path (create_file makes missing parent folders), update_file overwrites an existing file unless its baselineIndex (the content it was drafted against) differs from the file, which fails with 409, rename and move refuse an existing target, and delete of a non-empty folder needs recursive=true. The revision covers paths and kinds only, so it does not catch a content edit: use baselineIndex for that. ` + noRollbackNote + ` Each kind of change needs its own permission. Every call needs confirm=true, even one that only creates, because delete and update_file remove or overwrite files with no way back.`,
+		Usage:          `Applies 1 to 500 file changes to the build workspace and answers the new tree with its new fileTreeRevision, as build.workspace_get returns it. manifest is a JSON string {"fileTreeRevision": <required, the current value from build.workspace_get, a stale one fails with 409>, "fileChanges": [{"operation": "create_file", "relativePath", "uploadIndex"} | {"operation": "update_file", "relativePath", "uploadIndex", "baselineIndex"?} | {"operation": "create_folder", "relativePath"} | {"operation": "delete", "relativePath", "recursive"?} | {"operation": "rename", "relativePath", "newName"} | {"operation": "move", "relativePath", "newParentPath"}]}. uploadIndex points into files, and every file part must be used exactly once. create_file and create_folder fail with 409 on an existing path (create_file makes missing parent folders), update_file overwrites an existing file unless its baselineIndex (the content it was drafted against) differs from the file, which fails with 409, and since Arcane v3.5.0 refuses a file whose current content is over the projectWorkspaceMaxFileSizeMb setting (build.workspace_upload replaces such a file), rename and move refuse an existing target, and delete of a non-empty folder needs recursive=true. The revision covers paths and kinds only, so it does not catch a content edit: use baselineIndex for that. ` + rollbackNote + ` Each kind of change needs its own permission. Every call needs confirm=true, even one that only creates, because delete and update_file remove or overwrite files with no way back.`,
 		Aliases:        []string{"build mkdir", "delete build file", "new build context", "edit Dockerfile", "write build file"},
 		RelatedActions: []string{ActionWorkspaceGet, ActionWorkspaceFileGet, ActionWorkspaceUpload, "image.build"},
-		ConfirmNote:    &toolutil.ConfirmNote{Text: "delete removes files and folders (recursive=true a whole folder) and update_file overwrites a file, with no way back, and a change that fails leaves the earlier ones applied."},
+		ConfirmNote:    &toolutil.ConfirmNote{Text: "delete removes files and folders (recursive=true a whole folder) and update_file overwrites a file, with no way back once the call succeeds. On an Arcane older than v3.5.0 a change that fails leaves the earlier ones applied."},
 		Params: map[string]toolutil.ParamNote{
 			"manifest":         {Description: "The changes as one JSON string, not an object: fileTreeRevision, copied from the answer of `build.workspace_get` (required, a stale one is refused with 409), and fileChanges, 1 to 500 changes applied in order. Each has an operation and a relativePath (relative to the workspace root, an absolute or .. path is refused), uploadIndex for create_file and update_file, newName for rename (a plain file name), newParentPath for move (empty moves to the root) and recursive=true to delete a non-empty folder. An update_file may add baselineIndex, the file part holding the content it was drafted against.", Example: exampleUpdateManifest},
 			"files":            {Description: "File parts the manifest refers to by uploadIndex and baselineIndex, counted from 0 in the order given. Every part must be used exactly once, else 400, and each may hold at most the projectWorkspaceMaxFileSizeMb setting (default 10 MiB), else 413. Leave it out when no change writes content."},

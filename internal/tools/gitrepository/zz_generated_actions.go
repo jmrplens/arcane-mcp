@@ -12,19 +12,20 @@ const Domain = "git_repository"
 
 // Canonical action IDs.
 const (
-	ActionBranches         = "git_repository.branches"
-	ActionBrowseFiles      = "git_repository.browse_files"
-	ActionCreate           = "git_repository.create"
-	ActionCredentialCreate = "git_repository.credential_create"
-	ActionCredentialDelete = "git_repository.credential_delete"
-	ActionCredentialList   = "git_repository.credential_list"
-	ActionCredentialUpdate = "git_repository.credential_update"
-	ActionDelete           = "git_repository.delete"
-	ActionGet              = "git_repository.get"
-	ActionList             = "git_repository.list"
-	ActionSync             = "git_repository.sync"
-	ActionTest             = "git_repository.test"
-	ActionUpdate           = "git_repository.update"
+	ActionBranches            = "git_repository.branches"
+	ActionBrowseFiles         = "git_repository.browse_files"
+	ActionCreate              = "git_repository.create"
+	ActionCredentialCreate    = "git_repository.credential_create"
+	ActionCredentialDelete    = "git_repository.credential_delete"
+	ActionCredentialList      = "git_repository.credential_list"
+	ActionCredentialPublicKey = "git_repository.credential_public_key"
+	ActionCredentialUpdate    = "git_repository.credential_update"
+	ActionDelete              = "git_repository.delete"
+	ActionGet                 = "git_repository.get"
+	ActionList                = "git_repository.list"
+	ActionSync                = "git_repository.sync"
+	ActionTest                = "git_repository.test"
+	ActionUpdate              = "git_repository.update"
 )
 
 // generatedSpecs returns the declarations derived from the Arcane spec
@@ -75,6 +76,14 @@ func generatedSpecs() []toolutil.ActionSpec {
 			Since:       "v3.4.0",
 			Title:       "List Git credentials",
 			Description: "List saved credentials without secrets",
+			Mutating:    false, Destructive: false, Idempotent: true,
+		},
+		{
+			ID: ActionCredentialPublicKey, Domain: Domain, Action: "credential_public_key",
+			OperationID: "getGitCredentialPublicKey", Method: "GET", Path: "/gitops/credentials/{id}/public-key",
+			Since:       "v3.5.0",
+			Title:       "Get SSH public key",
+			Description: "Export a saved SSH credential's public key in OpenSSH format",
 			Mutating:    false, Destructive: false, Idempotent: true,
 		},
 		{

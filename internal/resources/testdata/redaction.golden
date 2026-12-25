@@ -30,6 +30,7 @@ keep   /items/*/status
 redact /items/*/agentSessionId
 == server.app_version (getAppVersion)
 keep   /buildTime
+keep   /buildables/*
 keep   /currentDigest
 keep   /currentTag
 keep   /currentVersion
@@ -44,6 +45,7 @@ keep   /releaseUrl
 keep   /releasedAt
 keep   /revision
 keep   /shortRevision
+keep   /signInProvider
 keep   /svelteKitVersion
 == environment.get (getEnvironment)
 keep   /agentCapabilities/*

@@ -8,6 +8,7 @@ package suite
 import (
 	"fmt"
 	"maps"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -202,6 +203,10 @@ const (
 	sysAlpineRepo = "mirror.gcr.io/library/alpine"
 	sysAlpineTag  = "3.20"
 	sysAlpine     = sysAlpineRepo + ":" + sysAlpineTag
+
+	sysBusyboxRepo = "mirror.gcr.io/library/busybox"
+	sysBusyboxTag  = "1.37"
+	sysBusybox     = sysBusyboxRepo + ":" + sysBusyboxTag
 )
 
 // sysDaemon runs a Docker daemon of its own inside the estate's Swarm
@@ -373,7 +378,8 @@ type sysPrivateFixture struct {
 // know, olderThan without until), olderThan keeping what is younger, a
 // full prune removing the stopped containers, the unused network, the
 // anonymous volume and the unused image while the named volume stays, and
-// volumes all removing it.
+// volumes all removing it. image.prune then runs on the same daemon
+// (sysPrivateImagePrune).
 func TestSystemV3_PrivateDaemon(t *testing.T) {
 	env := sysDaemon(t)
 	if env == "" {
@@ -394,6 +400,7 @@ func TestSystemV3_PrivateDaemon(t *testing.T) {
 		fx.image = image
 		s1, s2 := sysPrivateLifecycle(t, env)
 		sysPrivatePrune(t, env, fx, s1, s2)
+		sysPrivateImagePrune(t, env)
 	})
 }
 
@@ -569,5 +576,76 @@ func sysPrivatePrune(t *T, env string, fx sysPrivateFixture, s1, s2 string) {
 	}
 	if left = sysDiskUsage(t, env); left["unusedVolumesBytes"] != 0 {
 		t.Fatalf("system.disk_usage after volumes all = %v", left)
+	}
+}
+
+// sysPrivateImagePrune runs image.prune with body.mode on the private
+// daemon. An image a stopped container uses stays, whatever the mode. With
+// olderThan the daemon's image store decides what until compares: this
+// daemon keeps the classic store, which reads the build date, so alpine,
+// built long ago and pulled a moment ago, goes, while an image committed a
+// moment ago stays and so does its base, which Docker refuses to remove
+// under it. With a second tag the base stays too, but loses both tags.
+// Mode all then removes both images.
+func sysPrivateImagePrune(t *T, env string) {
+	t.Helper()
+	for repo, tag := range map[string]string{sysAlpineRepo: sysAlpineTag, sysBusyboxRepo: sysBusyboxTag} {
+		pulled := mustPull(t, map[string]any{"environmentId": env, "imageName": repo, "tag": tag})
+		if Str(pulled, "status") != "completed" {
+			t.Fatalf("image.pull %s:%s on the private daemon = %s", repo, tag, coreJSON(pulled))
+		}
+	}
+	old, base := pv3ImageID(t, env, sysAlpineRepo, sysAlpineTag), pv3ImageID(t, env, sysBusyboxRepo, sysBusyboxTag)
+	user := sysRun(t, env, sysName(t, "img-user"), "true", nil)
+	source := sysRun(t, env, sysName(t, "img-source"), "echo young > /young", map[string]any{"image": sysBusybox})
+	sysWaitState(t, env, "exited", user, source)
+	young := Str(t.Must("container.commit", map[string]any{
+		"environmentId": env, "containerId": source, "repository": sysName(t, "young"), "tag": "1", "noPause": true,
+	}), "id")
+	if old == "" || base == "" || young == "" {
+		t.Fatalf("image.prune fixtures: alpine %q, busybox %q, committed %q", old, base, young)
+	}
+	t.MustConfirm("container.delete", map[string]any{"environmentId": env, "containerId": source, "force": true})
+	gone := func(id string) bool {
+		return sysGone(t, "image.get", map[string]any{"environmentId": env, "imageId": id})
+	}
+	prune := func(body map[string]any) map[string]any {
+		return t.MustConfirm("image.prune", map[string]any{"environmentId": env, "body": body})
+	}
+
+	sysWant(t, "image.prune without confirm",
+		t.MustFail("image.prune", map[string]any{"environmentId": env, "body": map[string]any{"mode": "all"}}, false),
+		"is destructive", "tagged ones included")
+
+	res := prune(map[string]any{"mode": "olderThan", "until": "24h"})
+	if gone(old) || gone(base) || gone(young) {
+		t.Fatalf("image.prune olderThan 24h = %s, removed an image that is in use, young or the base of another", coreJSON(res))
+	}
+
+	t.MustConfirm("container.delete", map[string]any{"environmentId": env, "containerId": user, "force": true})
+	res = prune(map[string]any{"mode": "olderThan", "until": "24h"})
+	if !gone(old) || !slices.Contains(globalStrings(res, "imagesDeleted"), old) || coreNum(res, "spaceReclaimed") <= 0 {
+		t.Fatalf("image.prune olderThan 24h = %s, want the unused %s (%s) deleted", coreJSON(res), sysAlpine, old)
+	}
+	if gone(young) || pv3ImageID(t, env, sysBusyboxRepo, sysBusyboxTag) != base {
+		t.Fatalf("image.prune olderThan 24h = %s, removed the image committed a moment ago or its base, or untagged the base", coreJSON(res))
+	}
+
+	second := sysName(t, "base")
+	t.Must("image.tag", map[string]any{"environmentId": env, "name": base, "repository": second, "tag": "2"})
+	baseTags := func() []string {
+		return globalStrings(t.Must("image.get", map[string]any{"environmentId": env, "imageId": base}), "repoTags")
+	}
+	if tags := baseTags(); len(tags) != 2 || !slices.Contains(tags, second+":2") {
+		t.Fatalf("image.get of the base after image.tag: repoTags %v, want two with %s:2", tags, second)
+	}
+	res = prune(map[string]any{"mode": "olderThan", "until": "24h"})
+	if tags := baseTags(); len(tags) != 0 || gone(young) {
+		t.Fatalf("image.prune olderThan 24h with a base of two tags = %s, want the base untagged (repoTags %v) and the image on it kept", coreJSON(res), tags)
+	}
+
+	res = prune(map[string]any{"mode": "all"})
+	if !gone(young) || !gone(base) {
+		t.Fatalf("image.prune all = %s, left %s or %s, which no container uses", coreJSON(res), young, base)
 	}
 }

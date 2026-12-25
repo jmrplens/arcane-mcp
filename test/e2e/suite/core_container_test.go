@@ -12,6 +12,23 @@ import (
 	"time"
 )
 
+// coreGenerateCompose generates a Compose file from the busybox container
+// id, named by its ID, its name and its short ID, and checks that a name no
+// container has answers 404.
+func coreGenerateCompose(t *T, id, name string) {
+	t.Helper()
+	for _, ref := range []string{id, name, id[:12]} {
+		compose := t.Must("container.generate_compose", map[string]any{"containerIds": []any{ref}})
+		if !strings.Contains(coreRaw(compose), "services") || !strings.Contains(coreRaw(compose), "busybox") {
+			t.Fatalf("container.generate_compose of %s = %s", ref, coreJSON(compose))
+		}
+	}
+	msg := t.MustFail("container.generate_compose", map[string]any{"containerIds": []any{name + "-none"}}, false)
+	if statusOf(msg) != 404 || !strings.Contains(msg, "Failed to generate compose file") {
+		t.Fatalf("container.generate_compose of an unknown container = %s", msg)
+	}
+}
+
 // TestCore_ContainerOperations covers the container actions beyond the
 // basic lifecycle: counts, pause/unpause, kill, edit_config/edit, redeploy,
 // commit, generate_compose, logs_download, stats_all, set_auto_update, and
@@ -69,10 +86,7 @@ func TestCore_ContainerOperations(t *testing.T) {
 		}
 
 		// Compose generation from the running container.
-		compose := t.Must("container.generate_compose", map[string]any{"containerIds": []any{id}})
-		if !strings.Contains(coreRaw(compose), "services") || !strings.Contains(coreRaw(compose), "busybox") {
-			t.Fatalf("container.generate_compose = %s", coreJSON(compose))
-		}
+		coreGenerateCompose(t, id, name)
 
 		// Commit to a new image.
 		repo := t.Name("commit")

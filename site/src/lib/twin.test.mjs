@@ -150,7 +150,26 @@ test("directives are quotes, and a generator's comment is left out", () => {
 	);
 });
 
-test("a twin opens with its page, and its links work away from the site", () => {
+test("code in an aside only gets the prefix of the quote", () => {
+	assert.equal(
+		md(":::note\nText.\n\n```sh\necho 'a  \n\n\tb '\n```\n:::"),
+		"> **Note**\n>\n> Text.\n>\n> ```sh\n> echo 'a  \n>\n> \tb '\n> ```",
+	);
+	const fenced = (indent) =>
+		mdx(`<Aside type="tip">\n${indent}\`\`\`make\n${indent}a:  \n${indent}\tb \n${indent}\`\`\`\n</Aside>`);
+	const want = "> **Tip**\n>\n> ```make\n> a:  \n> \tb \n> ```";
+	assert.equal(fenced(""), want);
+	assert.equal(fenced("\t"), want);
+	// In a plain page the tab is what makes it code.
+	assert.equal(md(":::note\nText.\n\n\tcode\n:::"), "> **Note**\n>\n> Text.\n>\n> \tcode");
+	// Each block has the indent of its own first line.
+	assert.equal(
+		mdx("<Aside>\n\t```sh\n\ta\n\t```\n\n```make\n\tb\n```\n</Aside>"),
+		"> **Note**\n>\n> ```sh\n> a\n> ```\n>\n> ```make\n> \tb\n> ```",
+	);
+});
+
+test("a twin opens with its page,and its links work away from the site", () => {
 	const text = twin({
 		title: "T",
 		description: "%%actions%% actions",

@@ -128,6 +128,12 @@ func dispatch(ctx context.Context, deps *Deps, policy Policy, call Call, rec *au
 		rec.refuse(ReasonInvalidArgs)
 		return ErrorResult(fmt.Sprintf("invalid params for %s: %v.", spec.ID, err))
 	}
+	if spec.ArgsCheck != nil {
+		if err := spec.ArgsCheck(args); err != nil {
+			rec.refuse(ReasonInvalidArgs)
+			return ErrorResult(fmt.Sprintf("invalid params for %s: %v.", spec.ID, err))
+		}
+	}
 	if spec.Mutating {
 		if name := markedArgument(args); name != "" {
 			rec.refuse(ReasonInvalidArgs)
@@ -342,8 +348,33 @@ func DescribeErrorWith(spec *ActionSpec, err error, h ErrorHints) string {
 		b.WriteString(fieldErrorLines(spec, ae.Errors))
 		b.WriteString("\n")
 		b.WriteString(spec.ParamsHint())
+	case http.StatusServiceUnavailable:
+		b.WriteString(pluginCheckHint(ae, h.Render))
 	}
 	return b.String()
+}
+
+// pluginCheckFailed is the whole detail of Arcane's 503 when an installed
+// plugin that checks calls before they run could not do so: the check failed
+// or did not end in time, or it answered a request body Arcane cannot use
+// (internal/plugin/actions.go registerActionHooks at v3.5.0). Its group is
+// the plugin's ID, of the characters Arcane allows one (types/plugin
+// ValidID).
+var pluginCheckFailed = regexp.MustCompile(`^plugin (?:check failed|returned an invalid body): ([a-z0-9][a-z0-9_-]{0,63})$`)
+
+// pluginCheckHint is the next step after a 503 that is a plugin's failed
+// check (pluginCheckFailed), or "" when it is not one. Arcane runs the
+// check before the action, so nothing was done.
+func pluginCheckHint(ae *arcane.APIError, render RenderOptions) string {
+	m := pluginCheckFailed.FindStringSubmatch(strings.TrimSpace(ae.Detail))
+	if m == nil {
+		return ""
+	}
+	hint := "\nHint: the Arcane plugin " + m[1] + " checks this action before it runs, and its check did not work, so Arcane ran nothing. The arguments and the credential are not the cause. Retry once in case the failure was temporary. If it goes on, an Arcane administrator has to look at the plugin"
+	if list := render.Ref("plugin.list"); list != "" {
+		hint += " (" + list + " shows it)"
+	}
+	return hint + "."
 }
 
 // environmentNotFound are Arcane v3.2.1's whole answers when the
@@ -411,8 +442,12 @@ func saysWhole(ae *arcane.APIError, whole []string) bool {
 // not about access (a static API key, a built-in role, a path outside a
 // build workspace), so the hint says the credential was refused only when
 // Arcane's words say so (accessRefusal), and otherwise what the action
-// needs should the reason be access.
+// needs should the reason be access. A 403 of the Docker daemon
+// (dockerRefusal) is never about the credential's access.
 func forbiddenHint(spec *ActionSpec, ae *arcane.APIError, h ErrorHints) string {
+	if hint := dockerRefusal(ae); hint != "" {
+		return hint
+	}
 	render := h.Render
 	opening := "\nHint: Arcane gives its reason above. If the reason is access, "
 	if accessRefusal(ae) {
@@ -428,6 +463,61 @@ func forbiddenHint(spec *ActionSpec, ae *arcane.APIError, h ErrorHints) string {
 		return opening + need
 	}
 	return opening + "the credential lacks the permission this action needs. An Arcane administrator can grant it through role assignments" + inParens(render.Ref(GrantAction)) + "."
+}
+
+// dockerRefusedHint follows a 403 that is the Docker daemon's (or that of a
+// proxy in front of its socket, whose answers the Docker client words the
+// same way) and gives a reason.
+const dockerRefusedHint = "\nHint: Docker refused this, not Arcane: the reason above is the Docker daemon's own, or that of a proxy in front of its socket. This credential's Arcane permissions are not the cause, so change what the reason names before repeating the call."
+
+// dockerSilentHint follows a 403 of the same origin whose reason the Docker
+// client did not pass on: its own words, about the API version, are a guess.
+const dockerSilentHint = "\nHint: Docker refused this, not Arcane, and the text above gives no reason: a proxy in front of the Docker socket that does not allow this call can answer so. This credential's Arcane permissions are not the cause, so have whoever runs that Docker host look at what its socket allows before repeating the call."
+
+// The words the Docker client (github.com/moby/moby/client v0.6.4
+// request.go, checkResponseErr) gives an answer that is an error, compared
+// in lower case: dockerAnswer opens the error when the answer had a body it
+// could read, and dockerSilent ends it, without that opening, when the body
+// was empty (as for every HEAD request) or over 1 MiB.
+const (
+	dockerAnswer = "error response from daemon: "
+	dockerSilent = "check if the server supports the requested api version"
+)
+
+// dockerRefusal is the hint of a 403 that relays the refusal of the Docker
+// daemon or of a proxy in front of its socket (a network in use or
+// predefined, a container already connected, a call a socket proxy does not
+// allow), or "" for any other 403.
+func dockerRefusal(ae *arcane.APIError) string {
+	texts := answerTexts(ae)
+	says := func(words string) bool {
+		return slices.ContainsFunc(texts, func(text string) bool { return strings.Contains(text, words) })
+	}
+	switch {
+	case says(dockerAnswer):
+		return dockerRefusedHint
+	case says(dockerSilent):
+		return dockerSilentHint
+	}
+	return ""
+}
+
+// answerTexts are the texts Arcane wrote about a failure, trimmed and in
+// lower case: the problem's title, detail and errors and the
+// {success:false} envelope's message, or the raw body when none of those
+// parsed, since a body can echo the caller's own values.
+func answerTexts(ae *arcane.APIError) []string {
+	texts := []string{ae.Title, ae.Detail, ae.Message}
+	for _, d := range ae.Errors {
+		texts = append(texts, d.Message)
+	}
+	if strings.TrimSpace(strings.Join(texts, "")) == "" {
+		texts = []string{ae.Body}
+	}
+	for i, t := range texts {
+		texts[i] = strings.ToLower(strings.TrimSpace(t))
+	}
+	return texts
 }
 
 // accessPhrases are what Arcane (v3.0.1, as v2.17.3 before it) writes
@@ -468,15 +558,7 @@ var notAccess = []string{"unknown upload kind", "uploads cannot be downloaded"}
 // denied (projects directory X must be writable by uid N)",
 // pkg/projects/fs_util.go) is not about the credential.
 func accessRefusal(ae *arcane.APIError) bool {
-	parts := []string{ae.Title, ae.Detail, ae.Message}
-	for _, d := range ae.Errors {
-		parts = append(parts, d.Message)
-	}
-	if strings.TrimSpace(strings.Join(parts, "")) == "" {
-		parts = []string{ae.Body}
-	}
-	for _, part := range parts {
-		text := strings.ToLower(strings.TrimSpace(part))
+	for _, text := range answerTexts(ae) {
 		if containsAny(text, notAccess) {
 			return false
 		}
@@ -632,15 +714,7 @@ func unreachableOf(ae *arcane.APIError) unreachable {
 	} else if !unreachableStatus[ae.Status] {
 		return reached
 	}
-	parts := []string{ae.Title, ae.Detail, ae.Message}
-	for _, d := range ae.Errors {
-		parts = append(parts, d.Message)
-	}
-	text := strings.TrimSpace(strings.Join(parts, " "))
-	if text == "" {
-		text = ae.Body
-	}
-	text = strings.ToLower(text)
+	text := strings.Join(answerTexts(ae), " ")
 	switch {
 	case containsAny(text, agentNotResponding):
 		return agentStuck

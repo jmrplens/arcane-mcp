@@ -31,8 +31,8 @@ var exampleRolePermissions = []any{"projects:deploy", "projects:restart", "conta
 // Notes several actions share.
 const (
 	roleNameNote  = "Display name of the role, 1 to 100 characters: an empty or a longer name is refused before the call is sent, and one of only whitespace, empty once Arcane trims it, answers 422. It must not match another role's name exactly (case-sensitive), else 409."
-	rolePermsNote = "Permission strings the role grants: each is the permission field of an action in `role.permissions` (resource:verb, such as projects:deploy). At least one (an empty list answers 400), and any string not in that manifest answers 400. " +
-		"Arcane adds every permission each one requires (the requires list of the manifest, such as projects:read and projects:list for projects:deploy) and stores the list in the manifest's order, so the saved list can be longer than the one sent."
+	rolePermsNote = "Permission strings the role grants: each is the permission field of an action in `role.permissions` (resource:verb, such as projects:deploy). At least one (an empty list answers 400), and any string not in that manifest answers 400, except a plugin's command: the manifest lists plugin:<plugin id>:<command> once the plugin declares it, and one of that form can also be saved before the plugin is installed. " +
+		"Arcane adds every permission each one requires (the requires list of the manifest, such as projects:read and projects:list for projects:deploy) and stores the list in the manifest's order, with plugin commands last in the order sent, so the saved list can be longer than the one sent."
 	customRoleIDNote = "ID of a custom role, from `role.list` (a UUID). Built-in roles (builtIn true, fixed IDs such as role_admin) answer 403, and an ID that matches no role 404."
 )
 
@@ -40,7 +40,7 @@ const (
 // hints, narrative, and handlers for actions with behavior of their own.
 var overlay = toolutil.Overlay{
 	ActionList: {
-		Usage: "Paginated roles: the six built-in ones (Admin, Editor, No-Shell Editor, Deployer, Monitor, Viewer: builtIn=true, cannot be edited or deleted) and the custom ones, each with id, name, description, permissions and assignedUserCount (users holding it directly or through a group). " +
+		Usage: "Paginated roles: the seven built-in ones (Admin, Editor, No-Shell Editor, Deployer, Monitor, Plugin User, Viewer: builtIn=true, cannot be edited or deleted) and the custom ones, each with id, name, description, permissions and assignedUserCount (users holding it directly or through a group). " +
 			"search matches name or description, and start/limit page. Roles are manager-wide, not per environment. Needs roles:list. The id is the roleId used by role.user_assignments_set, group.role_assignments_set, oidc.role_mapping_create and federated credentials.",
 		RelatedActions: []string{ActionGet, ActionCreate, ActionUserAssignmentsSet, ActionPermissions, "group.role_assignments_set"},
 		Params: map[string]toolutil.ParamNote{
@@ -62,6 +62,7 @@ var overlay = toolutil.Overlay{
 	},
 	ActionPermissions: {
 		Usage: "Every permission string the server recognizes (resource:action, e.g. containers:list), grouped by resource with scope global or env, each with the permissions it requires transitively (e.g. settings:read for settings:update), " +
+			"the permissions installed plugins declare for their commands included (plugin:<plugin id>:<command>, scope env), " +
 			"plus presets (editor, global-admin) and accessSurfaces (which UI pages and settings categories each permission opens). Any signed-in caller may read it. " +
 			"Use it before writing a role or a scoped API key: role.create and role.update answer 400 on an unknown permission string, api_key.create refuses one with 403, and all of them add the required permissions themselves.",
 		Aliases:        []string{"list permissions", "permission names"},

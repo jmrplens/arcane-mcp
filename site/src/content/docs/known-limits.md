@@ -26,6 +26,8 @@ Read-only mode removes every write, and safe mode previews them instead of sendi
 ## Arcane releases
 
 - Each release's catalog is generated from one Arcane release, the one the [changelog](/arcane-mcp/changelog/) names. Arcane 2.x is not served, an older Arcane 3.x is served as far as each action's `since` record allows, and a newer one is not checked: what it changed fails with Arcane's own error, and what it added is missing (see [Which Arcane versions are supported?](/arcane-mcp/faq/#which-arcane-versions-are-supported)).
+- Plugins (Arcane v3.5.0, where they are a preview) can be listed, installed, called and removed, and `plugin.page_get` returns the source of a plugin's page, but the web addresses a plugin serves itself (`/api/plugins/{pluginId}/...`) are not reachable through the server: they are paths only the plugin knows, and a read could not be told from a delete. The method `$api` of `plugin.call` is refused: call the action of the operation instead (see [Confirmation of destructive actions](/arcane-mcp/safety/#confirmation-of-destructive-actions)).
+- The SCIM protocol routes, with which an identity provider manages users and groups, accept only that provider's token and are not actions. `scim.config`, `scim.token_rotate` and `scim.token_revoke` set the connection up, and the `user` and `group` actions manage the accounts.
 - `backup.restore` depends on the host: it works on hosts with cgroup v2 and can fail on cgroup v1 ones (see [Why are some actions not tested?](/arcane-mcp/faq/#why-are-some-actions-not-tested)).
 
 ## Credentials

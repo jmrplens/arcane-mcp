@@ -130,7 +130,7 @@ func TestUsage_ArcaneV321(t *testing.T) {
 		{server.ActionHealth, []string{"needs no credentials", "touches neither the database nor Docker", "503 with status DOWN", "the call fails with that body", "environment.version asks an agent"}},
 		{server.ActionReady, []string{"2 seconds each", "docker reads disabled, still ready", "ARCANE_LOCAL_DOCKER_ENABLED=false", "503", "status not_ready", "shutdown: in progress"}},
 		{server.ActionVersion, []string{"api.github.com", "ARCANE_UPDATE_CHECK_ENABLED=false", "makes no lookup", "unknown, not up to date", "cached for 3 hours, a failed one too", "up to 15 seconds", "releases/latest"}},
-		{server.ActionAppVersion, []string{"shortRevision", "isStableVersion", "mobile-push-v1", "finds its own container on the Docker daemon it manages", "updateCheckRegistry", "digest-pinned", "never from Arcane's stored image-update record", "stay empty (updateAvailable false)", "environment.version"}},
+		{server.ActionAppVersion, []string{"shortRevision", "isStableVersion", "mobile-push-v1", "since Arcane v3.5.0 buildables", "signInProvider (the ID of the plugin that signs visitors in, absent when none is in effect: none selected, or the selected plugin is disabled", "finds its own container on the Docker daemon it manages", "updateCheckRegistry", "digest-pinned", "never from Arcane's stored image-update record", "stay empty (updateAvailable false)", "environment.version"}},
 	}
 	for _, c := range cases {
 		s := catalogSpec(t, c.id)

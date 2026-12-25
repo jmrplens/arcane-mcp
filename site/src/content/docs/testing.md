@@ -3,7 +3,7 @@ title: Testing
 description: "How arcane-mcp is tested: unit tests, the generator and 1:1 parity checks, and the live end-to-end suite against a Docker-in-Docker estate of real Arcane instances, with its coverage ledger."
 ---
 
-arcane-mcp claims every Arcane capability on three surfaces. Three layers of tests back that claim: unit tests that need nothing running, parity checks over the catalog, and a live suite that drives real Arcane instances.
+arcane-mcp claims every Arcane capability on three surfaces, except the routes `api/coverage-allowlist.yaml` lists with a reason. Three layers of tests back that claim: unit tests that need nothing running, parity checks over the catalog, and a live suite that drives real Arcane instances.
 
 ```bash
 make check       # generator up to date, 1:1 audit, vet, unit tests
@@ -42,7 +42,7 @@ Beyond per-package behaviour (argument binding, multipart encoding, response sha
 
 ## The live end-to-end suite
 
-The suite in `test/e2e` (build tag `e2e`) runs against a disposable Docker Compose estate of real Arcane **v3.4.2** instances. Nothing in it touches the host's Docker daemon: every Arcane instance manages a Docker-in-Docker daemon of the estate.
+The suite in `test/e2e` (build tag `e2e`) runs against a disposable Docker Compose estate of real Arcane **v3.5.0** instances. Nothing in it touches the host's Docker daemon: every Arcane instance manages a Docker-in-Docker daemon of the estate.
 
 ### The estate
 
@@ -72,7 +72,7 @@ Scenarios are written once against `internal/surfacecall`, which drives arcane-m
 Every action a scenario calls is recorded, per surface, in `test/e2e/.ledger.json`. After the suite, `make test-e2e` runs `go run ./cmd/audit_e2e_gaps`, which compares the ledger with the catalog:
 
 ```text
-e2e coverage: N/536 actions on all three surfaces, P partial, U untestable (listed), M not exercised
+e2e coverage: N/549 actions on all three surfaces, P partial, U untestable (listed), M not exercised
 ```
 
 An action counts as covered when at least one call succeeded on **each** of the three surfaces. An action the estate cannot exercise would be listed with its reason in `test/e2e/untested.yaml`, which is empty today, and the audit accepts those. Any other action that is partial or not exercised is reported, and the command exits 1. `go run ./cmd/audit_e2e_gaps -list` prints every action's status.
@@ -160,10 +160,10 @@ Unit tests cover 98.5% of the statements of `internal/...` and `cmd/...` (measur
 | `internal/arcane` | 463 of 472 | 9 |
 | `internal/completions` | 174 of 174 | 0 |
 | `internal/config` | 741 of 746 | 5 |
-| `internal/openapi` | 581 of 600 | 19 |
+| `internal/openapi` | 586 of 604 | 18 |
 | `internal/prompts` | 93 of 94 | 1 |
 | `internal/resources` | 132 of 136 | 4 |
-| `internal/toolutil` | 2995 of 3016 | 21 |
+| `internal/toolutil` | 3083 of 3104 | 21 |
 | `internal/tools/container` | 93 of 94 | 1 |
 | `internal/tools/dynamic` | 185 of 188 | 3 |
 | `internal/tools/livestream` | 246 of 248 | 2 |

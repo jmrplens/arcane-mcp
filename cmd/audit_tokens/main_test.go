@@ -137,7 +137,7 @@ func TestRun_ChecksTheQuotedFigures(t *testing.T) {
 	if _, err := run(ctx, t.TempDir(), false, defaultTolerance, &table); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(table.String(), "| individual | 536 |") {
+	if !strings.Contains(table.String(), "| individual | 549 |") {
 		t.Fatalf("table:\n%s", table.String())
 	}
 	cat, err := wiring.BuildCatalog(wiring.Options{})

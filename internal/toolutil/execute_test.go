@@ -511,6 +511,25 @@ func TestBuildRequest_OctetStream_ContentExclusive(t *testing.T) {
 	}
 }
 
+// A ZIP body goes out as the same bytes, under the type its operation
+// declares.
+func TestBuildRequest_ZipBody_SentAsZip(t *testing.T) {
+	spec := opSpec(t, "import-plugin")
+	req, err := toolutil.BuildRequest(&toolutil.Deps{}, spec, map[string]any{"contentBase64": "UEsDBA=="})
+	if err != nil {
+		t.Fatalf("BuildRequest: %v", err)
+	}
+	if req.Method != http.MethodPost || req.Path != "/plugins/store" {
+		t.Errorf("request = %s %s", req.Method, req.Path)
+	}
+	if req.ContentType != "application/zip" || string(req.Body) != "PK\x03\x04" {
+		t.Errorf("body = %q (%s), want the archive as application/zip", req.Body, req.ContentType)
+	}
+	if _, err = toolutil.BuildRequest(&toolutil.Deps{}, spec, nil); err == nil || !strings.Contains(err.Error(), "one of content or contentBase64 is required") {
+		t.Errorf("without content: err = %v", err)
+	}
+}
+
 func TestBuildRequest_SessionOnlyOperation_FlagsSession(t *testing.T) {
 	req, err := toolutil.BuildRequest(&toolutil.Deps{}, opSpec(t, "disable-passkey-mfa"), map[string]any{"stepUpToken": "st"})
 	if err != nil {

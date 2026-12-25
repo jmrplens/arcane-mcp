@@ -188,10 +188,11 @@ func TestSwarm_MultiNode(t *testing.T) {
 }
 
 // snReads checks list, get and their refusals, and waits until Arcane sees
-// both agents report their nodes (agent.candidates): it caches an
+// node b's agent report its node (agent.candidates): it caches an
 // environment's swarm identity for 30 s, and other scenarios' reads of any
 // swarm probe every agent environment, so the cache may still hold a state
-// from before the last join.
+// from before the last join. Node a never lists its own environment, the
+// one these calls name, as a candidate: that environment covers it.
 func snReads(t *T, fx *snFixture) {
 	t.Helper()
 	a := fx.a.EnvID
@@ -208,9 +209,12 @@ func snReads(t *T, fx *snFixture) {
 		swarmNum(got, "version") != swarmNum(nb, "version") || Str(got, "engineVersion") != Str(nb, "engineVersion") {
 		t.Fatalf("swarm_node.get of node b = %s, want what the list shows: %s", coreJSON(got), coreJSON(nb))
 	}
-	t.Eventually(45*time.Second, "both agents reported as their nodes' candidates", func() bool {
-		return snCandidates(fx.node(t, fx.aNode)) == fx.a.EnvID && snCandidates(fx.node(t, fx.bNode)) == fx.b.EnvID
+	t.Eventually(45*time.Second, "node b's agent reported as its candidate", func() bool {
+		return snCandidates(fx.node(t, fx.bNode)) == fx.b.EnvID
 	})
+	if na = fx.node(t, fx.aNode); snCandidates(na) != "" {
+		t.Fatalf("node a's agent = %s, want no candidate: its own environment covers it", coreJSON(na["agent"]))
+	}
 
 	snWant(t, "swarm_node.get of an unknown node",
 		t.MustFail("swarm_node.get", snOn(a, map[string]any{"nodeId": snUnknownNode}), false), "not found")
@@ -232,10 +236,17 @@ func snCheckNodes(t *T, fx *snFixture, na, nb map[string]any) {
 	if Str(nb, "hostname") != fx.b.Hostname || Str(nb, "role") != "worker" || Str(nb, "managerStatus") != "" || Str(nb, "status") != "ready" {
 		t.Fatalf("node b in swarm_node.list = %s", coreJSON(nb))
 	}
-	// The agent of a's own environment covers its node itself: environmentId
-	// 0 is that agent, not manager a's local environment.
-	if Str(na, "agent.bindingKind") != "local" || Str(na, "agent.environmentId") != "0" {
-		t.Fatalf("node a's agent = %s, want bindingKind local, environmentId 0", coreJSON(na["agent"]))
+	fx.wantOwnNode(t, "in swarm_node.list", na)
+}
+
+// wantOwnNode fails t unless node, node a as a call on a's environment
+// shows it, is covered by that environment itself: bindingKind local with
+// the environment's own ID.
+func (fx *snFixture) wantOwnNode(t *T, when string, node map[string]any) {
+	t.Helper()
+	if Str(node, "agent.bindingKind") != "local" || Str(node, "agent.environmentId") != fx.a.EnvID ||
+		Str(node, "agent.environmentType") != "agent" || Str(node, "agent.state") != "connected" {
+		t.Fatalf("node a's agent %s = %s, want connected, bindingKind local, environmentId %s", when, coreJSON(node["agent"]), fx.a.EnvID)
 	}
 }
 
@@ -275,8 +286,9 @@ func snResults(t *T, res map[string]any) map[string]map[string]any {
 	return out
 }
 
-// snReconcile binds each node to the one agent that reports it, then finds
-// nothing left to bind.
+// snReconcile binds node b to the one agent that reports it and leaves node
+// a, whose result names a's own environment, unbound. A second reconcile
+// finds nothing left to bind.
 func snReconcile(t *T, fx *snFixture) {
 	t.Helper()
 	a := fx.a.EnvID
@@ -291,7 +303,8 @@ func snReconcile(t *T, fx *snFixture) {
 		Str(got, "agent.state") != "connected" || snCandidates(got) != "" {
 		t.Fatalf("node b after reconcile: agent %s, want bound to %s", coreJSON(got["agent"]), fx.b.EnvID)
 	}
-	// Bound nodes have no candidates left: nothing changes.
+	fx.wantOwnNode(t, "after reconcile", fx.node(t, fx.aNode))
+	// Neither node has a candidate left: nothing changes.
 	again := snResults(t, t.Must("swarm_node.agents_reconcile", snOn(a, nil)))
 	for node, env := range want {
 		if r := again[node]; Str(r, "environmentId") != env || r["candidates"] != nil {
@@ -300,8 +313,9 @@ func snReconcile(t *T, fx *snFixture) {
 	}
 }
 
-// snBindings detaches the reconciled bindings, then binds b's environment
-// again with agent_binding_set after its refusals.
+// snBindings detaches the reconciled binding, then binds b's environment
+// again with agent_binding_set after its refusals, with a detach by
+// hostname in between.
 func snBindings(t *T, fx *snFixture) {
 	t.Helper()
 	a, b := fx.a.EnvID, fx.b.EnvID
@@ -315,12 +329,17 @@ func snBindings(t *T, fx *snFixture) {
 	if env := t.Must("environment.get", map[string]any{"environmentId": b}); Str(env, "connected") != "true" {
 		t.Fatalf("node b's environment after agent_binding_delete = %s, want it kept and connected", coreJSON(env))
 	}
-	// No Docker call: a second detach, of nothing, succeeds too.
-	t.MustConfirm("swarm_node.agent_binding_delete", del)
-	t.MustConfirm("swarm_node.agent_binding_delete", snOn(a, map[string]any{"nodeId": fx.aNode}))
-	if got = fx.node(t, fx.aNode); Str(got, "agent.bindingKind") != "local" || Str(got, "agent.environmentId") != "0" {
-		t.Fatalf("node a after agent_binding_delete: agent %s, want its own agent's local binding", coreJSON(got["agent"]))
+	// A detach of nothing succeeds too: a node with no binding, one its own
+	// environment covers and one the swarm does not know.
+	for _, n := range []string{fx.bNode, fx.aNode, snUnknownNode} {
+		t.MustConfirm("swarm_node.agent_binding_delete", snOn(a, map[string]any{"nodeId": n}))
 	}
+	fx.wantOwnNode(t, "after agent_binding_delete", fx.node(t, fx.aNode))
+	// An environment that cannot look the node up refuses the call.
+	snWant(t, "swarm_node.agent_binding_delete outside a swarm",
+		t.MustFail("swarm_node.agent_binding_delete", snOn("0", map[string]any{"nodeId": fx.bNode}), true), "409", "Swarm mode is not enabled")
+	snWant(t, "swarm_node.agent_binding_delete on a worker",
+		t.MustFail("swarm_node.agent_binding_delete", snOn(b, map[string]any{"nodeId": fx.bNode}), true), "403", "Swarm manager access required")
 
 	set := func(env string, extra map[string]any) map[string]any {
 		body := map[string]any{"environmentId": env}
@@ -333,6 +352,19 @@ func snBindings(t *T, fx *snFixture) {
 		t.MustFail("swarm_node.agent_binding_set", set(a, nil), true), "400", "environment reports swarm node "+fx.aNode+" instead of "+fx.bNode)
 	snWant(t, "swarm_node.agent_binding_set of the local environment",
 		t.MustFail("swarm_node.agent_binding_set", set("0", nil), true), "400", "did not report an active swarm identity")
+	// agent_binding_set compares nodeId as given, agent_binding_delete
+	// resolves a hostname and an ID prefix.
+	byHost := set(b, nil)
+	byHost["nodeId"] = fx.b.Hostname
+	snWant(t, "swarm_node.agent_binding_set by hostname",
+		t.MustFail("swarm_node.agent_binding_set", byHost, true), "400", "environment reports swarm node "+fx.bNode+" instead of "+fx.b.Hostname)
+	for _, short := range []string{fx.b.Hostname, fx.bNode[:12]} {
+		t.MustConfirm("swarm_node.agent_binding_set", set(b, nil))
+		t.MustConfirm("swarm_node.agent_binding_delete", snOn(a, map[string]any{"nodeId": short}))
+		if got = fx.node(t, fx.bNode); Str(got, "agent.environmentId") != "" {
+			t.Fatalf("node b after agent_binding_delete by %s: agent %s, want unbound", short, coreJSON(got["agent"]))
+		}
+	}
 	bound := t.MustConfirm("swarm_node.agent_binding_set", set(b, nil))
 	if Str(bound, "id") != fx.bNode || Str(bound, "agent.environmentId") != b || Str(bound, "agent.bindingKind") != "environment" {
 		t.Fatalf("swarm_node.agent_binding_set = %s, want node b bound to %s", coreJSON(bound), b)
@@ -359,10 +391,9 @@ func snTokensFor(t *T, env string) []map[string]any {
 	return out
 }
 
-// snDeployment mints deployments for b's bound node (its own environment)
-// and for a's unbound node (a new visible environment), then deletes the
-// hidden registration that does not exist and that environment by hand.
-func snDeployment(t *T, fx *snFixture) {
+// snDeploymentBound mints deployments for b's bound node, by its ID and by
+// its hostname: they reuse its own environment.
+func snDeploymentBound(t *T, fx *snFixture) {
 	t.Helper()
 	a, b := fx.a.EnvID, fx.b.EnvID
 	dep := t.Must("swarm_node.agent_deployment_create", snOn(a, map[string]any{"nodeId": fx.bNode}))
@@ -371,6 +402,10 @@ func snDeployment(t *T, fx *snFixture) {
 		!strings.Contains(Str(dep, "dockerRun"), token) || Str(dep, "agent.environmentId") != b {
 		t.Fatalf("swarm_node.agent_deployment_create for bound node b = %s, want b's environment %s", coreJSON(dep), b)
 	}
+	// The hostname names the same node, so the same environment is reused.
+	if dep = t.Must("swarm_node.agent_deployment_create", snOn(a, map[string]any{"nodeId": fx.b.Hostname})); Str(dep, "environmentId") != b {
+		t.Fatalf("swarm_node.agent_deployment_create by node b's hostname = %s, want b's environment %s", coreJSON(dep), b)
+	}
 	if toks := snTokensFor(t, b); len(toks) != 1 || swarmNum(toks[0], "maxUses") != 1 {
 		t.Fatalf("enrollment tokens of b's environment = %s, want one single-use token", coreJSON(toks))
 	}
@@ -378,6 +413,15 @@ func snDeployment(t *T, fx *snFixture) {
 	if env := t.Must("environment.get", map[string]any{"environmentId": b}); Str(env, "connected") != "true" {
 		t.Fatalf("b's environment after a new enrollment token = %s, want still connected", coreJSON(env))
 	}
+}
+
+// snDeployment mints deployments for b's bound node (its own environment)
+// and for a's unbound node (a new visible environment), then deletes the
+// hidden registration that does not exist and that environment by hand.
+func snDeployment(t *T, fx *snFixture) {
+	t.Helper()
+	a, b := fx.a.EnvID, fx.b.EnvID
+	snDeploymentBound(t, fx)
 
 	first := t.Must("swarm_node.agent_deployment_create", snOn(a, map[string]any{"nodeId": fx.aNode}))
 	envC := Str(first, "environmentId")
@@ -385,6 +429,7 @@ func snDeployment(t *T, fx *snFixture) {
 		t.Fatalf("swarm_node.agent_deployment_create for node a = %s, want a new environment", coreJSON(first))
 	}
 	t.Cleanup("environment.delete", map[string]any{"environmentId": envC})
+	snOwnNodeBound(t, fx, envC)
 	envGot := t.Must("environment.get", map[string]any{"environmentId": envC})
 	if Str(envGot, "name") != fx.a.Hostname || Str(envGot, "apiUrl") != "agent://swarm-node-"+fx.aNode[:12] || Str(envGot, "status") != "pending" {
 		t.Fatalf("the environment agent_deployment_create made = %s, want %s, agent://swarm-node-%s, pending", coreJSON(envGot), fx.a.Hostname, fx.aNode[:12])
@@ -407,6 +452,27 @@ func snDeployment(t *T, fx *snFixture) {
 	// The visible environment stays: it goes with environment.delete.
 	t.Must("environment.get", map[string]any{"environmentId": envC})
 	t.MustConfirm("environment.delete", map[string]any{"environmentId": envC})
+	fx.wantOwnNode(t, "after environment.delete of the one bound to it", fx.node(t, fx.aNode))
+}
+
+// snOwnNodeBound checks node a once env, whose agent never enrolled, is
+// bound to it: list, get and reconcile on a's environment name env, not a's
+// environment, and the reconcile leaves the binding as it is.
+func snOwnNodeBound(t *T, fx *snFixture, env string) {
+	t.Helper()
+	want := func(when string, node map[string]any) {
+		t.Helper()
+		if Str(node, "agent.bindingKind") != "environment" || Str(node, "agent.environmentId") != env ||
+			Str(node, "agent.state") != "pending" || snCandidates(node) != "" {
+			t.Fatalf("node a's agent %s = %s, want pending, bound to %s", when, coreJSON(node["agent"]), env)
+		}
+	}
+	want("in swarm_node.list", swarmItem(t, t.Must("swarm_node.list", snOn(fx.a.EnvID, nil)), "id", fx.aNode))
+	r := snResults(t, t.Must("swarm_node.agents_reconcile", snOn(fx.a.EnvID, nil)))[fx.aNode]
+	if Str(r, "environmentId") != env || Str(r, "state") != "pending" || r["candidates"] != nil {
+		t.Fatalf("swarm_node.agents_reconcile result of node a = %s, want pending, %s", coreJSON(r), env)
+	}
+	want("after a reconcile", fx.node(t, fx.aNode))
 }
 
 // snTasks lists the global service's task on node b.
@@ -521,9 +587,22 @@ func snRoleChange(t *T, fx *snFixture) {
 	a := fx.a.EnvID
 	// Never leave the swarm with two managers, which need both for quorum.
 	t.Cleanup("swarm_node.role_change", snOn(a, map[string]any{"nodeId": fx.bNode, "action": "demote"}))
-	snWant(t, "swarm_node.role_change promote",
-		Str(t.Must("swarm_node.role_change", snOn(a, map[string]any{"nodeId": fx.bNode, "action": "promote"})), "message"),
-		"Swarm node promoted successfully")
+	// Arcane reads the node's version and then updates it. While node b
+	// settles after the demotion before this, Docker writes its status in
+	// between now and then and refuses the stale version: only that refusal
+	// is tried again.
+	promote := snOn(a, map[string]any{"nodeId": fx.bNode, "action": "promote"})
+	t.Eventually(60*time.Second, "node b promoted", func() bool {
+		res := t.Attempt("swarm_node.role_change", promote, false)
+		if res.IsError && strings.Contains(res.Text, "update out of sequence") {
+			return false
+		}
+		if res.IsError {
+			t.Fatalf("swarm_node.role_change promote: %s", res.Text)
+		}
+		snWant(t, "swarm_node.role_change promote", Str(res.Data, "message"), "Swarm node promoted successfully")
+		return true
+	})
 	snWaitRole(t, fx, "manager")
 	demote := snOn(a, map[string]any{"nodeId": fx.bNode, "action": "demote"})
 	snWant(t, "swarm_node.role_change demote without confirm", t.MustFail("swarm_node.role_change", demote, false),
@@ -580,8 +659,5 @@ func snDelete(t *T, fx *snFixture) {
 	if bound := t.MustConfirm("swarm_node.agent_binding_set", set); Str(bound, "agent.environmentId") != b {
 		t.Fatalf("swarm_node.agent_binding_set rebind = %s, want the new node b bound to %s", coreJSON(bound), b)
 	}
-	// The reconcile above bound a's environment to its node: both go.
-	for _, n := range []string{fx.aNode, fx.bNode} {
-		t.MustConfirm("swarm_node.agent_binding_delete", snOn(a, map[string]any{"nodeId": n}))
-	}
+	t.MustConfirm("swarm_node.agent_binding_delete", snOn(a, map[string]any{"nodeId": fx.bNode}))
 }

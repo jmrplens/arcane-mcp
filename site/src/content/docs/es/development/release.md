@@ -281,7 +281,7 @@ Las políticas de nuget.org pertenecen a una cuenta, no a un paquete, así que n
 
 ## winget
 
-Cuando Microsoft haya fusionado la primera versión, algo que aún no ha ocurrido, `winget install jmrplens.arcane-mcp` instala el servidor en Windows (x64 y arm64) desde `microsoft/winget-pkgs`, como paquete portable: el binario suelto de la versión `arcane-mcp-windows-<arch>.exe`, que se ejecuta como `arcane-mcp`. Se envían todas las versiones estables, incluidas las correcciones de ramas anteriores: winget-pkgs conserva todas las versiones e instala la más alta.
+Cuando Microsoft haya fusionado la primera versión, ya enviada ([microsoft/winget-pkgs#516460](https://github.com/microsoft/winget-pkgs/pull/516460)) y a la espera de un revisor, `winget install jmrplens.arcane-mcp` instala el servidor en Windows (x64 y arm64) desde `microsoft/winget-pkgs`, como paquete portable: el binario suelto de la versión `arcane-mcp-windows-<arch>.exe`, que se ejecuta como `arcane-mcp`. Se envían todas las versiones estables, incluidas las correcciones de ramas anteriores: winget-pkgs conserva todas las versiones e instala la más alta.
 
 `publish-winget.yml` tiene dos trabajos:
 
@@ -292,7 +292,7 @@ Cuando Microsoft haya fusionado la primera versión, algo que aún no ha ocurrid
 
 ### La primera versión de winget y el token (una vez, a mano)
 
-1. **Token:** un token de acceso personal clásico de `jmrplens` con el permiso `public_repo` (komac crea la rama en la bifurcación y la pull request en `microsoft/winget-pkgs`, algo que un token de grano fino no puede hacer en un repositorio que no es suyo), guardado como `WINGET_TOKEN` en el entorno `release`. Un token así puede escribir en todos los repositorios públicos de `jmrplens`, y el flujo se lo entrega a komac; una cuenta de máquina dueña de la bifurcación de `winget-pkgs`, con su propio token, lo limitaría a la bifurcación. La bifurcación `jmrplens/winget-pkgs` debe existir (komac también la crea la primera vez).
+1. **Token:** un token de acceso personal clásico de `jmrplens` con los permisos `repo` y `workflow` (komac crea la rama en la bifurcación y la pull request en `microsoft/winget-pkgs`, algo que un token de grano fino no puede hacer en un repositorio que no es suyo), guardado como `WINGET_TOKEN` en el entorno `release`. Un token así puede escribir en todos los repositorios de `jmrplens`, incluidos los privados y los archivos de flujos de trabajo, y el flujo se lo entrega a komac; una cuenta de máquina dueña de la bifurcación de `winget-pkgs`, con su propio token, lo limitaría a la bifurcación. La bifurcación `jmrplens/winget-pkgs` debe existir (komac también la crea la primera vez).
 2. **Primera versión**, una vez publicada la primera versión en GitHub, desde cualquier máquina con komac 2.17.2 y ese token en `GITHUB_TOKEN` (komac pregunta lo que no puede detectar; responde que el instalador es portable, con la orden `arcane-mcp`):
 
    ```bash

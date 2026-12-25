@@ -111,11 +111,12 @@ var overlay = toolutil.Overlay{
 		// GetSecret on the new ID. Swarmkit validateSecretSpec and
 		// validateConfigOrSecretAnnotations give the name and size rules,
 		// AlreadyExists the 409. Seen live: bad base64 is Huma's 422, an
-		// unknown Driver plugin a 500 after about 17 s. A missing Labels
-		// (Huma's 422 too) and an unknown key such as name are refused by
-		// this server's input schema first (SecretSpec in $defs keeps
-		// Arcane's required Labels and additionalProperties false).
-		Usage: "Creates a Swarm secret from spec, Docker's SecretSpec with its capitalized field names: Name, Data (the value in standard base64 with padding) and Labels, which is required ({} for none). " +
+		// unknown Driver plugin a 500 after about 17 s. An unknown key
+		// such as name is refused by this server's input schema first
+		// (SecretSpec in $defs keeps additionalProperties false). Labels is
+		// optional since v3.5.0 (backend/api/schemas.go:31-34); an older
+		// Arcane answers Huma's 422 without it.
+		Usage: "Creates a Swarm secret from spec, Docker's SecretSpec with its capitalized field names: Name, Data (the value in standard base64 with padding) and optionally Labels (an Arcane older than v3.5.0 requires it, {} for none). " +
 			"Returns the created secret, " + contentNote + ", without the value, which can never be read back. A name already in use gives 409. " +
 			"A secret is immutable apart from its labels: to rotate a value, create a secret under a new name, point the services at it (swarm_service.update) and delete the old one." + managerNote + " Needs swarm-secrets:create. Use swarm_config.create for data that is not sensitive.",
 		Aliases:        []string{"docker secret create"},
@@ -124,7 +125,7 @@ var overlay = toolutil.Overlay{
 			"spec":        {Description: "Docker's SecretSpec. Field names are case-sensitive and only Name, Data, Labels, Driver and Templating are accepted: the input schema refuses any other key, a lowercase name included. Without a Name Arcane answers 400 secret spec name is required.", Example: map[string]any{"Name": exampleSecretName, "Data": exampleSecretData, "Labels": map[string]any{exampleLabelKey: exampleLabelValue}}},
 			"spec.Name":   {Description: "Name of the secret, unique in the swarm and fixed for good: up to 64 letters, digits, hyphens, underscores or dots, starting and ending with a letter or digit. Docker answers 400 for another name and 409 for one already in use.", Example: exampleSecretName},
 			"spec.Data":   {Description: "The secret value in standard base64 with padding, from 1 to 511999 bytes once decoded (Docker answers 400 outside that range). Required unless Driver is set. Arcane answers 422 for anything that is not padded base64. It is never returned.", Example: exampleSecretData},
-			"spec.Labels": {Description: "User labels of the secret, label name to string value. Required: pass {} for none. They are the only part of a secret `swarm_secret.update` can change later.", Example: map[string]any{exampleLabelKey: exampleLabelValue}},
+			"spec.Labels": {Description: "User labels of the secret, label name to string value. Leave it out for none, or pass {} to an Arcane older than v3.5.0, which refuses a spec without it (422). They are the only part of a secret `swarm_secret.update` can change later.", Example: map[string]any{exampleLabelKey: exampleLabelValue}},
 			"spec.Driver": {Description: "An external secret store plugin that supplies the value instead of Data. The plugin must be installed on the manager: when Docker cannot find it Arcane answers 500 Failed to create swarm secret, after Docker's plugin lookup gives up. Left out, Docker stores Data itself."},
 			// DockerSwarmDriver is shared by Driver and Templating ($defs),
 			// so this note on Driver.Name also describes Templating.Name.

@@ -47,16 +47,18 @@ const memberIDsNote = "IDs of the users, from `user.list`. Blank and repeated ID
 // its arguments show.
 const (
 	deleteConfirmNote        = "The group goes with its memberships, role assignments and IdP claim mappings, so every member loses the permissions it granted from their next request, and a directory claim no longer brings anyone into it."
-	membersSetConfirmNote    = "Every manual member left out of userIds leaves the group and loses the permissions it grants, unless an OIDC or LDAP claim also makes them a member. An empty or null list removes every manual member."
+	membersSetConfirmNote    = "Every manual member left out of userIds leaves the group and loses the permissions it grants, unless an OIDC or LDAP claim or the identity provider's SCIM also makes them a member. An empty or null list removes every manual member."
 	rolesSetConfirmNote      = "Every role assignment of the group left out of assignments is removed, for every member at once. An empty or null list removes them all, leaving the members only their own assignments and those of other groups."
 	updateAccessConfirmNote  = "memberUserIds replaces every manual member of the group and roleAssignments every role assignment it grants: what the list leaves out is removed, and an empty or null list removes all of them."
 	mappingDeleteConfirmNote = "Users the mapping brought into the group stay members until their next OIDC sign-in or the next LDAP sync, which then removes them unless another mapping of the group matches."
 )
 
 // overlay refines the generated declarations of the group domain (Arcane
-// v3.2.1, internal/group, unchanged since v3.2.0): users join groups by
-// hand or through an OIDC or LDAP group claim (group.idp_mapping_create),
-// and a group's role assignments grant its members their permissions
+// v3.5.0, internal/group): users join groups by hand, through an OIDC or
+// LDAP group claim (group.idp_mapping_create) or as an identity provider
+// provisions them over SCIM (the source scim, group/model.go, which the
+// document's enum lacks: output schemas drop enums, so it is served), and a
+// group's role assignments grant its members their permissions
 // (role.RoleService.ResolveUserPermissionsInDB joins them in).
 var overlay = toolutil.Overlay{
 	ActionList: {
@@ -94,7 +96,7 @@ var overlay = toolutil.Overlay{
 		NextSteps: []string{"Map an OIDC or LDAP group claim to it with `group.idp_mapping_create` so the directory's members join it at sign-in or at the next LDAP sync."},
 	},
 	ActionUpdate: {
-		Usage:          "Global admins only. Changes the name or description, a field left out keeping its value (a name another group has answers 409, one of only spaces 422). memberUserIds replaces every manual membership and roleAssignments every role assignment of the group, which is why a call that passes either (even empty or null) needs confirm=true. Memberships an OIDC or LDAP claim synced stay. An unknown user, role or environment answers 400 and 409 means no global administrator would remain, both with nothing changed. Returns the group with its counts.",
+		Usage:          "Global admins only. Changes the name or description, a field left out keeping its value (a name another group has answers 409, one of only spaces 422). memberUserIds replaces every manual membership and roleAssignments every role assignment of the group, which is why a call that passes either (even empty or null) needs confirm=true. Memberships an OIDC or LDAP claim synced or an identity provider set over SCIM stay, and that provider may set the group's name again on its next update. An unknown user, role or environment answers 400 and 409 means no global administrator would remain, both with nothing changed. Returns the group with its counts.",
 		RelatedActions: []string{ActionGet, ActionMembersSet, ActionRoleAssignmentsSet},
 		ConfirmNote:    &toolutil.ConfirmNote{Text: updateAccessConfirmNote},
 		Params: map[string]toolutil.ParamNote{
@@ -124,14 +126,14 @@ var overlay = toolutil.Overlay{
 		NoNextSteps:    "The answer is only a confirmation message: the group and what it granted are gone.",
 	},
 	ActionMembersGet: {
-		Usage:          "The members of a group, ordered by username, each with userId, username, displayName, email, createdAt and source: manual, or oidc or ldap for a membership a directory claim synced. A user who is both a manual and a synced member is listed once per source. Needs groups:read granted globally.",
+		Usage:          "The members of a group, ordered by username, each with userId, username, displayName, email, createdAt and source: manual, or oidc or ldap for a membership a directory claim synced, or scim for one an identity provider set over SCIM. A user who is both a manual and a synced member is listed once per source. Needs groups:read granted globally.",
 		RelatedActions: []string{ActionMembersSet, ActionGet, "user.get"},
 		Params:         map[string]toolutil.ParamNote{"id": {Description: groupIDNote, Example: exampleGroupID}},
 		Example:        map[string]any{"id": exampleGroupID},
 		NextSteps:      []string{"To add or remove a member, send the userId of every manual member to keep, with the change, to `group.members_set`."},
 	},
 	ActionMembersSet: {
-		Usage:          "Global admins only. Replaces every manual membership of the group with userIds: a user left out leaves the group, an empty or null list removes every manual member. Memberships an OIDC or LDAP claim synced stay. An unknown user answers 400, and 409 means no global administrator would remain, both with nothing changed. Returns the group's resulting member list, synced members included.",
+		Usage:          "Global admins only. Replaces every manual membership of the group with userIds: a user left out leaves the group, an empty or null list removes every manual member. Memberships an OIDC or LDAP claim synced or an identity provider set over SCIM stay: change those in the directory or the provider. An unknown user answers 400, and 409 means no global administrator would remain, both with nothing changed. Returns the group's resulting member list, synced members included.",
 		Aliases:        []string{"add user to group", "remove user from group", "group members"},
 		RelatedActions: []string{ActionMembersGet, "user.list"},
 		ConfirmNote:    &toolutil.ConfirmNote{Text: membersSetConfirmNote},

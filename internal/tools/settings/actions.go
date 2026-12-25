@@ -9,17 +9,22 @@ import "github.com/jmrplens/arcane-mcp/v3/internal/toolutil"
 // scope (settings/model.go settingScope: a key tagged manager with category
 // authentication is authentication, any other manager key is manager, the
 // rest environment), each scope with its own get and update, and takes an
-// update as a map of key to string (types.SettingsUpdate). Schedules are
-// five-field cron expressions or descriptors such as @daily
-// (schedule.Normalize and cron.ParseStandard, settings/model.go:383-387).
-// avatarMaxUploadSizeMb is a manager key (1 to 50), enableGravatar an
-// environment one.
+// update as a map of key to string (types.SettingsUpdate).
+// avatarMaxUploadSizeMb is a manager key (1 to 50), enableGravatar and
+// containerOperationTimeout (seconds) environment ones.
 const (
-	exampleEnvironmentID = "0"
-	exampleCron          = "0 4 * * *"
-	exampleSearchQuery   = "gravatar"
-	exampleAvatarSize    = "5"
+	exampleEnvironmentID    = "0"
+	exampleContainerTimeout = "120"
+	exampleSearchQuery      = "gravatar"
+	exampleAvatarSize       = "5"
 )
+
+// jobScheduleNote names the cron keys settings.environment_get lists and no
+// settings update takes (settings/service.go:131-142 and :428-429 at Arcane
+// v3.5.0: refused before the value is compared with the current one). They
+// are every cron key of the environment scope: providerRefreshInterval
+// (manager) and ldapSyncInterval (authentication) are not among them.
+const jobScheduleNote = " The job intervals settings.environment_get lists (autoUpdateInterval, pollingInterval, scheduledPruneInterval, autoHealInterval, vulnerabilityScanInterval, imageAutoPatchInterval, eventCleanupInterval, expiredSessionsCleanupInterval, dockerClientRefreshInterval and environmentHealthInterval) are refused with 400 even with their current value or an empty one: job.schedules_update changes them (an environment whose Arcane is older than v3.5.0 takes them here too)."
 
 // snapshotNote describes what every settings get returns
 // (types.SettingState, SettingsService.SettingsSnapshot at
@@ -32,7 +37,7 @@ const snapshotNote = "Each item of settings has key, value (always a string), ty
 // settings/model.go:377-416, which parses number keys as floats and
 // refuses an empty projectsDirectories as not a JSON array at
 // settings/helpers.go:135-138, 400 from common/api_error.go:103-108).
-const updateNote = "body is an object of setting key to new value, every value a string (booleans as \"true\" or \"false\", numbers as decimal strings such as \"2\" or \"1.5\"), and only the keys sent change, all or nothing: one refused key changes none. A key of another scope, an unknown key and an internal one are refused with 400, and so is a value of the wrong type, outside a select's values or out of bounds. A value equal to the current one is skipped, so a locked key sent with its current value passes, while a new value for a locked key is refused with 400 naming the environment variable that sets it. An empty value resets a text, textarea or cron key to its default (an empty secret clears it), and booleans, numbers, selects and the JSON key projectsDirectories refuse it. The masked value a sensitive key reads back as is ignored, so sending it back keeps the stored secret. The answer is the scope's settings read back after the change."
+const updateNote = "body is an object of setting key to new value, every value a string (booleans as \"true\" or \"false\", numbers as decimal strings such as \"2\" or \"1.5\"), and only the keys sent change, all or nothing: one refused key changes none. A key of another scope, an unknown key and an internal one are refused with 400, and so is a value of the wrong type, outside a select's values or out of bounds. A value equal to the current one is skipped, so a locked key sent with its current value passes, while a new value for a locked key is refused with 400 naming the environment variable that sets it. An empty value resets a text or textarea key to its default (an empty secret clears it), and booleans, numbers, selects and the JSON key projectsDirectories refuse it. The masked value a sensitive key reads back as is ignored, so sending it back keeps the stored secret. The answer is the scope's settings read back after the change."
 
 // The secrets an update can replace or clear, by the scope that holds them
 // in Arcane v3.2.1 (settings/model.go settingScope, :361-370): githubToken,
@@ -108,7 +113,7 @@ var overlay = toolutil.Overlay{
 		// UpdateManagerSettings -> updateScoped(manager): ValidateScope, then
 		// UpdateSettings, then the scope read back (handler.go:138-140,
 		// :159-167, service.go:376-387).
-		Usage:           "Changes app-wide settings (scope manager, the keys settings.get lists, global settings:update). " + updateNote + " Environment keys (enableGravatar, projectsDirectory, the timeouts...) go to settings.environment_update and authentication keys to settings.authentication_update. The branding hashes are refused here: app_image sets them. A body that sets apnsEnabled to \"false\" needs confirm=true: turning mobile push off deletes every user's registered devices and the queued pushes (mobile_push.status lists the caller's).",
+		Usage:           "Changes app-wide settings (scope manager, the keys settings.get lists, global settings:update). " + updateNote + " providerRefreshInterval takes a cron expression, or an empty value for its default. Environment keys (enableGravatar, projectsDirectory, the timeouts...) go to settings.environment_update and authentication keys to settings.authentication_update. The branding hashes are refused here: app_image sets them. A body that sets apnsEnabled to \"false\" needs confirm=true: turning mobile push off deletes every user's registered devices and the queued pushes (mobile_push.status lists the caller's).",
 		Aliases:         []string{"change arcane configuration"},
 		RelatedActions:  []string{ActionGet, ActionSearch, ActionEnvironmentUpdate, ActionAuthenticationUpdate, "mobile_push.status"},
 		Destructive:     new(true),
@@ -125,20 +130,21 @@ var overlay = toolutil.Overlay{
 		// manager's own scopedSnapshot(environment), any other ID is proxied
 		// to the agent's /api/agents/0/settings (the route is manager-local,
 		// middleware/environment.go:72-79, :355-358).
-		Usage:          "The settings of one environment (scope environment): what each environment holds for itself, such as its storage paths and limits (projectsDirectory, buildsDirectory...), Docker defaults and prune modes, auto-update, auto-heal, polling and scheduled prune, vulnerability scanning and Trivy, builds, activity retention, timeouts, agent tunnel windows and job intervals. Arcane v3.4.0 added the metrics history and its alerts (metricsEnabled and the other metrics keys), pruneAfterUpdating, composeHistoryLimit, the build defaults and what auto-patch does with a patched image (the imageAutoPatch keys), and v3.4.1 toolsImageVersion and toolsImageAlwaysPull. On environment 0 these are the manager's own, a remote environment answers with its agent's, read through the tunnel, and fails when the agent cannot be reached. Needs environment-settings:read in that environment. " + snapshotNote,
+		Usage:          "The settings of one environment (scope environment): what each environment holds for itself, such as its storage paths and limits (projectsDirectory, buildsDirectory...), Docker defaults and prune modes, auto-update, auto-heal, polling and scheduled prune, vulnerability scanning and Trivy, builds, activity retention, timeouts, agent tunnel windows and job intervals (job.schedules_update changes these). Arcane v3.4.0 added the metrics history and its alerts (metricsEnabled and the other metrics keys), pruneAfterUpdating, composeHistoryLimit, the build defaults and what auto-patch does with a patched image (the imageAutoPatch keys), and v3.4.1 toolsImageVersion and toolsImageAlwaysPull. On environment 0 these are the manager's own, a remote environment answers with its agent's, read through the tunnel, and fails when the agent cannot be reached. Needs environment-settings:read in that environment. " + snapshotNote,
 		Aliases:        []string{"environment settings"},
-		RelatedActions: []string{ActionEnvironmentUpdate, ActionGet, "environment.list"},
+		RelatedActions: []string{ActionEnvironmentUpdate, ActionGet, "environment.list", "job.schedules_update"},
 		Example:        map[string]any{"environmentId": exampleEnvironmentID},
-		NextSteps:      []string{"To change a key, send only that key to `settings.environment_update` with the same environmentId."},
+		NextSteps:      []string{"To change a key, send only that key to `settings.environment_update` with the same environmentId, or to `job.schedules_update` when it is a job interval such as autoUpdateInterval."},
 	},
 	ActionEnvironmentUpdate: {
 		// UpdateEnvironmentSettings, handler.go:110-124: the manager checks
 		// the scope first, then environment 0 updates locally and a remote
 		// environment gets the PATCH on its agent, read back with GET, its
-		// refusals relayed (handlerutil/remote_proxy.go:52-64). The path,
+		// refusals answered with the agent's own status and detail
+		// (handlerutil/remote_proxy.go:50-72 at v3.5.0). The path,
 		// YAML, builds and Trivy checks are service.go:427-460, :551-560,
 		// :613-615, :634-638, :982-1010.
-		Usage:           "Changes the settings of one environment (scope environment, the keys settings.environment_get lists). " + updateNote + " Manager and authentication keys are refused here. projectsDirectory must be an absolute path (or host:container with an absolute container path) Arcane can read, swarmStackSourcesDirectory absolute, buildsDirectory absolute and outside Arcane's data directory, trivyConfig a YAML mapping, and changing trivyServerUrl while a token is stored needs trivyServerToken in the same call. toolsImageVersion takes latest or a release version that registry.tools_versions lists. Once saved, even at their default value, the Git sync limits (gitSyncMaxFiles, gitSyncMaxTotalSizeMb and gitSyncMaxBinarySizeMb) apply to every GitOps sync of the environment instead of its own limits (since Arcane v3.4.0), except that gitSyncMaxBinarySizeMb never applies to a bidirectional sync. An empty depotToken keeps the stored one, while since Arcane v3.4.0 an empty trivyServerToken clears it. A body that carries githubToken, depotToken or trivyServerToken needs confirm=true, since a value replaces a secret no action reads back. dockerApiTimeout bounds only shared list and system calls: containers, images, volumes, networks, projects and Swarm have their own operation timeout keys (containerOperationTimeout and so on, in seconds). Schedules are five-field cron expressions or descriptors such as @daily. On a remote environment the manager checks the scope, the agent applies the change to its own settings and refuses what it locks (relayed with its status), and the answer is the agent's settings read back. Needs environment-settings:update in that environment.",
+		Usage:           "Changes the settings of one environment (scope environment, the keys settings.environment_get lists). " + updateNote + " Manager and authentication keys are refused here. projectsDirectory must be an absolute path (or host:container with an absolute container path) Arcane can read, swarmStackSourcesDirectory absolute, buildsDirectory absolute and outside Arcane's data directory, trivyConfig a YAML mapping, and changing trivyServerUrl while a token is stored needs trivyServerToken in the same call. toolsImageVersion takes latest or a release version that registry.tools_versions lists. Once saved, even at their default value, the Git sync limits (gitSyncMaxFiles, gitSyncMaxTotalSizeMb and gitSyncMaxBinarySizeMb) apply to every GitOps sync of the environment instead of its own limits (since Arcane v3.4.0), except that gitSyncMaxBinarySizeMb never applies to a bidirectional sync. An empty depotToken keeps the stored one, while since Arcane v3.4.0 an empty trivyServerToken clears it. A body that carries githubToken, depotToken or trivyServerToken needs confirm=true, since a value replaces a secret no action reads back. dockerApiTimeout bounds only shared list and system calls: containers, images, volumes, networks, projects and Swarm have their own operation timeout keys (containerOperationTimeout and so on, in seconds)." + jobScheduleNote + " On a remote environment the manager checks the scope, the agent applies the change to its own settings and refuses what it locks or finds wrong (answered with the agent's status and reason), and the answer is the agent's settings read back. Needs environment-settings:update in that environment.",
 		Aliases:         []string{"change environment settings"},
 		RelatedActions:  []string{ActionEnvironmentGet, ActionUpdate, "environment.list", "container.set_auto_update", "job.schedules_update", "registry.tools_versions"},
 		Destructive:     new(true),
@@ -147,17 +153,17 @@ var overlay = toolutil.Overlay{
 			Text: "A value for githubToken, depotToken or trivyServerToken replaces the stored secret, which no action can read back, and an empty githubToken or trivyServerToken clears it (an empty depotToken keeps the stored one)." + secretMaskNote,
 		},
 		Params: map[string]toolutil.ParamNote{
-			"body": {Description: "Setting key to new value, every value a string, for the environment keys `settings.environment_get` lists, such as autoUpdate with autoUpdateInterval or containerOperationTimeout in seconds.", Example: map[string]any{"autoUpdateInterval": exampleCron}},
+			"body": {Description: "Setting key to new value, every value a string, for the environment keys `settings.environment_get` lists, such as autoUpdate or containerOperationTimeout in seconds, but not its job intervals (autoUpdateInterval and the like), which `job.schedules_update` changes.", Example: map[string]any{"containerOperationTimeout": exampleContainerTimeout}},
 		},
-		Example:     map[string]any{"environmentId": exampleEnvironmentID, "body": map[string]any{"autoUpdate": "true", "autoUpdateInterval": exampleCron}},
-		NoNextSteps: "The answer is every setting of the environment read back after the change, the changed keys with source db, so nothing needs reading again.",
+		Example:   map[string]any{"environmentId": exampleEnvironmentID, "body": map[string]any{"autoUpdate": "true", "containerOperationTimeout": exampleContainerTimeout}},
+		NextSteps: []string{"The answer is every setting of the environment read back after the change, so nothing needs reading again. To change when an automation runs after turning it on here, such as autoUpdate, pass its interval to `job.schedules_update` with the same environmentId."},
 	},
 	ActionAuthenticationGet: {
 		// GetAuthenticationSettings, handler.go:142-144, RequireGlobalAdmin
 		// (module.go:117-125).
-		Usage:          "The authentication settings (scope authentication), global administrators only: local login (authLocalEnabled), the session timeout in minutes, the password policy, HSTS, every OIDC key and every LDAP key. The OIDC client secret and the LDAP bind password are sensitive. " + snapshotNote,
+		Usage:          "The authentication settings (scope authentication), global administrators only: local login (authLocalEnabled), the session timeout in minutes, the password policy, HSTS, every OIDC key, every LDAP key and, since Arcane v3.5.0, scimEnabled (off by default), which lets an identity provider manage users over SCIM with the token scim.token_rotate issues. The OIDC client secret and the LDAP bind password are sensitive. " + snapshotNote,
 		Aliases:        []string{"oidc settings", "login settings", "ldap settings"},
-		RelatedActions: []string{ActionAuthenticationUpdate, ActionGet, "oidc.status"},
+		RelatedActions: []string{ActionAuthenticationUpdate, ActionGet, "oidc.status", "scim.config"},
 		NextSteps:      []string{"To change a key, send only that key to `settings.authentication_update`."},
 	},
 	ActionAuthenticationUpdate: {
@@ -165,9 +171,9 @@ var overlay = toolutil.Overlay{
 		// handler.go:146-148. Credential target checks service.go:470-523
 		// (validation/password.go:96-140), the all-off refusal :525-530,
 		// required keys :532-549, provider name normalized :649-651.
-		Usage:           "Changes the authentication settings (scope authentication, the keys settings.authentication_get lists), global administrators only. " + updateNote + " Arcane refuses with 400 a change that leaves local login, OIDC and LDAP all off, oidcEnabled true without oidcClientId, oidcClientSecret and oidcIssuerUrl (stored or sent), ldapEnabled true without ldapUrl, ldapBindDn, ldapBindPassword, ldapBase and the unique identifier and username attributes, and a new OIDC issuer or endpoint URL, or a new ldapUrl, while a secret is stored unless the call sends that secret again. It cannot tell whether the provider that stays on works: turning local login off with a broken OIDC or LDAP setup locks every user out of password login. oidcProviderName is stored trimmed. A body that carries oidcClientSecret or ldapBindPassword needs confirm=true, since a value replaces a secret no action reads back and an empty one clears it, which Arcane allows only while that provider is off (oidcEnabled or ldapEnabled, stored or sent): with it on, an empty or blank secret is refused with 400 like a missing one.",
+		Usage:           "Changes the authentication settings (scope authentication, the keys settings.authentication_get lists), global administrators only. " + updateNote + " ldapSyncInterval takes a cron expression, or an empty value for its default. Arcane refuses with 400 a change that leaves local login, OIDC and LDAP all off, oidcEnabled true without oidcClientId, oidcClientSecret and oidcIssuerUrl (stored or sent), ldapEnabled true without ldapUrl, ldapBindDn, ldapBindPassword, ldapBase and the unique identifier and username attributes, and a new OIDC issuer or endpoint URL, or a new ldapUrl, while a secret is stored unless the call sends that secret again. It cannot tell whether the provider that stays on works: turning local login off with a broken OIDC or LDAP setup locks every user out of password login. oidcProviderName is stored trimmed. scimEnabled \"false\" refuses every SCIM request of the identity provider until it is \"true\" again, and keeps its token. A body that carries oidcClientSecret or ldapBindPassword needs confirm=true, since a value replaces a secret no action reads back and an empty one clears it, which Arcane allows only while that provider is off (oidcEnabled or ldapEnabled, stored or sent): with it on, an empty or blank secret is refused with 400 like a missing one.",
 		Aliases:         []string{"configure oidc", "change login settings", "configure ldap"},
-		RelatedActions:  []string{ActionAuthenticationGet, "oidc.status", "user.ldap_sync", ActionUpdate},
+		RelatedActions:  []string{ActionAuthenticationGet, "oidc.status", "user.ldap_sync", "scim.token_rotate", ActionUpdate},
 		Destructive:     new(true),
 		DestructiveWhen: authenticationSecrets,
 		ConfirmNote: &toolutil.ConfirmNote{

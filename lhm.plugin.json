@@ -2,7 +2,7 @@
   "identifier": "jmrplens-arcane-mcp",
   "name": "Arcane MCP Server",
   "version": "3.0.0",
-  "description": "Model Context Protocol server for Arcane, the Docker management UI: every Arcane API capability (536 actions in 53 domains: containers, images, Compose projects, volumes, networks, Swarm, environments, registries, GitOps, templates, backups, vulnerability scans) as tools. One static Go binary or container image. Runs over stdio or Streamable HTTP, offers dynamic, meta and individual tool surfaces, read-only and safe modes, and confirmation before anything destructive.",
+  "description": "Model Context Protocol server for Arcane, the Docker management UI: every Arcane API capability (549 actions in 55 domains: containers, images, Compose projects, volumes, networks, Swarm, environments, registries, GitOps, templates, backups, vulnerability scans) as tools. One static Go binary or container image. Runs over stdio or Streamable HTTP, offers dynamic, meta and individual tool surfaces, read-only and safe modes, and confirmation before anything destructive.",
   "author": "José M. Requena Plens",
   "authorUrl": "https://github.com/jmrplens",
   "category": "developer",

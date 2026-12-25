@@ -281,7 +281,7 @@ nuget.org policies belong to an account, not to a package, so nothing has to exi
 
 ## winget
 
-Once Microsoft has merged the first version, which has not happened yet, `winget install jmrplens.arcane-mcp` installs the server on Windows (x64 and arm64) from `microsoft/winget-pkgs`, as a portable package: the raw release binary `arcane-mcp-windows-<arch>.exe`, run as `arcane-mcp`. Every stable release is submitted, backports included: winget-pkgs keeps every version and installs the highest.
+Once Microsoft has merged the first version, which is submitted ([microsoft/winget-pkgs#516460](https://github.com/microsoft/winget-pkgs/pull/516460)) and waits for a reviewer, `winget install jmrplens.arcane-mcp` installs the server on Windows (x64 and arm64) from `microsoft/winget-pkgs`, as a portable package: the raw release binary `arcane-mcp-windows-<arch>.exe`, run as `arcane-mcp`. Every stable release is submitted, backports included: winget-pkgs keeps every version and installs the highest.
 
 `publish-winget.yml` has two jobs:
 
@@ -292,7 +292,7 @@ Once Microsoft has merged the first version, which has not happened yet, `winget
 
 ### The first winget version and the token (once, by hand)
 
-1. **Token:** a classic personal access token of `jmrplens` with the `public_repo` scope (komac creates the branch on the fork and the pull request on `microsoft/winget-pkgs`, which a fine-grained token cannot do for a repository it does not own), stored as `WINGET_TOKEN` in the `release` environment. Such a token can write to every public repository of `jmrplens`, and the workflow hands it to komac; a machine-user account that owns the `winget-pkgs` fork, with its own token, would narrow that to the fork. The fork `jmrplens/winget-pkgs` must exist (komac also creates it on first use).
+1. **Token:** a classic personal access token of `jmrplens` with the `repo` and `workflow` scopes (komac creates the branch on the fork and the pull request on `microsoft/winget-pkgs`, which a fine-grained token cannot do for a repository it does not own), stored as `WINGET_TOKEN` in the `release` environment. Such a token can write to every repository of `jmrplens`, private ones and workflow files included, and the workflow hands it to komac; a machine-user account that owns the `winget-pkgs` fork, with its own token, would narrow that to the fork. The fork `jmrplens/winget-pkgs` must exist (komac also creates it on first use).
 2. **First version**, once the first GitHub release is published, from any machine with komac 2.17.2 and that token in `GITHUB_TOKEN` (komac asks for anything it cannot detect; answer that the installer is portable, with the command `arcane-mcp`):
 
    ```bash

@@ -369,7 +369,7 @@ func (ix *index) op(e ast.Expr, sc *scope) (opVal, error) {
 // closureOp reads the operation a call of a local function value builds:
 // a function literal assigned to the local once, before the call, with
 // one return statement of one value, read with its parameters bound to
-// the call's arguments (Arcane main's SCIM operations, built by a local
+// the call's arguments (Arcane's SCIM operations, built by a local
 // protocol(operationID, method, path, summary, status) closure). Every
 // other local function value is refused: one assigned twice (which one
 // runs depends on the path taken), one that is no function literal (a

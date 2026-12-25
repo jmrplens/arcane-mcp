@@ -58,36 +58,47 @@ func TestDestructive_Classification(t *testing.T) {
 // TestUsage_V321Notes: the texts follow what Arcane v3.2.1 does. A
 // source_update keeps every field it is not sent (types.Update and
 // SubmittedFields), services and tasks answer an empty page for a stack
-// with only a saved source, down needs running services and answers two of
-// its refusals with a bare 500 (mapSwarmServiceError has no case for
-// ErrValidation), delete waits for the tasks within swarmOperationTimeout
-// and a retry after that timeout is a 404 for a stack with no saved source
+// with only a saved source, down needs running services and since v3.5.0
+// answers its refusals with 400 and the reason (mapSwarmServiceError,
+// #5628), down and delete wait for the tasks within swarmOperationTimeout
+// plus the longest stop_grace_period (#5632) and a retry after that timeout is a 404 for a stack with no saved source
 // (RemoveStack checks getPersistedStackSourceSummary once no service is
 // left), source_update always sends registry credentials so an image that
-// matches one is queried and keeps its platforms, deploy saves the source before it validates the name, and up pins every
-// digest again.
+// matches one is queried and keeps its platforms, a deploy that fails puts
+// the previous source back or removes a new one (v3.5.0, #5685), and up
+// pins every digest again.
 func TestUsage_V321Notes(t *testing.T) {
 	for id, wants := range map[string][]string{
 		swarmstack.ActionList:         {"hasSource", "clusterId", "409 outside a swarm, 403 on a worker"},
 		swarmstack.ActionSourceUpdate: {"a field left out keeps its saved value", "resolveImage changed", "restores the previous source", "matches no credentialed registry"},
 		swarmstack.ActionServices:     {"An empty page when only a saved source is left", "404 when the stack has neither"},
 		swarmstack.ActionTasks:        {"An empty page when only a saved source is left", "serviceId"},
-		swarmstack.ActionDown:         {"no service of the stack is running", "bare 500"},
-		swarmstack.ActionDelete:       {"swarmOperationTimeout", "call it again", "deployed outside Arcane the second call is a 404"},
+		swarmstack.ActionDown:         {"Refused with 400 and the reason", "no service of the stack is running", "an Arcane older than v3.5.0 answers the first and the last with a bare 500", "the longest stop_grace_period"},
+		swarmstack.ActionDelete:       {"swarmOperationTimeout", "since Arcane v3.5.0, the longest stop_grace_period", "call it again", "deployed outside Arcane the second call is a 404"},
 		// Arcane v3.4.2 DeployStack (#5547) validates the name and
 		// resolveImage before upsertStackSource.
-		swarmstack.ActionDeploy:       {"An invalid name or resolveImage is refused with 400 before anything is saved (since Arcane v3.4.2)", "kept when the deploy fails, an invalid compose (400) included", "<stack>_<key>_<hash>"},
+		swarmstack.ActionDeploy:       {"An invalid name or resolveImage is refused with 400 before anything is saved (since Arcane v3.4.2)", "for an invalid compose (400) too, leaves the saved source as it was before the call", "What Docker had already created or updated stays", "An Arcane older than v3.5.0 keeps the source of the failed deploy instead", "<stack>_<key>_<hash>"},
 		swarmstack.ActionUp:           {"resolveImage always", "prune", "404 when no source is saved"},
 		swarmstack.ActionRenderConfig: {"<stack>_<key>_<hash>", "400"},
-		// Arcane v3.3.1 ForceUpdateStack and its handler (stacks/handler.go:
-		// 200-203): a stack that is down fails with mapError's 500, seen live.
-		swarmstack.ActionForceUpdate: {"Arcane v3.3.0", "drops the pinned digest", "stops at the first service Docker refuses", "fails with 500 Failed to force update swarm stack", "stop and stay, with their anonymous volumes, as task history"},
+		// Arcane v3.5.0 ForceUpdateStack (stacks/service.go:670-672): a stack
+		// that is down is refused with 400.
+		swarmstack.ActionForceUpdate: {"Arcane v3.3.0", "drops the pinned digest", "stops at the first service Docker refuses", "fails with 400 is not running (an Arcane older than v3.5.0 answers 500 Failed to force update swarm stack)", "stop and stay, with their anonymous volumes, as task history"},
 	} {
 		u := spec(t, id).Usage
 		for _, want := range wants {
 			if !strings.Contains(u, want) {
 				t.Errorf("%s usage lacks %q: %s", id, want, u)
 			}
+		}
+	}
+	// The sort keys Arcane v3.5.0 added (#5822).
+	for id, want := range map[string]string{
+		swarmstack.ActionList:     "createdAt and updatedAt",
+		swarmstack.ActionServices: "since Arcane v3.5.0, stackName",
+		swarmstack.ActionTasks:    "Since Arcane v3.5.0 also name, desiredState, and nodeName and currentState",
+	} {
+		if d := spec(t, id).ParamNotes["sort"].Description; !strings.Contains(d, want) {
+			t.Errorf("%s sort note lacks %q: %q", id, want, d)
 		}
 	}
 	notes := spec(t, swarmstack.ActionSourceUpdate).ParamNotes

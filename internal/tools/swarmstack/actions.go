@@ -27,11 +27,11 @@ const (
 // backend/internal/swarm/service.go (the task and service pagination).
 const (
 	searchStacksNote   = "Case-insensitive substring matched against the stack name and namespace (the same value)."
-	sortStacksNote     = "Field to sort by: name (the default, also used for an unknown key), services, created or updated."
+	sortStacksNote     = "Field to sort by: name (the default, also used for an unknown key), services, created or updated (Arcane v3.5.0 also takes createdAt and updatedAt for the last two)."
 	searchServicesNote = "Case-insensitive substring matched against each service's name, image, id, stackName, mode, networks and nodes."
-	sortServicesNote   = "Field to sort by: name (the default, also used for an unknown key), image, mode, replicas, created or updated."
+	sortServicesNote   = "Field to sort by: name (the default, also used for an unknown key), image, mode, replicas, created, updated or, since Arcane v3.5.0, stackName."
 	searchTasksNote    = "Case-insensitive substring matched against each task's name, serviceName, nodeName, id and currentState."
-	sortTasksNote      = "Field to sort by: service (the default, also used for an unknown key), node, state (currentState), created or updated."
+	sortTasksNote      = "Field to sort by: service (the default, also used for an unknown key), node, state (currentState), created or updated. Since Arcane v3.5.0 also name, desiredState, and nodeName and currentState, which sort as node and state do."
 
 	nameRulesNote = "Lowercase letters, digits, hyphens and underscores, starting with a letter or digit."
 
@@ -72,7 +72,7 @@ const (
 // hints, narrative, and handlers for actions with behavior of their own.
 var overlay = toolutil.Overlay{
 	ActionList: {
-		Usage: "The starting point for every stack name: returns a page of stacks (id and name, namespace, services count, hasSource, clusterId, createdAt, updatedAt) built from the com.docker.stack.namespace label of the Swarm services, plus stacks Arcane only has a saved source for (services 0, for example after swarm_stack.down or a failed deploy). hasSource is true when Arcane keeps the stack's source, which swarm_stack.source_get, swarm_stack.up and swarm_stack.down need. " +
+		Usage: "The starting point for every stack name: returns a page of stacks (id and name, namespace, services count, hasSource, clusterId, createdAt, updatedAt) built from the com.docker.stack.namespace label of the Swarm services, plus stacks Arcane only has a saved source for (services 0, for example after swarm_stack.down). hasSource is true when Arcane keeps the stack's source, which swarm_stack.source_get, swarm_stack.up and swarm_stack.down need. " +
 			"search matches the name. Sort by name, services, created or updated. Paginate with start and limit (default 20). Swarm manager only: 409 outside a swarm, 403 on a worker.",
 		Aliases:        []string{"docker stack ls"},
 		RelatedActions: []string{ActionGet, ActionServices, ActionDeploy, "swarm_service.list"},
@@ -81,7 +81,7 @@ var overlay = toolutil.Overlay{
 			"sort":   {Description: sortStacksNote},
 		},
 		Example:   map[string]any{"search": exampleStackName},
-		NextSteps: []string{"A stack listed with services 0 exists only as a saved source (brought down, or a deploy that failed): read it with `swarm_stack.source_get`, start it again with `swarm_stack.up`, or fix and redeploy it with `swarm_stack.source_update`."},
+		NextSteps: []string{"A stack listed with services 0 exists only as a saved source (brought down, or on an Arcane older than v3.5.0 a deploy that failed): read it with `swarm_stack.source_get`, start it again with `swarm_stack.up`, or fix and redeploy it with `swarm_stack.source_update`."},
 	},
 	ActionGet: {
 		Usage: "name from swarm_stack.list. Returns only name, namespace, services count, createdAt and updatedAt (404 if the stack has neither services nor a saved source, services 0 when only the source is left). " +
@@ -97,11 +97,12 @@ var overlay = toolutil.Overlay{
 		Usage: "Creates a stack, or updates it when name already exists, from composeContent (optional envContent, overrideContent). Like docker stack deploy, services start in the background, so check swarm_stack.services or swarm_stack.tasks afterwards. " +
 			"Files referenced by the compose (configs or secrets read from a file such as ./app.conf, env_file) go in files as {relativePath, base64 content}. The saved source is replaced, so omitted extra files are deleted. Configs and secrets are created as <stack>_<key>_<hash> and replaced when their content changes. " +
 			"prune (default false) removes services no longer in the file. resolveImage is always (default), changed or never. withRegistryAuth sends the credentials of the matching registry from registry.list. Networks and volumes are created with the stack label. " +
-			"An invalid name or resolveImage is refused with 400 before anything is saved (since Arcane v3.4.2). After that the source is saved before deploying and kept when the deploy fails, an invalid compose (400) included: swarm_stack.list then shows it with services 0 and swarm_stack.delete removes it. Swarm manager only.",
+			"An invalid name or resolveImage is refused with 400 before anything is saved (since Arcane v3.4.2). After that a deploy that fails, for an invalid compose (400) too, leaves the saved source as it was before the call: an existing stack keeps its previous one and a new stack has none. What Docker had already created or updated stays. An Arcane older than v3.5.0 keeps the source of the failed deploy instead: swarm_stack.list then shows a new stack with services 0 and swarm_stack.delete removes it. Swarm manager only.",
 		Aliases:        []string{"docker stack deploy", "docker stack up"},
 		RelatedActions: []string{ActionRenderConfig, ActionServices, ActionTasks, ActionSourceUpdate, "registry.list"},
 		ConfirmNote: &toolutil.ConfirmNote{
-			Text: "An existing stack of this name is updated in place: services change to the new compose, configs and secrets the compose no longer uses are removed, with prune=true services no longer in the compose are removed, and the saved source with its extra files is replaced.",
+			Text:   "An existing stack of this name is updated in place: services change to the new compose, configs and secrets the compose no longer uses are removed, with prune=true services no longer in the compose are removed, and the saved source with its extra files is replaced.",
+			Values: []string{"prune"},
 		},
 		Params: map[string]toolutil.ParamNote{
 			"name":                 {Description: "Stack name, set as the com.docker.stack.namespace label and used as the prefix of its service names (<name>_<service>) and of its networks and volumes that set no name of their own. " + nameRulesNote + " An existing name updates that stack.", Example: exampleStackName},
@@ -134,7 +135,7 @@ var overlay = toolutil.Overlay{
 	},
 	ActionServices: {
 		Usage: "name from swarm_stack.list. Returns a page of the stack's services (id, name as <stack>_<service>, image, mode, replicas, runningReplicas, ports, networks, nodes, mounts, labels, stackName). An empty page when only a saved source is left (after swarm_stack.down), 404 when the stack has neither services nor a saved source. " +
-			"search matches name, image, id, stackName, mode, networks or nodes. Sort by name, image, mode, replicas, created or updated. The id feeds swarm_service.get, swarm_service.logs and swarm_service.scale. Swarm manager only.",
+			"search matches name, image, id, stackName, mode, networks or nodes. Sort by name, image, mode, replicas, created, updated or (since Arcane v3.5.0) stackName. The id feeds swarm_service.get, swarm_service.logs and swarm_service.scale. Swarm manager only.",
 		Aliases:        []string{"docker stack services"},
 		RelatedActions: []string{ActionList, ActionTasks, "swarm_service.get", "swarm_service.logs", "swarm_service.scale"},
 		Params: map[string]toolutil.ParamNote{
@@ -147,7 +148,7 @@ var overlay = toolutil.Overlay{
 	},
 	ActionTasks: {
 		Usage: "name from swarm_stack.list. Returns a page of tasks of all the stack's services, past ones included (id, name, serviceId, serviceName, nodeId, nodeName, desiredState, currentState, error, containerId, image, slot). An empty page when only a saved source is left, 404 when the stack has neither services nor a saved source. " +
-			"search matches name, serviceName, nodeName, id or currentState. Sort by service, node, state, created or updated. Use it to see where replicas run and why one fails. Swarm manager only.",
+			"search matches name, serviceName, nodeName, id or currentState. Sort by service, node, state, created or updated, and since Arcane v3.5.0 by name or desiredState. Use it to see where replicas run and why one fails. Swarm manager only.",
 		Aliases:        []string{"docker stack ps"},
 		RelatedActions: []string{ActionServices, "swarm_service.logs", "swarm_node.get", "swarm_task.list"},
 		Params: map[string]toolutil.ParamNote{
@@ -211,7 +212,7 @@ var overlay = toolutil.Overlay{
 		Title:       "Force update a Swarm stack's services",
 		Description: "Replace every task of every service of a running Swarm stack on the newest image of its tag",
 		Usage: "Arcane v3.3.0: force-updates each service of a running stack in turn, as `swarm_service.redeploy` with action force-update does for one service: Docker replaces every task even when nothing changed, after Arcane drops the pinned digest of each tagged image so the tag is resolved again, with the credentials of Arcane's saved registries, and the tasks come back on the newest image of their tag (an image given by digest only stays pinned). " +
-			"The containers of the replaced tasks stop and stay, with their anonymous volumes, as task history: only those past the swarm's TaskHistoryRetentionLimit (5 a slot by default) are deleted with their anonymous volumes. The saved source and the services' specs stay as they are, unlike swarm_stack.up, which redeploys the saved source. It stops at the first service Docker refuses, the services before it already updated, and a stack with no running service (one brought down with swarm_stack.down included) fails with 500 Failed to force update swarm stack. " +
+			"The containers of the replaced tasks stop and stay, with their anonymous volumes, as task history: only those past the swarm's TaskHistoryRetentionLimit (5 a slot by default) are deleted with their anonymous volumes. The saved source and the services' specs stay as they are, unlike swarm_stack.up, which redeploys the saved source. It stops at the first service Docker refuses, the services before it already updated, and a stack with no running service (one brought down with swarm_stack.down included) fails with 400 is not running (an Arcane older than v3.5.0 answers 500 Failed to force update swarm stack). " +
 			"Answers once every update is accepted, the tasks rolling out in the background following each service's UpdateConfig. name from swarm_stack.list. Swarm manager only: 409 outside a swarm, 403 on a worker.",
 		Aliases:        []string{"pull latest images for swarm stack", "force update stack"},
 		RelatedActions: []string{ActionServices, ActionTasks, ActionUp, "swarm_service.redeploy"},
@@ -226,7 +227,8 @@ var overlay = toolutil.Overlay{
 	},
 	ActionDown: {
 		Usage: "Removes a stack's services (waiting for their tasks to stop), then every config, secret and network carrying its label, but keeps the source Arcane saved for it, so swarm_stack.up brings it back. Volumes are kept. " +
-			"Refused when the stack has no saved source, when that source no longer renders (400) or when no service of the stack is running: Arcane v3.3.1 answers the first and the last with a bare 500. Swarm manager only.",
+			"Refused with 400 and the reason when the stack has no saved source, when that source no longer renders or when no service of the stack is running (an Arcane older than v3.5.0 answers the first and the last with a bare 500). " +
+			"The wait for the tasks lasts at most the swarmOperationTimeout setting (default 30 seconds) plus, since Arcane v3.5.0, the longest stop_grace_period of the stack's services (10 seconds for one that sets none). Swarm manager only.",
 		Aliases:        []string{"bring down swarm stack", "docker stack rm keep source"},
 		RelatedActions: []string{ActionUp, ActionDelete, ActionList},
 		ConfirmNote: &toolutil.ConfirmNote{
@@ -240,7 +242,7 @@ var overlay = toolutil.Overlay{
 	},
 	ActionDelete: {
 		Usage: "Removes the stack's services, waits for their tasks to stop, then removes every config, secret and network carrying its label and its saved source, in one call. Volumes are kept. " +
-			"Also removes a stack that only has a saved source, 404 when it has neither. When the tasks do not stop within the swarmOperationTimeout setting (default 30 seconds) the call fails with the services already gone: call it again to remove the rest of a stack Arcane keeps a source for. For a stack deployed outside Arcane the second call is a 404, so remove its configs, secrets and networks with swarm_config.delete, swarm_secret.delete and network.delete. name from swarm_stack.list. Swarm manager only.",
+			"Also removes a stack that only has a saved source, 404 when it has neither. When the tasks do not stop within the swarmOperationTimeout setting (default 30 seconds) plus, since Arcane v3.5.0, the longest stop_grace_period of the stack's services (10 seconds for one that sets none), the call fails with the services already gone: call it again to remove the rest of a stack Arcane keeps a source for. For a stack deployed outside Arcane the second call is a 404, so remove its configs, secrets and networks with swarm_config.delete, swarm_secret.delete and network.delete. name from swarm_stack.list. Swarm manager only.",
 		Aliases:        []string{"docker stack rm"},
 		RelatedActions: []string{ActionList, ActionServices, "volume.list"},
 		ConfirmNote: &toolutil.ConfirmNote{

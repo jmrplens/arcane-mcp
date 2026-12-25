@@ -743,6 +743,9 @@ func vbAgent(t *testing.T) string {
 		t.Fatalf("container.create (agent): %s", ctr.Text)
 	}
 	h.Cleanup("container.delete", map[string]any{"containerId": ctrID, "force": true, "volumes": true})
+	// Runs before the agent is removed: a helper container the agent still
+	// runs on its repository would outlive it and keep the volume in use.
+	t.Cleanup(func() { vbAwaitHelpers(h, ctrID, repoVol) })
 	deadline := time.Now().Add(90 * time.Second)
 	for {
 		got := h.Call("environment.get", map[string]any{"environmentId": envID}, false)
@@ -757,9 +760,67 @@ func vbAgent(t *testing.T) string {
 	}
 }
 
+// vbAwaitHelpers waits, for a minute at most, until no container but ctrID
+// mounts vol: twice in a row, since the agent runs its helpers one after
+// another. It only logs what is left, as every cleanup does.
+func vbAwaitHelpers(h *T, ctrID, vol string) {
+	h.Helper()
+	var left []string
+	for free, tries := 0, 0; tries < 60; tries++ {
+		got := h.Call("container.list", map[string]any{"includeInternal": true, "includeHidden": true, "limit": 100}, false)
+		if got.IsError {
+			h.Logf("container.list while waiting for the agent's helpers: %s", got.Text)
+			return
+		}
+		left = nil
+		for _, c := range Items(got.Data) {
+			if Str(c, "id") != ctrID && strings.Contains(fmt.Sprint(c["mounts"]), vol) {
+				left = append(left, Str(c, "id"))
+			}
+		}
+		free++
+		if len(left) > 0 {
+			free = 0
+		}
+		if free == 2 {
+			return
+		}
+		time.Sleep(time.Second)
+	}
+	h.Logf("containers still using %s: %v", vol, left)
+}
+
+// vbInvalidUploads uploads a file that is not gzip and a gzip that holds no
+// tar archive into vol: each is refused with 400 before anything is
+// touched (vol keeps old.txt, no safety backup is taken), and the refusal
+// uses the upload session up.
+func vbInvalidUploads(t *T, envID, vol string) {
+	t.Helper()
+	var zipped bytes.Buffer
+	zw := gzip.NewWriter(&zipped)
+	if _, err := zw.Write(bytes.Repeat([]byte("not a tar archive\n"), 64)); err != nil {
+		t.Fatal(err)
+	}
+	if err := zw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	for _, data := range [][]byte{[]byte("not an archive at all\n"), zipped.Bytes()} {
+		upload := vbOn(envID, map[string]any{"volumeName": vol, "uploadId": vbSession(t, envID, vol, data)})
+		vbFail(t, "volume_backup.upload", upload, true, 400, "invalid archive")
+		vbFail(t, "volume_backup.upload", upload, true, 404, "")
+	}
+	if got := vbFiles(t, "up-invalid", vol); len(got) != 1 || got["old.txt"] != "old\n" {
+		t.Fatalf("%s after the refused uploads holds %v, want old.txt alone", vol, got)
+	}
+	if n := vbTriggers(t, envID, vol)["safety"]; n != 0 {
+		t.Fatalf("the refused uploads took %d safety backups of %s, want none", n, vol)
+	}
+}
+
 // TestVolumeBackupV3_Upload restores uploaded archives on an agent of its
 // own (see the file comment): into an existing volume (a session made for
-// another volume refused, a safety backup first), and into volumes
+// another volume and a file that is no .tar.gz archive refused, a safety
+// backup first), and into volumes
 // composeVolume creates (Compose labels, none when external, 409 when the
 // volume exists). A backup made there is the agent's: manager a's local
 // environment does not list it.
@@ -780,6 +841,7 @@ func TestVolumeBackupV3_Upload(t *testing.T) {
 
 		sess := vbSession(t, envID, other, archive)
 		vbFail(t, "volume_backup.upload", vbOn(envID, map[string]any{"volumeName": vol, "uploadId": sess}), true, 403, "targets volume "+other)
+		vbInvalidUploads(t, envID, vol)
 		sess = vbSession(t, envID, vol, archive)
 		t.MustConfirm("volume_backup.upload", vbOn(envID, map[string]any{"volumeName": vol, "uploadId": sess}))
 		if got := vbFiles(t, "up-read", vol); got["a.txt"] != "hello\n" || got["cfg/c.txt"] != "conf\n" || got["old.txt"] != "" {

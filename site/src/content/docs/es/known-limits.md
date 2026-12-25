@@ -26,6 +26,8 @@ El modo de solo lectura retira todas las escrituras, y el modo seguro las previs
 ## Versiones de Arcane
 
 - El catálogo de cada versión se genera a partir de una versión de Arcane, la que nombra el [registro de cambios](/arcane-mcp/es/changelog/). Arcane 2.x no se admite, un Arcane 3.x anterior se admite hasta donde lo permite el registro `since` de cada acción, y uno más reciente no se comprueba: lo que haya cambiado falla con el error del propio Arcane, y lo que haya añadido falta (consulta [¿Qué versiones de Arcane se admiten?](/arcane-mcp/es/faq/#qué-versiones-de-arcane-se-admiten)).
+- Los plugins (Arcane v3.5.0, donde son una versión preliminar) se pueden listar, instalar, llamar y eliminar, y `plugin.page_get` devuelve el código de la página de un plugin, pero a las direcciones web que sirve el propio plugin (`/api/plugins/{pluginId}/...`) no se llega a través del servidor: son rutas que solo conoce el plugin, y una lectura no se distinguiría de un borrado. El método `$api` de `plugin.call` se rechaza: llama a la acción de la operación (consulta [Confirmación de las acciones destructivas](/arcane-mcp/es/safety/#confirmación-de-las-acciones-destructivas)).
+- Las rutas del protocolo SCIM, con las que un proveedor de identidad gestiona usuarios y grupos, solo aceptan el token de ese proveedor y no son acciones. `scim.config`, `scim.token_rotate` y `scim.token_revoke` preparan la conexión, y las acciones de `user` y `group` gestionan las cuentas.
 - `backup.restore` depende del host: funciona en equipos con cgroup v2 y puede fallar en los de cgroup v1 (consulta [¿Por qué hay acciones sin probar?](/arcane-mcp/es/faq/#por-qué-hay-acciones-sin-probar)).
 
 ## Credenciales

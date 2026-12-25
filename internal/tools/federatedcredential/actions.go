@@ -99,9 +99,9 @@ var updateInputSchema = map[string]any{
 var overlay = toolutil.Overlay{
 	ActionCreate: {
 		Usage: "Trusts tokens from an external OIDC issuer (a CI provider or cloud) as a keyless alternative to an API key for pipelines: a token whose iss is issuerUrl, whose aud holds one of audiences and whose subjectClaim (default sub) matches subjectMatch (matchType exact or glob) is exchanged by federated_credential.token_exchange for a short-lived Arcane token of a service user made for the rule (svc_federated_ and 32 hex digits), holding roleId in every environment or only in environmentId. " +
-			"name, issuerUrl, audiences, subjectMatch and roleId are needed: one left out answers 400 invalid federated credential, as do a non-HTTPS issuerUrl, a glob that is only *, and an unknown roleId. " +
+			"name, issuerUrl, audiences, subjectMatch and roleId are needed: one left out answers 400 invalid federated credential, as do a non-HTTPS issuerUrl, a glob that is only *, an unknown roleId, and an environmentId that names no environment. " +
 			"enabled defaults to false, so pass enabled true for a rule that accepts exchanges at once. Needs federated:create (among the built-in roles only role_admin has it), and roleId must not grant a permission the caller lacks (403 permission denied). " +
-			"An environmentId that names no environment fails with 500. Arcane does not contact the issuer here: an unreachable one is accepted, and only the exchange fails.",
+			"Arcane does not contact the issuer here: an unreachable one is accepted, and only the exchange fails.",
 		Aliases:        []string{"workload identity", "oidc trust for ci", "github actions login", "keyless ci access"},
 		RelatedActions: []string{ActionTokenExchange, ActionList, "role.list", "role.create", "api_key.create"},
 		Params: map[string]toolutil.ParamNote{
@@ -114,7 +114,7 @@ var overlay = toolutil.Overlay{
 			"subjectMatch":    {Description: subjectMatchNote, Example: exampleSubjectGlob},
 			"matchType":       {Description: matchTypeNote},
 			"roleId":          {Description: roleIDNote, Example: exampleRoleID},
-			"environmentId":   {Description: "ID of an existing environment, from `environment.list` (0 is the local one): the role's permissions then apply in that environment only. Left out or empty, they apply in every environment. An ID that names no environment fails with 500. Deleting that environment later deletes this rule and its service user too.", Example: exampleEnvironmentID},
+			"environmentId":   {Description: "ID of an existing environment, from `environment.list` (0 is the local one): the role's permissions then apply in that environment only. Left out or empty, they apply in every environment. An ID that names no environment answers 400 invalid federated credential. Deleting that environment later deletes this rule and its service user too.", Example: exampleEnvironmentID},
 			"tokenTtlSeconds": {Description: tokenTTLNote},
 			"expiresAt":       {Description: "Date and time (RFC 3339) from which the rule stops matching, so exchanges fail (a time already past is accepted and the rule never matches). Tokens already issued run to their own expiry. Left out, the rule never expires.", Example: exampleExpiresAt},
 		},
@@ -129,7 +129,7 @@ var overlay = toolutil.Overlay{
 	},
 	ActionUpdate: {
 		Usage: "Partial update of a trust rule (id from federated_credential.list): only the fields sent change, a field left out keeps its value. " +
-			"The merged rule is checked as at create, so a blank subjectMatch or roleId, an empty audiences list, a non-HTTPS issuerUrl, an unknown roleId or a glob that is only * answers 400, a blank name 422, and an unknown id 404. " +
+			"The merged rule is checked as at create, so a blank subjectMatch or roleId, an empty audiences list, a non-HTTPS issuerUrl, an unknown roleId, an environmentId that names no environment or a glob that is only * answers 400, a blank name 422, and an unknown id 404. " +
 			"null clears description, removes expiresAt (the rule then never expires) and removes the environmentId scope. Needs federated:update, and the rule's role, new or kept, must not grant a permission the caller lacks (403 permission denied). " +
 			"enabled=false revokes every session the rule issued, so its tokens stop working at once, and asks for confirmation. A new roleId or environmentId replaces the service user's role assignment, which tokens already issued follow from their next request.",
 		RelatedActions: []string{ActionGet, ActionList, ActionDelete},
@@ -144,7 +144,7 @@ var overlay = toolutil.Overlay{
 			"subjectMatch":    {Description: subjectMatchNote + " Left out, it stays."},
 			"matchType":       {Description: "New comparison for subjectMatch: exact, or glob, which makes * and ? in subjectMatch wildcards. Switching to glob is refused (400) while subjectMatch is only *."},
 			"roleId":          {Description: roleIDNote + " A change (like one of environmentId) replaces the service user's role assignment, which tokens already issued follow from their next request.", Example: exampleRoleID},
-			"environmentId":   {Description: "ID of an existing environment, from `environment.list`, to scope the role to (an ID that names no environment fails with 500). An empty string or null removes the scope so the role applies in every environment, and leaving it out keeps the current one.", Example: exampleEnvironmentID},
+			"environmentId":   {Description: "ID of an existing environment, from `environment.list`, to scope the role to (an ID that names no environment answers 400). An empty string or null removes the scope so the role applies in every environment, and leaving it out keeps the current one.", Example: exampleEnvironmentID},
 			"tokenTtlSeconds": {Description: "Lifetime in seconds of the Arcane access tokens issued from now on. Tokens already issued keep their expiry. Left out, it stays."},
 			"expiresAt":       {Description: "New date and time (RFC 3339) from which the rule stops matching. Left out, the current one stays, and null removes it so the rule never expires.", Example: exampleExpiresAt},
 		},

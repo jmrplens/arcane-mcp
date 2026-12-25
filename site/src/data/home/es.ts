@@ -99,7 +99,7 @@ export const es: HomeContent = {
 				],
 				[
 					"«El contenedor <code>web</code> parece atascado; reinícialo».",
-					"<code>container.lifecycle</code> lo reinicia. Es un cambio, pero no se pierde nada, así que no pregunta.",
+					"<code>container.lifecycle</code> lo reinicia. Un contenedor corriente no pierde nada, así que no pregunta. Con uno que una unidad de Podman ejecuta, o puede ejecutar, a partir de un manifiesto de Kubernetes, pregunta antes.",
 				],
 				[
 					"«¿Hay alguna actualización pendiente para las imágenes que usa el proyecto <code>media</code>?».",
@@ -162,7 +162,7 @@ export const es: HomeContent = {
 		items: [
 			{
 				title: "1:1 con la API",
-				body: 'Cada una de las {routes.operations} operaciones, y {routes.extra} rutas más que Arcane sirve fuera de su documento OpenAPI, corresponde a una acción. Las pocas que quedan fuera, como las gemelas del perfilador, están anotadas con su motivo, y <a href="/arcane-mcp/es/architecture/#comprobaciones-de-paridad">una auditoría en CI</a> falla con cualquier otra.',
+				body: 'Cada una de las {routes.operations} operaciones, y {routes.extra} rutas más que Arcane sirve fuera de su documento OpenAPI, corresponde a una acción. Las que quedan fuera, como las rutas SCIM que solo puede llamar un proveedor de identidad y las direcciones web que sirve un plugin, están anotadas con su motivo, y <a href="/arcane-mcp/es/architecture/#comprobaciones-de-paridad">una auditoría en CI</a> falla con cualquier otra.',
 			},
 			{
 				title: "Probado con servidores en marcha",

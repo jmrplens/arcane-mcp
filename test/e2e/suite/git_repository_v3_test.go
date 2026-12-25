@@ -246,10 +246,11 @@ func gitrepoReads(t *T, g *projGit) {
 	gitrepoRemoteReads(t, id)
 	gitrepoBrowse(t, id)
 
-	// An unknown id is a 400 on the three remote reads (404 on get).
-	mustFailWithStatus(t, "git_repository.test", map[string]any{"id": unknown}, false, 400)
-	mustFailWithStatus(t, "git_repository.branches", map[string]any{"id": unknown}, false, 400)
-	mustFailWithStatus(t, "git_repository.browse_files", map[string]any{"id": unknown, "branch": "main"}, false, 400)
+	// An unknown id is a 404 on the three remote reads too since Arcane
+	// v3.5.0 (#5853).
+	mustFailWithStatus(t, "git_repository.test", map[string]any{"id": unknown}, false, 404)
+	mustFailWithStatus(t, "git_repository.branches", map[string]any{"id": unknown}, false, 404)
+	mustFailWithStatus(t, "git_repository.browse_files", map[string]any{"id": unknown, "branch": "main"}, false, 404)
 }
 
 // gitrepoListReads covers list's search (name, url and description), limit

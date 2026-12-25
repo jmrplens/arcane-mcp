@@ -19,9 +19,11 @@ type codeBlock struct {
 	body []string
 }
 
-var fenceLine = regexp.MustCompile("^\\s*(`{3,})(.*)$")
+var fenceLine = regexp.MustCompile("^\\s*(`{3,}|~{3,})(.*)$")
 
-// codeBlocks returns the fenced blocks of a page's text.
+// codeBlocks returns the fenced blocks of a page's text. A fence is of
+// backticks or of tildes, and only one of the same character, at least as
+// long and with nothing after it, closes a block.
 func codeBlocks(text string) []codeBlock {
 	var blocks []codeBlock
 	fence := ""
@@ -45,7 +47,11 @@ func codeBlocks(text string) []codeBlock {
 }
 
 var (
-	placeholder = regexp.MustCompile(`<[^<>]+>`)
+	// placeholder is a name between angle brackets with no space inside either
+	// of them, and the letter or digit that follows, if any: with one, or with
+	// a space inside, the brackets are a shell's redirections (cat <a >b), and
+	// their files are content. "cat <a> b" cannot be told from a placeholder.
+	placeholder = regexp.MustCompile(`<[^<>\s](?:[^<>]*[^<>\s])?>[A-Za-z0-9]?`)
 	// inputLabel is the text VS Code shows when it asks for a value.
 	inputLabel = regexp.MustCompile(`"description": "[^"]*"`)
 )
@@ -103,7 +109,12 @@ func isWord(c byte) bool {
 func withoutProse(b codeBlock) []string {
 	var out []string
 	for _, line := range withoutComments(b) {
-		line = placeholder.ReplaceAllString(line, "<>")
+		line = placeholder.ReplaceAllStringFunc(line, func(match string) string {
+			if strings.HasSuffix(match, ">") {
+				return "<>"
+			}
+			return match
+		})
 		line = inputLabel.ReplaceAllString(line, `"description": ""`)
 		line = strings.NewReplacer("/ruta/a/", "/path/to/", "/home/tu-usuario/", "/home/you/").Replace(line)
 		if line = strings.TrimRight(line, " \t"); line != "" {
@@ -209,6 +220,16 @@ func TestCodeProblem(t *testing.T) {
 		{"an apostrophe in YAML", "```yaml\na: don't # one\nb: 'c' # two\n```", "```yaml\na: don't # uno\nb: 'c' # dos\n```", ""},
 		{"a PowerShell path", "```powershell\na \"C:\\b\\\" # one\n```", "```powershell\na \"C:\\b\\\" # uno\n```", ""},
 		{"a fence inside a longer one", "````md\n```\na\n```\n````", "````md\n```\nb\n```\n````", "code that differs: a | b"},
+		{"a tilde fence", "~~~sh\nrun --port 1\n~~~", "~~~sh\nrun --port 2\n~~~", "code that differs: run --port 1 | run --port 2"},
+		{"a fence of the other character inside", "~~~md\n```\na\n~~~", "~~~md\n```\nb\n~~~", "code that differs: a | b"},
+		{"tildes inside backticks", "```md\n~~~\na\n```", "```md\n~~~\nb\n```", "code that differs: a | b"},
+		{"a shorter tilde fence inside", "~~~~md\n~~~\na\n~~~~", "~~~~md\n~~~\nb\n~~~~", "code that differs: a | b"},
+		{"text after a longer closing fence", "~~~md\na\n~~~~\nx", "~~~md\na\n~~~~\ny", ""},
+		{"redirections with spaces", "```sh\ncat < a > o\n```", "```sh\ncat < b > o\n```", "code that differs: cat < a > o | cat < b > o"},
+		{"a space after < only", "```sh\ncat < a> o\n```", "```sh\ncat < b> o\n```", "code that differs: cat < a> o | cat < b> o"},
+		{"a space before > only", "```sh\ncat <a > o\n```", "```sh\ncat <b > o\n```", "code that differs: cat <a > o | cat <b > o"},
+		{"redirections without spaces", "```sh\ncat <a>o\n```", "```sh\ncat <b>o\n```", "code that differs: cat <a>o | cat <b>o"},
+		{"placeholders of one letter and of two words, joined", "```sh\nx <n>/<your key>_<os>.gz\n```", "```sh\nx <m>/<tu clave>_<so>.gz\n```", ""},
 	}
 	for _, tt := range tests {
 		if got := codeProblem(codeBlocks(tt.en), codeBlocks(tt.es)); got != tt.want {

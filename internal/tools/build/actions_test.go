@@ -117,11 +117,11 @@ func TestDestructive_BuildActions(t *testing.T) {
 }
 
 // The refusal of workspace_update without confirm says what is lost and
-// that a failed change leaves the earlier ones applied, and no other action
-// has a note.
+// that an Arcane older than v3.5.0 keeps the changes before a failed one,
+// and no other action has a note.
 func TestConfirmNotes(t *testing.T) {
 	note := spec(t, build.ActionWorkspaceUpdate).ConfirmNoteFor(map[string]any{"manifest": "{}"})
-	for _, w := range []string{"delete removes files and folders", "update_file overwrites a file", "with no way back", "a change that fails leaves the earlier ones applied"} {
+	for _, w := range []string{"delete removes files and folders", "update_file overwrites a file", "with no way back once the call succeeds", "On an Arcane older than v3.5.0 a change that fails leaves the earlier ones applied"} {
 		if !strings.Contains(note, w) {
 			t.Errorf("confirm note %q lacks %q", note, w)
 		}
@@ -133,9 +133,9 @@ func TestConfirmNotes(t *testing.T) {
 	}
 }
 
-// The sentences that carry what Arcane v3.2.1 does and a v2 or v3.0 reading
-// got wrong: the build workspace has no rollback (pkg/workspace/tree.go
-// Apply), its revision hashes paths and kinds only, the tree's path field is
+// The sentences that carry what Arcane does and an older reading got wrong:
+// the build workspace undoes a call that fails since v3.5.0
+// (pkg/workspace/tree.go Apply) and did not before, its revision hashes paths and kinds only, the tree's path field is
 // the contextDir image.build takes, an upload replaces a file of its name,
 // and the root is created on demand under the buildsDirectory setting.
 func TestUsage_KeySentences(t *testing.T) {
@@ -163,7 +163,9 @@ func TestUsage_KeySentences(t *testing.T) {
 		build.ActionWorkspaceUpdate: {
 			"answers the new tree with its new fileTreeRevision",
 			"a stale one fails with 409",
-			"are not rolled back: when one fails, the earlier ones stay applied",
+			"since Arcane v3.5.0 a change that fails undoes the ones before it",
+			"An Arcane older than v3.5.0 keeps the earlier changes",
+			"refuses a file whose current content is over the projectWorkspaceMaxFileSizeMb setting",
 			"The revision covers paths and kinds only",
 			"create_file and create_folder fail with 409 on an existing path",
 			// A manifest that only creates is refused without confirm too
@@ -193,7 +195,7 @@ func TestUsage_KeySentences(t *testing.T) {
 	if u := spec(t, build.ActionWorkspaceFileDownload).Usage; strings.Contains(u, "whatever its size") {
 		t.Errorf("workspace_file_download usage promises any size past the download cap: %s", u)
 	}
-	if u := spec(t, build.ActionWorkspaceUpdate).Usage; strings.Contains(u, "atomically") || strings.Contains(u, "rolled back if") {
-		t.Errorf("workspace_update usage claims a rollback Arcane v3.2.1 does not do: %s", u)
+	if u := spec(t, build.ActionWorkspaceUpdate).Usage; strings.Contains(u, "atomically") || strings.Contains(u, "not rolled back") {
+		t.Errorf("workspace_update usage says the same for every Arcane release: %s", u)
 	}
 }

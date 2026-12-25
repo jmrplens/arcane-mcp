@@ -92,7 +92,7 @@ func TestConfirmNotes(t *testing.T) {
 		args map[string]any
 		want []string
 	}{
-		{apikey.ActionDelete, map[string]any{"id": "k"}, []string{"deleted at once", "ARCANE_API_KEY", "401"}},
+		{apikey.ActionDelete, map[string]any{"id": "k"}, []string{"deleted at once", "ARCANE_API_KEY", "401", "SCIM token", "scim.config", "until scim.token_rotate makes a new one"}},
 		{apikey.ActionMyDelete, map[string]any{"id": "k"}, []string{"stops working at once", "401"}},
 		{apikey.ActionUpdate, map[string]any{"id": "k", "permissions": []any{}}, []string{"replaces every grant", "removed at once", "empty list or null"}},
 	}
@@ -130,10 +130,10 @@ func TestUsage_ArcaneV341(t *testing.T) {
 		{apikey.ActionMyCreate, []string{"inherits the caller's role permissions", "400 without one", "A service account (the user a federated credential logs in as) has no personal keys: it is refused with 403", "an API key gets 401", "ARCANE_USERNAME and ARCANE_PASSWORD", "even when an API key is configured", "belongs to the ARCANE_USERNAME user", "owner of ARCANE_API_KEY"}, nil},
 		{apikey.ActionMyList, []string{"personal and scoped", "newest first", "static admin key and environment pairing keys are left out", "with an API key too", "Not paginated"}, nil},
 		{apikey.ActionMyDelete, []string{"personal or scoped", "an API key gets 401", "answers 404", "static admin key 403"}, nil},
-		{apikey.ActionList, []string{"whoever owns it", "isStatic", "isBootstrap, no userId", "its permissions cover that environment alone", "notification.dispatch takes it as the environment's token", "never returned"}, []string{"anything of the manager"}},
+		{apikey.ActionList, []string{"whoever owns it", "isStatic", "isBootstrap, no userId", "its permissions cover that environment alone", "notification.dispatch takes it as the environment's token", "never returned", "SCIM token (no userId, neither flag set"}, []string{"anything of the manager"}},
 		{apikey.ActionGet, []string{"at most once every 5 minutes", "isStatic/isBootstrap", "unknown id answers 404"}, nil},
-		{apikey.ActionUpdate, []string{"only the fields sent", "null expiresAt removes the expiry", "refuses a permissions list (400)", "cannot be updated at all (403)", "no owner", "unknown id answers 404", "asks for confirmation"}, []string{"can be moved but not removed"}},
-		{apikey.ActionDelete, []string{"ARCANE_ADMIN_STATIC_API_KEY", "pairing key (isBootstrap)", "403", "unknown id answers 404"}, nil},
+		{apikey.ActionUpdate, []string{"only the fields sent", "null expiresAt removes the expiry", "refuses a permissions list (400)", "cannot be updated at all (403)", "no owner", "unknown id answers 404", "asks for confirmation", "once expired, the identity provider is refused"}, []string{"can be moved but not removed"}},
+		{apikey.ActionDelete, []string{"ARCANE_ADMIN_STATIC_API_KEY", "pairing key (isBootstrap)", "403", "unknown id answers 404", "cuts the identity provider off, as scim.token_revoke does"}, nil},
 	}
 	for _, c := range cases {
 		s := spec(t, c.id)
@@ -163,7 +163,7 @@ func TestParamNotes_ArcaneV321(t *testing.T) {
 		not       []string
 	}{
 		{apikey.ActionCreate, "permissions", []string{"at least one", "fails with 400", "requires included"}, nil},
-		{apikey.ActionCreate, "permissions[].permission", []string{"every permission it requires", "given twice for one scope once", "403", "misspelled"}, []string{"fails the call"}},
+		{apikey.ActionCreate, "permissions[].permission", []string{"every permission it requires", "given twice for one scope once", "403", "misspelled", "plugin:<plugin id>:<command>"}, []string{"fails the call"}},
 		{apikey.ActionCreate, "permissions[].environmentId", []string{"`environment.list`", "not empty", "never applies", "names no environment fails the call with 400", "removed when its environment is deleted", "alone or first in the list it fails with 400", "merges it into that grant", "leave the field out"}, []string{"empty string included"}},
 		{apikey.ActionCreate, "name", []string{"left out or blank, the call is refused", "trimmed"}, []string{"500"}},
 		{apikey.ActionMyCreate, "name", []string{"left out or blank, the call is refused"}, []string{"500"}},

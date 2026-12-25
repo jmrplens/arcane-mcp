@@ -33,11 +33,15 @@ func secValue(label string) string {
 	return base64.StdEncoding.EncodeToString([]byte("fake-value-" + label))
 }
 
-// secCreate creates the secret secPrefix+label with the labels and the
-// extra spec fields given, deletes it in a Cleanup and returns it.
+// secCreate creates the secret secPrefix+label with the labels (nil leaves
+// Labels out) and the extra spec fields given, deletes it in a Cleanup and
+// returns it.
 func secCreate(t *T, label string, labels, extra map[string]any) map[string]any {
 	t.Helper()
-	spec := map[string]any{"Name": secPrefix(t) + label, "Data": secValue(label), "Labels": labels}
+	spec := map[string]any{"Name": secPrefix(t) + label, "Data": secValue(label)}
+	if labels != nil {
+		spec["Labels"] = labels
+	}
 	maps.Copy(spec, extra)
 	created := t.Must("swarm_secret.create", map[string]any{"spec": spec})
 	id := Str(created, "id")
@@ -157,7 +161,8 @@ func secSetup(t *T) *secFixture {
 	}
 	f.aVersion, f.aUpdatedAt = swarmNum(a, "version.Index"), Str(a, "updatedAt")
 
-	b := secCreate(t, "b", map[string]any{}, map[string]any{"Templating": map[string]any{"Name": "golang"}})
+	// Labels is optional since Arcane v3.5.0 (#5848).
+	b := secCreate(t, "b", nil, map[string]any{"Templating": map[string]any{"Name": "golang"}})
 	f.bID, f.bName = Str(b, "id"), f.prefix+"b"
 	secCheckShape(t, "swarm_secret.create b", b, f.bName, map[string]any{})
 	if Str(b, "spec.Templating.Name") != "golang" {
@@ -171,7 +176,7 @@ func secSetup(t *T) *secFixture {
 // so a create that wrongly succeeds is removed by its Cleanup.
 func secCheckCreateRefusals(t *T, f *secFixture) {
 	t.Helper()
-	for _, label := range []string{"nolabels", "lower", "b64", "unpadded", "empty"} {
+	for _, label := range []string{"lower", "b64", "unpadded", "empty"} {
 		secDrop(t, "swarm_secret.delete", map[string]any{"secretId": f.prefix + label})
 	}
 	refused := func(what string, spec map[string]any, want ...string) {
@@ -183,11 +188,10 @@ func secCheckCreateRefusals(t *T, f *secFixture) {
 			}
 		}
 	}
-	// The input schema keeps Arcane's required Labels and refuses a key
-	// in another case. spec holds the secret's Data, so that refusal does
-	// not repeat the keys sent (one may be a value put in the wrong place)
-	// and names the keys the spec accepts instead.
-	refused("without Labels", map[string]any{"Name": f.prefix + "nolabels", "Data": secValue("x")}, "Labels")
+	// The input schema refuses a key in another case. spec holds the
+	// secret's Data, so that refusal does not repeat the keys sent (one may
+	// be a value put in the wrong place) and names the keys the spec
+	// accepts instead.
 	refused("with a lowercase key", map[string]any{"name": f.prefix + "lower", "Data": secValue("x"), "Labels": map[string]any{}},
 		"unexpected additional properties (not shown: it may be a credential)", "it accepts Data, Driver, Labels, Name, Templating")
 	// Arcane's own checks and Huma's base64 decoding.

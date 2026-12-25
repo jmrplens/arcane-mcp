@@ -259,6 +259,28 @@ func TestVariableTexts_ProviderLayer(t *testing.T) {
 	}
 }
 
+// TestUsage_BuiltinVariables: list and create say which two variables Arcane
+// v3.5.0 gives every Compose file without a row of its own (#5475), and
+// whether list shows them or a created one replaces them.
+func TestUsage_BuiltinVariables(t *testing.T) {
+	for id, own := range map[string]string{
+		variable.ActionList:   "This list does not show them",
+		variable.ActionCreate: "A variable created here with one of those keys wins over it",
+	} {
+		usage := spec(t, id).Usage
+		for _, w := range []string{
+			"Since Arcane v3.5.0", "${ARCANE_AGENT_NAME}, the environment's name", "${ARCANE_AGENT_IP}",
+			"the address the agent's connection to the manager comes from (agentHost.publicIp in `environment.get`)", "behind NAT, a proxy or a Docker bridge is not the host's own",
+			"on the manager's own environment the address its Docker host's name resolves to", "stays unset when Arcane finds none", "never added to a container's environment by themselves",
+			"an agent older than v3.5.0 does not get them", own,
+		} {
+			if !strings.Contains(usage, w) {
+				t.Errorf("%s usage lacks %q: %s", id, w, usage)
+			}
+		}
+	}
+}
+
 // TestParamNotes_ArcaneV321 holds the parameter notes v3.2.1 needs:
 // injectIntoContainers on create and update (false by default, substitution
 // only), the key required in practice, value needing confirmation on

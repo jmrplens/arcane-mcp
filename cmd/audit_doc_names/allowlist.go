@@ -27,6 +27,16 @@ var allowlist = map[string]struct {
 			"site/src/content/docs/es/reference/tools/event.md",
 		},
 	},
+	"auth.sign": {
+		reason: "the start of auth.signIn, the hook of an Arcane plugin that signs in visitors, not an action",
+		sources: []string{
+			"usage plugin.install",
+			"usage plugin.list",
+			"usage plugin.sign_in_provider_set",
+			"site/src/content/docs/reference/tools/plugin.md",
+			"site/src/content/docs/es/reference/tools/plugin.md",
+		},
+	},
 	"activity.status": {
 		reason: "the status field of the activity activity.get returns, not an action",
 		sources: []string{

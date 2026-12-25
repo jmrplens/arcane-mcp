@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: MIT
 
 # The model evaluation's own disposable Arcane: one docker:28-dind daemon and
-# one Arcane v3.4.2 pointed at it over tcp, both named me-*, on a private
+# one Arcane v3.5.0 pointed at it over tcp, both named me-*, on a private
 # network, Arcane published on 127.0.0.1 only. It is deliberately not the e2e
 # estate (arcane-mcp-e2e-*): a model under evaluation sends whatever it sends,
 # and nothing it does may reach containers another suite depends on.
@@ -20,7 +20,7 @@
 #   MODELEVAL_CA_BUNDLE    a complete CA bundle to trust inside both containers,
 #                          for TLS-intercepting networks; defaults to
 #                          SSL_CERT_FILE when that names a readable file
-#   ARCANE_IMAGE           default ghcr.io/getarcaneapp/manager:v3.4.2
+#   ARCANE_IMAGE           default ghcr.io/getarcaneapp/manager:v3.5.0
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../../.."
 repo_root=$PWD
@@ -34,7 +34,7 @@ dind_volume="${prefix}-docker-data"
 builds_volume="${prefix}-arcane-builds"
 port="${MODELEVAL_TARGET_PORT:-16000}"
 target_file="${MODELEVAL_TARGET_FILE:-$repo_root/dist/modeleval/target.json}"
-arcane_image="${ARCANE_IMAGE:-ghcr.io/getarcaneapp/manager:v3.4.2}"
+arcane_image="${ARCANE_IMAGE:-ghcr.io/getarcaneapp/manager:v3.5.0}"
 dind_image="docker:28-dind"
 # Arcane v3 seeds the administrator with ARCANE_DEFAULT_ADMIN_PASSWORD (it
 # must pass the default password policy); without it v3 generates one and

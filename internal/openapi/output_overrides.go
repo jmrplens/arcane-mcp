@@ -19,7 +19,7 @@ type outputOverride struct {
 // composeUnitBytes is why the compose-go byte sizes are widened: Arcane
 // serves compose services as compose-go's types (v2.16.1 in Arcane v2.16.1
 // and v2.17.0, v2.16.2 in Arcane v2.17.1 to v3.1.0, v2.17.0 in v3.1.1 to
-// v3.3.1, v2.18.0 in v3.4.1 and v3.4.2, unchanged on this point), whose UnitBytes (an int64, so Huma declares "integer") marshals
+// v3.3.1, v2.18.0 in v3.4.1 to v3.5.0, unchanged on this point), whose UnitBytes (an int64, so Huma declares "integer") marshals
 // itself as a JSON string (compose-go types/bytes.go, UnitBytes.MarshalJSON writes "%d" in
 // quotes). Arcane even reads strings back (types/project/marshal_utils.go).
 // The live e2e record (E2E_VALIDATE_OUTPUT, 2026-10-20) saw "0" for

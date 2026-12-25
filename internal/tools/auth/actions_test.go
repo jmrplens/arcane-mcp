@@ -178,8 +178,16 @@ func TestParamNotes_ArcaneV321(t *testing.T) {
 		{auth.ActionProfileUpdate, "preferences.customThemes[].id", []string{"custom-", "48 characters", "`auth.me`"}, nil},
 		{auth.ActionProfileUpdate, "preferences.customThemes[].dark", []string{"33 color tokens", "named color", "400"}, nil},
 		{auth.ActionProfileUpdate, "preferences.customThemes[].light", []string{"33 color tokens", "oklch()"}, nil},
-		{auth.ActionProfileUpdate, "preferences.dashboardLayout", []string{"first 50", "silently drops", "12-column"}, nil},
-		{auth.ActionProfileUpdate, "preferences.dashboardLayout[].id", []string{"new UUID", "`auth.me`"}, nil},
+		{auth.ActionProfileUpdate, "preferences.dashboardLayout", []string{"first 50", "silently drops", "12-column", "memory, network)", "containerLogs and environment may repeat", "plugin takes one widget per plugin"}, []string{"environment and plugin may repeat"}},
+		// all-environments-view.svelte gives a plugin's widget the ID
+		// plugin:<id>, and resolveDashboardLayout drops the others.
+		{auth.ActionProfileUpdate, "preferences.dashboardLayout[].id", []string{"new UUID", "`auth.me`", "For a plugin widget send plugin:<plugin id>, with the id from `plugin.list`", "the web UI does not show that widget"}, []string{"environment, plugin)"}},
+		{auth.ActionProfileUpdate, "preferences", []string{"dashboardLayout, sidebarLayout, customThemes) are each replaced whole"}, nil},
+		{auth.ActionProfileUpdate, "preferences.sidebarLayout", []string{"replaced as a whole", "stores it as sent", "default sidebar back"}, nil},
+		{auth.ActionProfileUpdate, "preferences.sidebarLayout.sections", []string{"at most 20", "left out is not hidden"}, nil},
+		{auth.ActionProfileUpdate, "preferences.sidebarLayout.sections[].id", []string{"overview, deploy, resources, swarm, podman, plugins or administration", "64 characters", "`auth.me`"}, nil},
+		{auth.ActionProfileUpdate, "preferences.sidebarLayout.sections[].items", []string{"/containers", "at most 100", "not null"}, nil},
+		{auth.ActionProfileUpdate, "preferences.sidebarLayout.hidden", []string{"at most 100", "no permission changes"}, nil},
 		{auth.ActionProfileUpdate, "preferences.dashboardLayout[].config.environmentIds", []string{"`environment.list`", "only the first", "keeps 50"}, nil},
 		{auth.ActionProfileUpdate, "preferences.dashboardLayout[].config.resourceId", []string{"`container.list`", "`project.list`", "256"}, nil},
 		{auth.ActionProfileUpdate, "preferences.backdrop", []string{"`auth.backdrop_upload`", "ribbon", "none"}, nil},

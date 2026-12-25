@@ -288,6 +288,31 @@ func TestUsage_V321Facts(t *testing.T) {
 	}
 }
 
+// TestV350Facts pins how the activity of a system backup ends
+// (remoteBackupSummary.outcome, system/children/backup/service.go:709-734 at
+// v3.5.0), that only a run of environment 0 is polled in backup.list, and
+// that the retention of a global project policy leaves the S3 copies while
+// s3Enabled is false.
+func TestV350Facts(t *testing.T) {
+	create := lookup(t, backup.ActionCreate)
+	for _, want := range []string{
+		"when the selection includes environment 0, poll backup.list",
+		"That activity ends failed when an agent could not be asked (since Arcane v3.5.0 also when the selection includes environment 0 and this manager's own run in backup.list is succeeded)",
+		"ends success (since Arcane v3.5.0 with the message No environment matched the backup selection)",
+	} {
+		if !strings.Contains(create.Usage, want) {
+			t.Errorf("backup.create usage lacks %q:\n%s", want, create.Usage)
+		}
+	}
+	if len(create.NextSteps) == 0 || !strings.HasPrefix(create.NextSteps[0], "When the selection includes environment 0, poll `backup.list`") {
+		t.Errorf("backup.create next steps = %q", create.NextSteps)
+	}
+	const retention = "While s3Enabled is false, the S3 copies stay"
+	if got := lookup(t, backup.ActionProjectConfigUpdate).ParamNotes["policies[].retentionCount"].Description; !strings.Contains(got, retention) {
+		t.Errorf("backup.project_config_update policies[].retentionCount note lacks %q: %s", retention, got)
+	}
+}
+
 // TestDiscover_SendsTheLocalDestination: a local discovery reaches Arcane
 // with destination local and the required, empty s3DestinationId.
 func TestDiscover_SendsTheLocalDestination(t *testing.T) {

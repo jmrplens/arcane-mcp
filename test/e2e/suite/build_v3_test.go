@@ -22,7 +22,7 @@ import (
 // root of its own under coreBuildsParent (the default /builds does not exist
 // in the estate and uid 65532 cannot create it), works in it and removes it
 // at the end. TestCore_BuildWorkspaceAndImageRoundTrip (core_build_test.go)
-// builds an image from the workspace and pins the missing rollback; these
+// builds an image from the workspace and pins the rollback; these
 // scenarios pin the tree, the reads, every kind of change and its refusals,
 // the uploads, the per-change permissions and the proxy to an agent.
 
@@ -485,6 +485,9 @@ func bldTooLarge(t *T) {
 	if Str(got, "readOnlyReason") != "too_large" || Str(got, "content") != "" || Str(got, "mimeType") != "" || got["editable"] == true {
 		t.Fatalf("build.workspace_file_get of a file over %d MiB = %s", mb, bldShort(got))
 	}
+	// Arcane v3.5.0 keeps the content an update_file replaces, to undo it,
+	// and refuses one over the limit (#5869).
+	bldRefused(t, 400, "replace big/large.txt", []any{bldChange("update_file", "big/large.txt", "uploadIndex", 0)}, "small\n")
 	// No build.workspace_file_download of it here: cut at the harness's 8 MiB
 	// download cap, the text answer (content in the text and in the
 	// structured content) exceeds the SDK client's 16 MiB stdio frame.

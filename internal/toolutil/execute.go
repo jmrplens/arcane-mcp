@@ -163,10 +163,11 @@ func queryValues(v any, explode bool) []string {
 	return []string{strings.Join(parts, ",")}
 }
 
-// body encodes the request body the operation takes, if any.
+// body encodes the request body the operation takes, if any. A raw body is
+// sent under the media type the operation declares.
 func (p *requestParts) body(op *openapi.Operation) (data []byte, contentType string, err error) {
-	switch op.BodyContentType {
-	case "application/json":
+	switch {
+	case op.BodyContentType == "application/json":
 		payload, send := p.jsonPayload(op.BodyRequired)
 		if !send {
 			return nil, "", nil
@@ -175,13 +176,13 @@ func (p *requestParts) body(op *openapi.Operation) (data []byte, contentType str
 			return nil, "", fmt.Errorf("encode body: %w", err)
 		}
 		return data, "application/json", nil
-	case "multipart/form-data":
+	case op.BodyContentType == "multipart/form-data":
 		return encodeMultipart(p.form)
-	case "application/octet-stream":
+	case openapi.IsRawBody(op.BodyContentType):
 		if !p.hasRaw {
 			return nil, "", errors.New("one of content or contentBase64 is required")
 		}
-		return p.raw, "application/octet-stream", nil
+		return p.raw, op.BodyContentType, nil
 	}
 	return nil, "", nil
 }

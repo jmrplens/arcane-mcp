@@ -221,7 +221,10 @@ func TestEnvironmentV3_Lifecycle(t *testing.T) {
 		ev3Has(t, "environment.mtls_bundle_download of 0", t.MustFail("environment.mtls_bundle_download", map[string]any{"environmentId": "0"}, false), "not an agent")
 
 		ev3Has(t, "environment.tunnel_restart of a pending environment", t.MustFail("environment.tunnel_restart", map[string]any{"environmentId": id}, false), "not connected")
-		ev3Has(t, "environment.sync of a pending environment", t.MustFail("environment.sync", map[string]any{"environmentId": id}, false), "Failed to sync")
+		ev3Has(t, "environment.sync of a pending environment", t.MustFail("environment.sync", map[string]any{"environmentId": id}, false),
+			"503", "failed to sync container registries", "agent is not connected", "could not reach this environment's agent")
+		ev3Has(t, "environment.sync of the local environment", t.MustFail("environment.sync", map[string]any{"environmentId": "0"}, false),
+			"500", "Failed to sync container registries", "Other resource groups may have synced")
 
 		ev3DeletePending(t, id, name)
 	})
@@ -263,11 +266,33 @@ func ev3UpdatePending(t *T, id, name string) {
 	}
 }
 
+// ev3Provider creates a disabled variable provider given to the
+// environments envIDs, which nothing reads, and returns its ID.
+func ev3Provider(t *T, label string, envIDs ...any) string {
+	t.Helper()
+	res := t.MustResult("variable.provider_create", map[string]any{
+		"name": ev3Name(t, label), "presetId": "generic-http-json", "enabled": false,
+		"inputs":         map[string]any{"baseUrl": "http://source.mcpe2e.invalid", "endpoint": "/v1"},
+		"environmentIds": envIDs,
+	}, false)
+	p, _ := res.Data["provider"].(map[string]any)
+	id := Str(p, "id")
+	if id == "" {
+		t.Fatalf("variable.provider_create %s = %s", label, coreJSON(res.Data))
+	}
+	vpDrop(t, id)
+	return id
+}
+
 // ev3DeletePending deletes environment id: refused without confirm (with
-// its note), then gone with its bound enrollment token.
+// its note), then gone with its bound enrollment token and the variable
+// provider scoped to it alone, while one it shares with environment 0
+// stays, on 0 only.
 func ev3DeletePending(t *T, id, name string) {
 	t.Helper()
-	ev3Has(t, "environment.delete without confirm", t.MustFail("environment.delete", map[string]any{"environmentId": id}, false), "confirm", "federated credentials")
+	alone, shared := ev3Provider(t, "alone", id), ev3Provider(t, "shared", id, "0")
+	ev3Has(t, "environment.delete without confirm", t.MustFail("environment.delete", map[string]any{"environmentId": id}, false),
+		"confirm", "federated credentials", "variable providers scoped to it alone")
 	if ev3Token(t, "environmentId", id) == nil {
 		t.Fatalf("environment %s has no bound enrollment token before delete", id)
 	}
@@ -278,6 +303,10 @@ func ev3DeletePending(t *T, id, name string) {
 	}
 	if tok := ev3Token(t, "environmentId", id); tok != nil {
 		t.Fatalf("the bound enrollment token outlived its environment: %v", tok)
+	}
+	ev3Has(t, "the provider scoped to the deleted environment alone", t.MustFail("variable.provider_get", map[string]any{"id": alone}, false), "provider not found")
+	if p := t.Must("variable.provider_get", map[string]any{"id": shared}); coreRaw(p["environmentIds"]) != `["0"]` {
+		t.Fatalf("the provider shared with environment 0 = %s", coreJSON(p))
 	}
 	ev3Has(t, "a second environment.delete", t.MustFail("environment.delete", map[string]any{"environmentId": id}, true), "not found")
 }

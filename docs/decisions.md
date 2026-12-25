@@ -54,6 +54,24 @@ that cannot be judged counts as destructive. `podman.kube_play` always asks,
 because a Secret in its manifest replaces the Podman secret of that name and
 this server does not read the manifest.
 
+Installing or calling code of a third party always asks. `plugin.install` runs
+a plugin's native code on the manager and on every enabled agent, so a first
+install asks too, although it deletes nothing. `plugin.call` asks every time,
+because Arcane says nothing about what a plugin's command does, and `job.run`
+asks for a plugin's schedule too, so that a plugin's command always asks,
+whichever action starts it. `environment.sync` does not ask: it gives an agent
+the plugins whose install was already approved on the manager. The method `$api`
+of `plugin.call` runs any Arcane operation, so it is refused before anything is
+asked: the operation has its own action, with its own confirmation and
+exclusions.
+
+The question names at most six arguments and cuts long values, so an action
+whose approval depends on one argument repeats it in its note
+(`ConfirmNote.Values` for one value, `ConfirmNote.Lists` for a list), for
+example the registry and the SHA-256 of a plugin. Such a value, or each entry
+of such a list, is shown up to 300 characters, without a login, and the host of
+its URL is always complete.
+
 ## D16: Tests
 
 Unit tests run against `httptest` fakes, and every action has to be reachable

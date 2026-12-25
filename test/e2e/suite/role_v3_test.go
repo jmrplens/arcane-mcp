@@ -245,6 +245,21 @@ func roleCheckCreate(t *T, m roleManifest) roleRoles {
 		t.Fatalf("role.create = %v", a)
 	}
 	s.idB = Str(roleCreate(t, "b", "", "settings:read"), "id")
+	// A plugin's command can be granted before the plugin is installed, and
+	// brings what running one requires. The commands are stored last, in
+	// the order sent.
+	run, apply := "plugin:mcpe2e-"+runID+":run", "plugin:mcpe2e-"+runID+":apply"
+	c := t.Must("role.create", map[string]any{"name": roleName(t, "plugin"), "permissions": []any{run, "settings:read", apply}})
+	t.MustConfirm("role.delete", map[string]any{"id": Str(c, "id")})
+	got := roleStrings(c, "permissions")
+	for _, p := range []string{"settings:read", "plugins:execute"} {
+		if !slices.Contains(got, p) {
+			t.Fatalf("role.create with %s stored %v, want %s in it", run, got, p)
+		}
+	}
+	if last := got[max(len(got)-2, 0):]; !slices.Equal(last, []string{run, apply}) {
+		t.Fatalf("role.create stored %v, want %s and %s last", got, run, apply)
+	}
 
 	g := t.Must("role.get", map[string]any{"id": s.idA})
 	if Str(g, "name") != roleName(t, "a") || Str(g, "description") != "e2e role "+s.token ||
@@ -301,6 +316,22 @@ func roleCheckList(t *T, s roleRoles) {
 	all := Items(t.Must("role.list", map[string]any{"limit": -1}))
 	if admin := FindItem(all, "id", "role_admin"); admin == nil || Str(admin, "builtIn") != "true" {
 		t.Fatalf("role.list limit -1 lacks the built-in role_admin: %v", admin)
+	}
+	// The help names the seven built-in roles.
+	var builtIn []string
+	for _, it := range all {
+		if Str(it, "builtIn") == "true" {
+			builtIn = append(builtIn, Str(it, "name"))
+		}
+	}
+	slices.Sort(builtIn)
+	if want := []string{"Admin", "Deployer", "Editor", "Monitor", "No-Shell Editor", "Plugin User", "Viewer"}; !slices.Equal(builtIn, want) {
+		t.Fatalf("role.list built-in roles = %v, want %v", builtIn, want)
+	}
+	plugin := roleStrings(FindItem(all, "id", "role_plugin_user"), "permissions")
+	slices.Sort(plugin)
+	if want := []string{"plugins:execute", "plugins:list", "plugins:read"}; !slices.Equal(plugin, want) {
+		t.Fatalf("role_plugin_user grants %v, want %v", plugin, want)
 	}
 	if it := FindItem(all, "id", s.idB); it == nil || Str(it, "builtIn") != "false" {
 		t.Fatalf("role.list limit -1 lacks %s", s.idB)

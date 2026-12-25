@@ -327,7 +327,8 @@ func stSorted(t *T, f *stFixture, extra map[string]any, less func(a, b map[strin
 }
 
 // stCheckSort checks sort and order: created desc and DESC (ascending),
-// state, service and an unknown key (by service name).
+// state, service, nodeName, currentState, desiredState and an unknown key
+// (by service name).
 func stCheckSort(t *T, f *stFixture) {
 	t.Helper()
 	newer := func(a, b map[string]any) bool { return stTime(t, a).After(stTime(t, b)) }
@@ -339,6 +340,12 @@ func stCheckSort(t *T, f *stFixture) {
 	stSorted(t, f, map[string]any{"sort": "created", "order": "DESC"}, older) // only lower-case desc reverses
 	stSorted(t, f, map[string]any{"sort": "state"}, byField("currentState"))
 	stSorted(t, f, map[string]any{"sort": "service"}, byField("serviceName"))
+	// Keys Arcane v3.5.0 added. By service name these tasks are out of
+	// order for each of them, so an unknown key would fail. That does not
+	// hold for name: TestSwarmStackV3_SortKeys checks it.
+	for _, field := range []string{"nodeName", "currentState", "desiredState"} {
+		stSorted(t, f, map[string]any{"sort": field}, byField(field))
+	}
 	stSorted(t, f, map[string]any{"sort": "bogus"}, byField("serviceName"))
 }
 

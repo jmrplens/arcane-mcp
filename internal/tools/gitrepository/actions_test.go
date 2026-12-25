@@ -73,6 +73,7 @@ func TestDestructive_GitRepositoryActions(t *testing.T) {
 		{gitrepository.ActionCredentialUpdate, map[string]any{"id": "c", "name": "n"}, false},
 		{gitrepository.ActionCredentialCreate, map[string]any{"name": "n", "host": "git.example.com", "authType": "http", "token": "t"}, false},
 		{gitrepository.ActionCredentialList, map[string]any{}, false},
+		{gitrepository.ActionCredentialPublicKey, map[string]any{"id": "c"}, false},
 	}
 	for _, c := range cases {
 		if got := spec(t, c.id).DestructiveFor(c.args); got != c.want {
@@ -139,9 +140,9 @@ func TestUsage_ArcaneV321(t *testing.T) {
 		// Arcane v3.3.0 (#5249) asks every remote environment and keeps
 		// a repository a sync uses, each refusal a 409 with its own text.
 		{gitrepository.ActionDelete, []string{"409", "repository is used by sync configuration(s)", "still referenced by environment", "cannot verify git repository references", "404 Failed to delete git repository", "signing key"}, []string{"404 with the same message"}},
-		{gitrepository.ActionTest, []string{"shallow clone", "gitOperationTimeout", "Each run on a known id records", "known_hosts", "disabled repository too"}, nil},
-		{gitrepository.ActionBranches, []string{"cut after 60 s", "remote HEAD points to", "by name", "id is unknown"}, nil},
-		{gitrepository.ActionBrowseFiles, []string{"shallow clone", "gitOperationTimeout", "answers 400 without it", "does not exist", "disabled repository too"}, nil},
+		{gitrepository.ActionTest, []string{"shallow clone", "gitOperationTimeout", "Each run on a known id records", "known_hosts", "an unknown id a 404 (400 on an Arcane older than v3.5.0)", "disabled repository too"}, nil},
+		{gitrepository.ActionBranches, []string{"cut after 60 s", "remote HEAD points to", "by name", "404 when the id is unknown (400 on an Arcane older than v3.5.0)"}, nil},
+		{gitrepository.ActionBrowseFiles, []string{"shallow clone", "gitOperationTimeout", "answers 400 without it", "does not exist", "unknown id with 404 (400 on an Arcane older than v3.5.0)", "disabled repository too"}, nil},
 		{gitrepository.ActionSync, []string{"deleting every repository not listed", "are used by sync configuration(s) and were not deleted", "foreign key cascades", "provider or description clears", "a url with a password is not refused", "no event is recorded", "environment.sync"}, nil},
 	}
 	for _, c := range cases {
@@ -217,6 +218,8 @@ func TestTexts_SavedCredentials(t *testing.T) {
 		{gitrepository.ActionCredentialList, "", []string{"repositoryCount", "never returned", "pushed to this instance is listed too"}},
 		{gitrepository.ActionCredentialCreate, "", []string{"only ever sent over https://", "a name already used with 409", "first repository that uses it"}},
 		{gitrepository.ActionCredentialCreate, "host", []string{"host and port must both match the url's", "cannot change later"}},
+		{gitrepository.ActionCredentialPublicKey, "", []string{"deploy key on the git host", "authorized_keys format", "the stored private key, which is never returned", "both fail with 404", "Needs Arcane v3.5.0 or later"}},
+		{gitrepository.ActionCredentialPublicKey, "id", []string{"authType is ssh", "`git_repository.credential_list`"}},
 		{gitrepository.ActionCredentialUpdate, "", []string{"applies at once to every repository", "host and authType cannot change (400", "to every remote environment in the background"}},
 		{gitrepository.ActionCredentialDelete, "", []string{"refused with 409 while a repository uses it", "credentialId null"}},
 		{gitrepository.ActionSync, "credentials", []string{"missing here is deleted unless", "conflicting credential"}},

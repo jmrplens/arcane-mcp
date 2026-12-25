@@ -27,14 +27,15 @@ const (
 // common.ErrVolumeBackupNoSnapshot is a bad request (internal/common/errors.go:113)
 // that browser/handler.go and restore/service.go answer with 400, and
 // backup.Containers.StopContainers refuses a volume that a container labeled
-// com.getarcaneapp.arcane or com.getarcaneapp.arcane.agent mounts
-// (internal/backup/service.go:1955-1972).
+// com.getarcaneapp.arcane or com.getarcaneapp.arcane.agent, and since v3.5.0
+// com.getarcaneapp.arcane.server, mounts (internal/backup/service.go:2082-2094
+// and IsArcaneContainer of kit.getarcane.app/updater/labels at v3.5.0).
 const (
 	restoreVolumeNote = "Name of the volume the backup was taken of (its volumeName in `volume_backup.list`). Any other name is refused with 400 backup does not belong to volume."
 	safetyBackupStep  = "Before restoring, Arcane took a safety backup of the volume (trigger safety, the newest entry in `volume_backup.list`): restore it with `volume_backup.restore` to undo this. It is deleted unmanagedBackupRetentionDays days later (a setting, 0 keeps it)."
 	noSnapshotNote    = " A failed backup, which has no snapshot, is refused with 400 volume backup has no Rustic snapshot."
 	busyVolumeNote    = "409 a backup is already running for this volume"
-	arcaneWriterNote  = "Refused when a running Arcane server or agent container (label com.getarcaneapp.arcane or com.getarcaneapp.arcane.agent) mounts the volume."
+	arcaneWriterNote  = "Refused when a running Arcane server or agent container (label com.getarcaneapp.arcane or com.getarcaneapp.arcane.agent, and since Arcane v3.5.0 com.getarcaneapp.arcane.server) mounts the volume."
 	remoteEnvNote     = " On a remote environment the call runs on that environment's agent, which keeps its own backups."
 )
 
@@ -85,7 +86,8 @@ var overlay = toolutil.Overlay{
 		Aliases:        []string{"restore volume files", "restore volume backup"},
 		RelatedActions: []string{ActionList, ActionBrowseFiles, ActionFiles, ActionHasPath, "volume.workspace_get"},
 		ConfirmNote: &toolutil.ConfirmNote{
-			Text: "The running containers using the volume are stopped while it is written and started again afterwards. action restore replaces the whole volume and removes the files the backup lacks, restorefiles replaces the chosen paths (a folder whole). A safety backup is taken first unless the volume has to be created.",
+			Text:   "The running containers using the volume are stopped while it is written and started again afterwards. action restore replaces the whole volume and removes the files the backup lacks, restorefiles replaces the chosen paths (a folder whole). A safety backup is taken first unless the volume has to be created.",
+			Values: []string{"selectAll"},
 		},
 		Params: map[string]toolutil.ParamNote{
 			"volumeName": {Description: restoreVolumeNote + " With action restore the volume is created first when it no longer exists.", Example: exampleVolumeName},
@@ -139,7 +141,7 @@ var overlay = toolutil.Overlay{
 		NoNextSteps: "The answer is the archive itself, or a note that it is too large to return: nothing in it calls for another action.",
 	},
 	ActionUpload: {
-		Usage:          "Replaces the contents of a volume with a .tar.gz archive uploaded first with upload.session_create (kind volume-backup, target this volume) and upload.chunk_put. Pass its uploadId. Running containers using the volume are stopped first and restarted afterwards, and a safety backup is taken before the contents are replaced. " + arcaneWriterNote + " A session made for another target volume is refused with 403, and an incomplete one is refused. composeVolume {project, key, driver, labels, external} creates the volume first instead (no stop and no safety backup then, and the new volume is removed again if the restore fails), labeled as that Compose project's volume key, which needs volumes:create and fails with 409 if the volume exists. Needs volumes:upload.",
+		Usage:          "Replaces the contents of a volume with a .tar.gz archive uploaded first with upload.session_create (kind volume-backup, target this volume) and upload.chunk_put. Pass its uploadId. Running containers using the volume are stopped first and restarted afterwards, and a safety backup is taken before the contents are replaced. " + arcaneWriterNote + " A session made for another target volume is refused with 403, and an incomplete one is refused. An upload that is not a .tar.gz archive is refused with 400 invalid archive before any container is stopped (500 on Arcane older than v3.5.0), and uses the session up: upload the file again in a new one. composeVolume {project, key, driver, labels, external} creates the volume first instead (no stop and no safety backup then, and the new volume is removed again if the restore fails), labeled as that Compose project's volume key, which needs volumes:create and fails with 409 if the volume exists. Needs volumes:upload.",
 		Aliases:        []string{"import volume archive"},
 		RelatedActions: []string{"upload.session_create", "upload.chunk_put", ActionDownload, ActionRestore},
 		ConfirmNote: &toolutil.ConfirmNote{

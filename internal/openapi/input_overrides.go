@@ -23,14 +23,15 @@ type inputOverride struct {
 // own decoder reads durations as integer nanoseconds, which makes Huma
 // declare the property without a type. The handler still decodes it into
 // swarm.ServiceSpec (decodeServiceSpec, swarm/children/services/service.go
-// at v3.3.1), so the input schema keeps the ServiceSpec component the
-// document also serves in SwarmServiceInspect.spec, as Arcane v3.2.1
-// declared it.
+// at v3.3.1), so the input schema keeps the component the document also
+// serves in SwarmServiceInspect.spec, as Arcane v3.2.1 declared it. Arcane
+// v3.5.0 renamed that component from ServiceSpec to SwarmServiceSpec, with
+// the same shape.
 const serviceSpecUntyped = "Arcane v3.3.0 (#5228) declares spec untyped, but its handler decodes a Docker ServiceSpec"
 
 // inputOverrides is the table, one row per component property.
 var inputOverrides = []inputOverride{
-	{Component: "SwarmServiceUpdateRequest", Property: "spec", Ref: "ServiceSpec", Reason: serviceSpecUntyped},
+	{Component: "SwarmServiceUpdateRequest", Property: "spec", Ref: "SwarmServiceSpec", Reason: serviceSpecUntyped},
 }
 
 // inputComponents returns the components input schemas are derived from:

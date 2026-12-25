@@ -184,10 +184,10 @@ func TestUsage_V321Facts(t *testing.T) {
 		{notification.ActionSettingsGet, "or a name that is no provider, fails with 404"},
 		// CreateOrUpdateSettings checks (service.go:336-361, :432-461).
 		{notification.ActionSettingsUpsert, "a credential field and the host (smtpHost for email), blank or left out, and a left-out events map keep the stored values"},
-		{notification.ActionSettingsUpsert, "To clear a stored credential, delete the provider and save it again"},
+		{notification.ActionSettingsUpsert, "To clear another stored credential, delete the provider and save it again"},
 		{notification.ActionSettingsUpsert, "and each toAddresses entry must be a valid address"},
 		{notification.ActionSettingsUpsert, "an enabled telegram chat ID written chat:topic needs a positive topic number"},
-		{notification.ActionSettingsUpsert, "A field of the wrong type fails with 500 for generic"},
+		{notification.ActionSettingsUpsert, "a field of the wrong type is refused for generic"},
 		{notification.ActionSettingsUpsert, "so every call asks for confirmation"},
 		{notification.ActionSettingsDelete, "Reports success even when the provider was never saved"},
 		// TestNotification uses environment "0" and send, not notifyEnabledProviders.
@@ -252,7 +252,7 @@ func TestV341Facts(t *testing.T) {
 			"project.deploy with action up and swarm_stack.deploy raise none", "at most one per container and event every 5 minutes",
 		}, events...)},
 		{"settings_get usage", lookup(t, notification.ActionSettingsGet).Usage, []string{defaults, "subjectTemplate and bodyTemplate (since Arcane v3.4.0)"}},
-		{"settings_upsert usage", lookup(t, notification.ActionSettingsUpsert).Usage, append([]string{defaults, dated, "To change how emails look (since Arcane v3.4.0)", "enabled or not (the answer says why one does not)", "fails with 500 for generic, for email, and for an enabled telegram"}, events...)},
+		{"settings_upsert usage", lookup(t, notification.ActionSettingsUpsert).Usage, append([]string{defaults, dated, "To change how emails look (since Arcane v3.4.0)", "enabled or not (the answer says why one does not)", "refused for generic, for email, and for an enabled telegram"}, events...)},
 		{"settings_upsert config", lookup(t, notification.ActionSettingsUpsert).ParamNotes["config"].Description, append([]string{defaults, dated, "since Arcane v3.4.0 subjectTemplate and bodyTemplate", "leaving them out of a save drops the stored ones"}, events...)},
 		{"dispatch usage", lookup(t, notification.ActionDispatch).Usage, []string{"a deployment reaches only providers that set deployment_successful or deployment_failed to true"}},
 		{"dispatch kind", lookup(t, notification.ActionDispatch).ParamNotes["kind"].Description, []string{"deployment_successful or deployment_failed set to true (both are off by default)"}},
@@ -274,6 +274,39 @@ func TestV341Facts(t *testing.T) {
 				if strings.Contains(text, stale) {
 					t.Errorf("%s serves %q in %q", s.ID, stale, text)
 				}
+			}
+		}
+	}
+}
+
+// TestV350Facts pins what notification.settings_upsert says of Arcane
+// v3.5.0: ntfy's password null and blank host
+// (encryptNotificationConfigCredentials, service.go:452-536), the refusal of
+// a wrong type that names the field, and the new config keys.
+func TestV350Facts(t *testing.T) {
+	s := lookup(t, notification.ActionSettingsUpsert)
+	if s.ConfirmNote == nil {
+		t.Fatal("notification.settings_upsert asks for no confirmation")
+	}
+	for _, c := range []struct {
+		name, text string
+		want       []string
+	}{
+		{"usage", s.Usage, []string{
+			"password null clears the stored password (blank still keeps it)", "a blank host becomes ntfy.sh, the default, while one left out is kept",
+			"the answer names the field, where Arcane older than v3.5.0 fails with 500 and no reason",
+		}},
+		{"config", s.ParamNotes["config"].Description, []string{
+			"ntfy host (blank becomes ntfy.sh since Arcane v3.5.0)", "password (null clears the stored one since Arcane v3.5.0)",
+			"pushover token, user, devices, priority, autoPriority", "gotify host, port, token, path, priority, autoPriority",
+			"autoPriority true (since Arcane v3.5.0) ignores priority", "insecureSkipVerify (HTTPS without checking the certificate",
+			"(since Arcane v3.5.0 password null of ntfy clears it)",
+		}},
+		{"confirmation", s.ConfirmNote.Text, []string{"Since Arcane v3.5.0 a blank ntfy host becomes ntfy.sh instead, and a null ntfy password clears the stored one"}},
+	} {
+		for _, w := range c.want {
+			if !strings.Contains(c.text, w) {
+				t.Errorf("%s lacks %q:\n%s", c.name, w, c.text)
 			}
 		}
 	}

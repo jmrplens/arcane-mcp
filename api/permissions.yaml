@@ -24,13 +24,13 @@
 # narrowed when the handler takes fewer. What a handler checks beyond its
 # route is in permission-notes.yaml.
 #
-# 536 actions: 441 need a permission, 25 a global administrator, 39 a
-# signed-in caller, 31 no authentication. 242 permissions, 157 of them
+# 549 actions: 445 need a permission, 34 a global administrator, 39 a
+# signed-in caller, 31 no authentication. 245 permissions, 160 of them
 # environment-scoped.
-# Credentials: 308 api_key+environment_token+session, 181 api_key+session, 1 environment_token, 15 session.
+# Credentials: 310 api_key+environment_token+session, 191 api_key+session, 1 environment_token, 16 session.
 # 1 with a permission only a global grant satisfies, 15 with permissions chosen
 # by an argument.
-arcane: v3.4.2
+arcane: v3.5.0
 permissions:
   activities:cancel: {scope: environment, roles: [role_admin, role_deployer, role_editor, role_no_shell_editor]}
   activities:delete: {scope: environment, roles: [role_admin, role_editor, role_no_shell_editor]}
@@ -131,6 +131,9 @@ permissions:
   notifications:read: {scope: global, roles: [role_admin, role_editor, role_no_shell_editor]}
   notifications:test: {scope: global, roles: [role_admin, role_editor, role_no_shell_editor]}
   notifications:update: {scope: global, roles: [role_admin, role_editor, role_no_shell_editor]}
+  plugins:execute: {scope: environment, roles: [role_admin, role_plugin_user]}
+  plugins:list: {scope: environment, roles: [role_admin, role_plugin_user]}
+  plugins:read: {scope: environment, roles: [role_admin, role_plugin_user]}
   podman-kube:create: {scope: environment, roles: [role_admin, role_editor, role_no_shell_editor]}
   podman-kube:delete: {scope: environment, roles: [role_admin, role_editor, role_no_shell_editor]}
   podman-kube:read: {scope: environment, roles: [role_admin, role_editor, role_no_shell_editor]}
@@ -297,19 +300,19 @@ actions:
   app_image.upload_favicon: {access: permission, permissions: [settings:update], credentials: [api_key, session], routes: [upload-favicon], sources: [backend/internal/appimages/module.go:74]}
   app_image.upload_logo: {access: permission, permissions: [settings:update], credentials: [api_key, session], routes: [upload-logo], sources: [backend/internal/appimages/module.go:42]}
   app_image.upload_pwa_icon: {access: permission, permissions: [settings:update], credentials: [api_key, session], routes: [upload-pwa-icon], sources: [backend/internal/appimages/module.go:116]}
-  auth.avatar_delete: {access: authenticated, credentials: [api_key, environment_token, session], routes: [delete-my-avatar], sources: [backend/internal/auth/module.go:186]}
-  auth.avatar_upload: {access: authenticated, credentials: [api_key, environment_token, session], routes: [upload-my-avatar], sources: [backend/internal/auth/module.go:163]}
-  auth.backdrop_delete: {access: authenticated, credentials: [api_key, environment_token, session], routes: [delete-my-backdrop], sources: [backend/internal/auth/module.go:231]}
-  auth.backdrop_get: {access: authenticated, credentials: [api_key, environment_token, session], routes: [get-my-backdrop], sources: [backend/internal/auth/module.go:196]}
-  auth.backdrop_upload: {access: authenticated, credentials: [api_key, environment_token, session], routes: [upload-my-backdrop], sources: [backend/internal/auth/module.go:206]}
-  auth.bootstrap: {access: authenticated, credentials: [api_key, environment_token, session], routes: [get-session-bootstrap], sources: [backend/internal/auth/module.go:113]}
-  auth.change_password: {access: authenticated, credentials: [api_key, environment_token, session], routes: [change-password], sources: [backend/internal/auth/module.go:133]}
-  auth.login: {access: public, routes: [login], sources: [backend/internal/auth/module.go:83]}
-  auth.logout: {access: public, routes: [logout], sources: [backend/internal/auth/module.go:93]}
-  auth.logout_other_sessions: {access: authenticated, credentials: [api_key, environment_token, session], routes: [logout-all-other-sessions], sources: [backend/internal/auth/module.go:143]}
-  auth.me: {access: authenticated, credentials: [api_key, environment_token, session], routes: [get-current-user], sources: [backend/internal/auth/module.go:103]}
-  auth.profile_update: {access: authenticated, credentials: [api_key, environment_token, session], routes: [update-my-profile], sources: [backend/internal/auth/module.go:153]}
-  auth.refresh: {access: public, routes: [refresh-token], sources: [backend/internal/auth/module.go:123]}
+  auth.avatar_delete: {access: authenticated, credentials: [api_key, environment_token, session], routes: [delete-my-avatar], sources: [backend/internal/auth/module.go:178]}
+  auth.avatar_upload: {access: authenticated, credentials: [api_key, environment_token, session], routes: [upload-my-avatar], sources: [backend/internal/auth/module.go:155]}
+  auth.backdrop_delete: {access: authenticated, credentials: [api_key, environment_token, session], routes: [delete-my-backdrop], sources: [backend/internal/auth/module.go:223]}
+  auth.backdrop_get: {access: authenticated, credentials: [api_key, environment_token, session], routes: [get-my-backdrop], sources: [backend/internal/auth/module.go:188]}
+  auth.backdrop_upload: {access: authenticated, credentials: [api_key, environment_token, session], routes: [upload-my-backdrop], sources: [backend/internal/auth/module.go:198]}
+  auth.bootstrap: {access: authenticated, credentials: [api_key, environment_token, session], routes: [get-session-bootstrap], sources: [backend/internal/auth/module.go:105]}
+  auth.change_password: {access: authenticated, credentials: [api_key, environment_token, session], routes: [change-password], sources: [backend/internal/auth/module.go:125]}
+  auth.login: {access: public, routes: [login], sources: [backend/internal/auth/module.go:75]}
+  auth.logout: {access: public, routes: [logout], sources: [backend/internal/auth/module.go:85]}
+  auth.logout_other_sessions: {access: authenticated, credentials: [api_key, environment_token, session], routes: [logout-all-other-sessions], sources: [backend/internal/auth/module.go:135]}
+  auth.me: {access: authenticated, credentials: [api_key, environment_token, session], routes: [get-current-user], sources: [backend/internal/auth/module.go:95]}
+  auth.profile_update: {access: authenticated, credentials: [api_key, environment_token, session], routes: [update-my-profile], sources: [backend/internal/auth/module.go:145]}
+  auth.refresh: {access: public, routes: [refresh-token], sources: [backend/internal/auth/module.go:115]}
   backup.browse_files: {access: permission, permissions: [system-backups:read], credentials: [api_key, session], routes: [browse-system-backup-files], sources: [backend/internal/system/children/backup/module.go:197]}
   backup.create: {access: permission, permissions: [system-backups:create], credentials: [api_key, session], routes: [create-system-backup], sources: [backend/internal/system/children/backup/module.go:149]}
   backup.delete: {access: permission, permissions: [system-backups:delete], credentials: [api_key, session], routes: [delete-system-backup], sources: [backend/internal/system/children/backup/module.go:225]}
@@ -342,26 +345,26 @@ actions:
   build.workspace_update: {access: permission, permissions: [build-workspaces:read], credentials: [api_key, environment_token, session], routes: [update-build-workspace], sources: [backend/internal/build/children/workspace/module.go:47]}
   build.workspace_upload: {access: permission, permissions: [build-workspaces:create], credentials: [api_key, environment_token, session], routes: [upload-build-workspace-file], sources: [backend/internal/build/children/workspace/module.go:58]}
   container.attach: {access: permission, permissions: [containers:exec], credentials: [api_key, environment_token, session], routes: [ws-container-attach], sources: [backend/api/ws/proxy_permissions.go:44]}
-  container.commit: {access: permission, permissions: [images:commit], credentials: [api_key, environment_token, session], routes: [commit-container], sources: [backend/internal/container/module.go:140]}
-  container.counts: {access: permission, permissions: [containers:list], credentials: [api_key, environment_token, session], routes: [container-status-counts], sources: [backend/internal/container/module.go:76]}
-  container.create: {access: permission, permissions: [containers:create], credentials: [api_key, environment_token, session], routes: [create-container], sources: [backend/internal/container/module.go:86]}
-  container.delete: {access: permission, permissions: [containers:delete], credentials: [api_key, environment_token, session], routes: [delete-container], sources: [backend/internal/container/module.go:190]}
-  container.edit: {access: permission, permissions: [containers:update], credentials: [api_key, environment_token, session], routes: [edit-container], sources: [backend/internal/container/module.go:180]}
-  container.edit_config: {access: permission, permissions: [containers:read], credentials: [api_key, environment_token, session], routes: [get-container-edit-config], sources: [backend/internal/container/module.go:170]}
+  container.commit: {access: permission, permissions: [images:commit], credentials: [api_key, environment_token, session], routes: [commit-container], sources: [backend/internal/container/module.go:145]}
+  container.counts: {access: permission, permissions: [containers:list], credentials: [api_key, environment_token, session], routes: [container-status-counts], sources: [backend/internal/container/module.go:81]}
+  container.create: {access: permission, permissions: [containers:create], credentials: [api_key, environment_token, session], routes: [create-container], sources: [backend/internal/container/module.go:91]}
+  container.delete: {access: permission, permissions: [containers:delete], credentials: [api_key, environment_token, session], routes: [delete-container], sources: [backend/internal/container/module.go:195]}
+  container.edit: {access: permission, permissions: [containers:update], credentials: [api_key, environment_token, session], routes: [edit-container], sources: [backend/internal/container/module.go:185]}
+  container.edit_config: {access: permission, permissions: [containers:read], credentials: [api_key, environment_token, session], routes: [get-container-edit-config], sources: [backend/internal/container/module.go:175]}
   container.exec: {access: permission, permissions: [containers:exec], credentials: [api_key, environment_token, session], routes: [ws-container-terminal], sources: [backend/api/ws/proxy_permissions.go:38]}
-  container.generate_compose: {access: permission, permissions: [containers:read], credentials: [api_key, environment_token, session], routes: [generate-compose], sources: [backend/internal/container/module.go:160]}
-  container.get: {access: permission, permissions: [containers:read], credentials: [api_key, environment_token, session], routes: [get-container], sources: [backend/internal/container/module.go:95]}
-  container.lifecycle: {access: permission, permissions: [containers:kill, containers:pause, containers:restart, containers:start, containers:stop], argument: action, values: {kill: [containers:kill], pause: [containers:pause], restart: [containers:restart], start: [containers:start], stop: [containers:stop], unpause: [containers:pause]}, credentials: [api_key, environment_token, session], routes: [container-action], sources: [backend/internal/container/module.go:123]}
-  container.list: {access: permission, permissions: [containers:list], credentials: [api_key, environment_token, session], routes: [list-containers], sources: [backend/internal/container/module.go:65]}
+  container.generate_compose: {access: permission, permissions: [containers:read], credentials: [api_key, environment_token, session], routes: [generate-compose], sources: [backend/internal/container/module.go:165]}
+  container.get: {access: permission, permissions: [containers:read], credentials: [api_key, environment_token, session], routes: [get-container], sources: [backend/internal/container/module.go:100]}
+  container.lifecycle: {access: permission, permissions: [containers:kill, containers:pause, containers:restart, containers:start, containers:stop], argument: action, values: {kill: [containers:kill], pause: [containers:pause], restart: [containers:restart], start: [containers:start], stop: [containers:stop], unpause: [containers:pause]}, credentials: [api_key, environment_token, session], routes: [container-action], sources: [backend/internal/container/module.go:128]}
+  container.list: {access: permission, permissions: [containers:list], credentials: [api_key, environment_token, session], routes: [list-containers], sources: [backend/internal/container/module.go:70]}
   container.logs: {access: permission, permissions: [containers:logs], credentials: [api_key, environment_token, session], routes: [ws-container-logs], sources: [backend/api/ws/proxy_permissions.go:26]}
-  container.logs_download: {access: permission, permissions: [containers:logs], credentials: [api_key, environment_token, session], routes: [download-container-logs], sources: [backend/internal/container/module.go:199]}
+  container.logs_download: {access: permission, permissions: [containers:logs], credentials: [api_key, environment_token, session], routes: [download-container-logs], sources: [backend/internal/container/module.go:204]}
   container.metrics: {access: permission, permissions: [containers:read], credentials: [api_key, environment_token, session], routes: [get-container-metrics], sources: [backend/internal/metrics/module.go:38]}
-  container.processes: {access: permission, permissions: [containers:read], credentials: [api_key, environment_token, session], routes: [get-container-processes], sources: [backend/internal/container/module.go:113]}
-  container.redeploy: {access: permission, permissions: [containers:redeploy], credentials: [api_key, environment_token, session], routes: [redeploy-container], sources: [backend/internal/container/module.go:150]}
-  container.set_auto_update: {access: permission, permissions: [containers:autoupdate], credentials: [api_key, environment_token, session], routes: [set-container-auto-update], sources: [backend/internal/container/module.go:209]}
+  container.processes: {access: permission, permissions: [containers:read], credentials: [api_key, environment_token, session], routes: [get-container-processes], sources: [backend/internal/container/module.go:118]}
+  container.redeploy: {access: permission, permissions: [containers:redeploy], credentials: [api_key, environment_token, session], routes: [redeploy-container], sources: [backend/internal/container/module.go:155]}
+  container.set_auto_update: {access: permission, permissions: [containers:autoupdate], credentials: [api_key, environment_token, session], routes: [set-container-auto-update], sources: [backend/internal/container/module.go:214]}
   container.stats: {access: permission, permissions: [containers:read], credentials: [api_key, environment_token, session], routes: [ws-container-stats], sources: [backend/api/ws/proxy_permissions.go:32]}
   container.stats_all: {access: permission, permissions: [containers:read], credentials: [api_key, environment_token, session], routes: [ws-containers-stats], sources: [backend/api/ws/proxy_permissions.go:20]}
-  container.swarm_task_hostnames: {access: permission, permissions: [containers:read], credentials: [api_key, environment_token, session], routes: [get-swarm-task-hostnames], sources: [backend/internal/container/module.go:104]}
+  container.swarm_task_hostnames: {access: permission, permissions: [containers:read], credentials: [api_key, environment_token, session], routes: [get-swarm-task-hostnames], sources: [backend/internal/container/module.go:109]}
   diagnostics.actors: {access: permission, permissions: [diagnostics:read], credentials: [api_key, session], routes: [get-environment-actor-diagnostics], sources: [backend/api/handlers/diagnostics.go:40]}
   diagnostics.actors_stream: {access: permission, permissions: [diagnostics:read], credentials: [api_key, session], routes: [ws-diagnostics-actors-stream], sources: [backend/api/ws/diagnostics.go:58]}
   diagnostics.goroutines: {access: permission, permissions: [diagnostics:read], credentials: [api_key, session], routes: [get-environment-goroutine-diagnostics], sources: [backend/api/handlers/diagnostics.go:50]}
@@ -406,19 +409,20 @@ actions:
   federated_credential.list: {access: permission, permissions: [federated:list], credentials: [api_key, session], routes: [list-federated-credentials], sources: [backend/internal/federated/module.go:29]}
   federated_credential.token_exchange: {access: public, routes: [federated-token-exchange], sources: [backend/internal/federated/module.go:18]}
   federated_credential.update: {access: permission, permissions: [federated:update], credentials: [api_key, session], routes: [update-federated-credential], sources: [backend/internal/federated/module.go:59]}
-  git_repository.branches: {access: permission, permissions: [git-repositories:read], credentials: [api_key, session], routes: [listGitRepositoryBranches], sources: [backend/internal/gitrepo/module.go:148]}
-  git_repository.browse_files: {access: permission, permissions: [git-repositories:read], credentials: [api_key, session], routes: [browseGitRepositoryFiles], sources: [backend/internal/gitrepo/module.go:161]}
-  git_repository.create: {access: permission, permissions: [git-repositories:create], credentials: [api_key, session], routes: [createGitRepository], sources: [backend/internal/gitrepo/module.go:79]}
-  git_repository.credential_create: {access: permission, permissions: [git-repositories:create], credentials: [api_key, session], routes: [createGitCredential], sources: [backend/internal/gitrepo/module.go:47]}
-  git_repository.credential_delete: {access: permission, permissions: [git-repositories:delete], credentials: [api_key, session], routes: [deleteGitCredential], sources: [backend/internal/gitrepo/module.go:59]}
+  git_repository.branches: {access: permission, permissions: [git-repositories:read], credentials: [api_key, session], routes: [listGitRepositoryBranches], sources: [backend/internal/gitrepo/module.go:154]}
+  git_repository.browse_files: {access: permission, permissions: [git-repositories:read], credentials: [api_key, session], routes: [browseGitRepositoryFiles], sources: [backend/internal/gitrepo/module.go:167]}
+  git_repository.create: {access: permission, permissions: [git-repositories:create], credentials: [api_key, session], routes: [createGitRepository], sources: [backend/internal/gitrepo/module.go:85]}
+  git_repository.credential_create: {access: permission, permissions: [git-repositories:create], credentials: [api_key, session], routes: [createGitCredential], sources: [backend/internal/gitrepo/module.go:53]}
+  git_repository.credential_delete: {access: permission, permissions: [git-repositories:delete], credentials: [api_key, session], routes: [deleteGitCredential], sources: [backend/internal/gitrepo/module.go:65]}
   git_repository.credential_list: {access: permission, permissions: [git-repositories:read], credentials: [api_key, session], routes: [listGitCredentials], sources: [backend/internal/gitrepo/module.go:41]}
-  git_repository.credential_update: {access: permission, permissions: [git-repositories:update], credentials: [api_key, session], routes: [updateGitCredential], sources: [backend/internal/gitrepo/module.go:53]}
-  git_repository.delete: {access: permission, permissions: [git-repositories:delete], credentials: [api_key, session], routes: [deleteGitRepository], sources: [backend/internal/gitrepo/module.go:118]}
-  git_repository.get: {access: permission, permissions: [git-repositories:read], credentials: [api_key, session], routes: [getGitRepository], sources: [backend/internal/gitrepo/module.go:92]}
-  git_repository.list: {access: permission, permissions: [git-repositories:list], credentials: [api_key, session], routes: [listGitRepositories], sources: [backend/internal/gitrepo/module.go:66]}
-  git_repository.sync: {access: permission, permissions: [git-repositories:sync], credentials: [api_key, session], routes: [syncGitRepositories], sources: [backend/internal/gitrepo/module.go:174]}
-  git_repository.test: {access: permission, permissions: [git-repositories:test], credentials: [api_key, session], routes: [gitRepositoryAction], sources: [backend/internal/gitrepo/module.go:131]}
-  git_repository.update: {access: permission, permissions: [git-repositories:update], credentials: [api_key, session], routes: [updateGitRepository], sources: [backend/internal/gitrepo/module.go:105]}
+  git_repository.credential_public_key: {access: permission, permissions: [git-repositories:read], credentials: [api_key, session], routes: [getGitCredentialPublicKey], sources: [backend/internal/gitrepo/module.go:47]}
+  git_repository.credential_update: {access: permission, permissions: [git-repositories:update], credentials: [api_key, session], routes: [updateGitCredential], sources: [backend/internal/gitrepo/module.go:59]}
+  git_repository.delete: {access: permission, permissions: [git-repositories:delete], credentials: [api_key, session], routes: [deleteGitRepository], sources: [backend/internal/gitrepo/module.go:124]}
+  git_repository.get: {access: permission, permissions: [git-repositories:read], credentials: [api_key, session], routes: [getGitRepository], sources: [backend/internal/gitrepo/module.go:98]}
+  git_repository.list: {access: permission, permissions: [git-repositories:list], credentials: [api_key, session], routes: [listGitRepositories], sources: [backend/internal/gitrepo/module.go:72]}
+  git_repository.sync: {access: permission, permissions: [git-repositories:sync], credentials: [api_key, session], routes: [syncGitRepositories], sources: [backend/internal/gitrepo/module.go:180]}
+  git_repository.test: {access: permission, permissions: [git-repositories:test], credentials: [api_key, session], routes: [gitRepositoryAction], sources: [backend/internal/gitrepo/module.go:137]}
+  git_repository.update: {access: permission, permissions: [git-repositories:update], credentials: [api_key, session], routes: [updateGitRepository], sources: [backend/internal/gitrepo/module.go:111]}
   gitops.backup_history: {access: permission, permissions: [gitops:read], credentials: [api_key, environment_token, session], routes: [listGitOpsBackupHistory], sources: [backend/internal/gitops/module.go:174]}
   gitops.backup_preview: {access: permission, permissions: [gitops:read], credentials: [api_key, environment_token, session], routes: [previewGitOpsBackup], sources: [backend/internal/gitops/module.go:160]}
   gitops.backup_resolve_conflict: {access: permission, permissions: [gitops:read], credentials: [api_key, environment_token, session], routes: [resolveGitOpsBackupConflict], sources: [backend/internal/gitops/module.go:202]}
@@ -529,6 +533,15 @@ actions:
   passkey.step_up_begin: {access: authenticated, credentials: [session], routes: [begin-passkey-step-up], sources: [backend/internal/passkey/module.go:147]}
   passkey.step_up_finish: {access: authenticated, credentials: [session], routes: [finish-passkey-step-up], sources: [backend/internal/passkey/module.go:155]}
   passkey.step_up_password: {access: authenticated, credentials: [session], routes: [password-step-up], sources: [backend/internal/passkey/module.go:163]}
+  plugin.call: {access: permission, permissions: [plugins:execute], credentials: [api_key, environment_token, session], routes: [call-plugin], sources: [backend/internal/plugin/module.go:39]}
+  plugin.import: {access: admin, credentials: [api_key, session], routes: [import-plugin], sources: [backend/internal/plugin/module.go:98]}
+  plugin.install: {access: admin, credentials: [api_key, session], routes: [install-plugin], sources: [backend/internal/plugin/module.go:116]}
+  plugin.list: {access: permission, permissions: [plugins:list], credentials: [api_key, environment_token, session], routes: [list-plugins], sources: [backend/internal/plugin/module.go:22]}
+  plugin.page_get: {access: permission, permissions: [plugins:read], credentials: [api_key, environment_token, session], routes: [get-plugin-page], sources: [backend/internal/plugin/module.go:31]}
+  plugin.registry_change: {access: admin, credentials: [api_key, session], routes: [change-plugin-registry], sources: [backend/internal/plugin/module.go:89]}
+  plugin.sign_in_provider_set: {access: admin, credentials: [api_key, session], routes: [select-sign-in-provider], sources: [backend/internal/plugin/module.go:72]}
+  plugin.store_list: {access: admin, credentials: [api_key, session], routes: [plugin-store], sources: [backend/internal/plugin/module.go:81]}
+  plugin.uninstall: {access: admin, credentials: [api_key, session], routes: [uninstall-plugin], sources: [backend/internal/plugin/module.go:108]}
   podman.auto_update_run: {access: permission, permissions: [podman:autoupdate], credentials: [api_key, environment_token, session], routes: [run-podman-autoupdate], sources: [backend/internal/podman/module.go:51]}
   podman.info: {access: permission, permissions: [podman:read], credentials: [api_key, environment_token, session], routes: [get-podman-info], sources: [backend/internal/podman/module.go:48]}
   podman.kube_down: {access: permission, permissions: [podman-kube:delete], credentials: [api_key, environment_token, session], routes: [down-podman-kube], sources: [backend/internal/podman/children/kube/module.go:21]}
@@ -558,37 +571,37 @@ actions:
   podman_secret.list: {access: permission, permissions: [podman-secrets:list], credentials: [api_key, environment_token, session], routes: [list-podman-secrets], sources: [backend/internal/podman/children/secrets/module.go:18]}
   podman_secret.update: {access: permission, permissions: [podman-secrets:update], credentials: [api_key, environment_token, session], routes: [update-podman-secret], sources: [backend/internal/podman/children/secrets/module.go:32]}
   port.list: {access: permission, permissions: [containers:list], credentials: [api_key, environment_token, session], routes: [list-ports], sources: [backend/internal/port/module.go:16]}
-  project.build: {access: permission, permissions: [projects:deploy], credentials: [api_key, environment_token, session], routes: [build-project-images], sources: [backend/internal/project/module.go:559]}
-  project.compose: {access: permission, permissions: [projects:read], credentials: [api_key, environment_token, session], routes: [get-project-compose], sources: [backend/internal/project/module.go:479]}
-  project.counts: {access: permission, permissions: [projects:list], credentials: [api_key, environment_token, session], routes: [get-project-status-counts], sources: [backend/internal/project/module.go:312]}
-  project.create: {access: permission, permissions: [projects:create], credentials: [api_key, environment_token, session], routes: [create-project], sources: [backend/internal/project/module.go:398]}
-  project.deploy: {access: permission, permissions: [projects:deploy], credentials: [api_key, environment_token, session], routes: [deploy-project], sources: [backend/internal/project/module.go:367]}
-  project.destroy: {access: permission, permissions: [projects:delete], credentials: [api_key, environment_token, session], routes: [destroy-project], sources: [backend/internal/project/module.go:529]}
-  project.directories: {access: permission, permissions: [environment-settings:read, projects:list], argument: view, values: {projects: [projects:list], settings: [environment-settings:read]}, credentials: [api_key, environment_token, session], routes: [list-project-directories], sources: [backend/internal/project/module.go:323]}
-  project.export: {access: permission, permissions: [projects:export], credentials: [api_key, environment_token, session], routes: [export-project-archive], sources: [backend/internal/project/module.go:457]}
-  project.export_options: {access: permission, permissions: [projects:export], credentials: [api_key, environment_token, session], routes: [get-project-export-options], sources: [backend/internal/project/module.go:447]}
-  project.get: {access: permission, permissions: [projects:read], credentials: [api_key, environment_token, session], routes: [get-project], sources: [backend/internal/project/module.go:469]}
-  project.import: {access: permission, permissions: [projects:create], credentials: [api_key, environment_token, session], routes: [import-project-archive], sources: [backend/internal/project/module.go:423]}
-  project.job_run: {access: permission, permissions: [projects:jobs:run], credentials: [api_key, environment_token, session], routes: [run-project-job], sources: [backend/internal/project/module.go:549]}
-  project.lifecycle: {access: permission, permissions: [projects:archive, projects:down, projects:restart, projects:update], argument: action, values: {archive: [projects:archive], down: [projects:down], restart: [projects:restart], unarchive: [projects:archive], updateservices: [projects:update]}, credentials: [api_key, environment_token, session], routes: [project-action], sources: [backend/internal/project/module.go:382]}
-  project.list: {access: permission, permissions: [projects:list], credentials: [api_key, environment_token, session], routes: [list-projects], sources: [backend/internal/project/module.go:301]}
+  project.build: {access: permission, permissions: [projects:deploy], credentials: [api_key, environment_token, session], routes: [build-project-images], sources: [backend/internal/project/module.go:572]}
+  project.compose: {access: permission, permissions: [projects:read], credentials: [api_key, environment_token, session], routes: [get-project-compose], sources: [backend/internal/project/module.go:492]}
+  project.counts: {access: permission, permissions: [projects:list], credentials: [api_key, environment_token, session], routes: [get-project-status-counts], sources: [backend/internal/project/module.go:325]}
+  project.create: {access: permission, permissions: [projects:create], credentials: [api_key, environment_token, session], routes: [create-project], sources: [backend/internal/project/module.go:411]}
+  project.deploy: {access: permission, permissions: [projects:deploy], credentials: [api_key, environment_token, session], routes: [deploy-project], sources: [backend/internal/project/module.go:380]}
+  project.destroy: {access: permission, permissions: [projects:delete], credentials: [api_key, environment_token, session], routes: [destroy-project], sources: [backend/internal/project/module.go:542]}
+  project.directories: {access: permission, permissions: [environment-settings:read, projects:list], argument: view, values: {projects: [projects:list], settings: [environment-settings:read]}, credentials: [api_key, environment_token, session], routes: [list-project-directories], sources: [backend/internal/project/module.go:336]}
+  project.export: {access: permission, permissions: [projects:export], credentials: [api_key, environment_token, session], routes: [export-project-archive], sources: [backend/internal/project/module.go:470]}
+  project.export_options: {access: permission, permissions: [projects:export], credentials: [api_key, environment_token, session], routes: [get-project-export-options], sources: [backend/internal/project/module.go:460]}
+  project.get: {access: permission, permissions: [projects:read], credentials: [api_key, environment_token, session], routes: [get-project], sources: [backend/internal/project/module.go:482]}
+  project.import: {access: permission, permissions: [projects:create], credentials: [api_key, environment_token, session], routes: [import-project-archive], sources: [backend/internal/project/module.go:436]}
+  project.job_run: {access: permission, permissions: [projects:jobs:run], credentials: [api_key, environment_token, session], routes: [run-project-job], sources: [backend/internal/project/module.go:562]}
+  project.lifecycle: {access: permission, permissions: [projects:archive, projects:down, projects:restart, projects:update], argument: action, values: {archive: [projects:archive], down: [projects:down], restart: [projects:restart], unarchive: [projects:archive], updateservices: [projects:update]}, credentials: [api_key, environment_token, session], routes: [project-action], sources: [backend/internal/project/module.go:395]}
+  project.list: {access: permission, permissions: [projects:list], credentials: [api_key, environment_token, session], routes: [list-projects], sources: [backend/internal/project/module.go:314]}
   project.logs: {access: permission, permissions: [projects:logs], credentials: [api_key, environment_token, session], routes: [ws-project-logs], sources: [backend/api/ws/proxy_permissions.go:14]}
   project.metrics: {access: permission, permissions: [projects:read], credentials: [api_key, environment_token, session], routes: [get-project-metrics], sources: [backend/internal/metrics/module.go:49]}
-  project.references: {access: permission, permissions: [projects:list], credentials: [api_key, environment_token, session], routes: [list-project-references], sources: [backend/internal/project/module.go:347]}
-  project.revision_get: {access: permission, permissions: [projects:read], credentials: [api_key, environment_token, session], routes: [get-project-revision], sources: [backend/internal/project/module.go:499]}
-  project.revision_list: {access: permission, permissions: [projects:read], credentials: [api_key, environment_token, session], routes: [list-project-revisions], sources: [backend/internal/project/module.go:489]}
-  project.runtime: {access: permission, permissions: [projects:read], credentials: [api_key, environment_token, session], routes: [get-project-runtime], sources: [backend/internal/project/module.go:509]}
-  project.tags: {access: permission, permissions: [projects:list], credentials: [api_key, environment_token, session], routes: [list-project-tags], sources: [backend/internal/project/module.go:336]}
-  project.tags_update: {access: permission, permissions: [projects:update], credentials: [api_key, environment_token, session], routes: [update-project-tag], sources: [backend/internal/project/module.go:357]}
+  project.references: {access: permission, permissions: [projects:list], credentials: [api_key, environment_token, session], routes: [list-project-references], sources: [backend/internal/project/module.go:360]}
+  project.revision_get: {access: permission, permissions: [projects:read], credentials: [api_key, environment_token, session], routes: [get-project-revision], sources: [backend/internal/project/module.go:512]}
+  project.revision_list: {access: permission, permissions: [projects:read], credentials: [api_key, environment_token, session], routes: [list-project-revisions], sources: [backend/internal/project/module.go:502]}
+  project.runtime: {access: permission, permissions: [projects:read], credentials: [api_key, environment_token, session], routes: [get-project-runtime], sources: [backend/internal/project/module.go:522]}
+  project.tags: {access: permission, permissions: [projects:list], credentials: [api_key, environment_token, session], routes: [list-project-tags], sources: [backend/internal/project/module.go:349]}
+  project.tags_update: {access: permission, permissions: [projects:update], credentials: [api_key, environment_token, session], routes: [update-project-tag], sources: [backend/internal/project/module.go:370]}
   project.transfer: {access: permission, permissions: [projects:read], credentials: [api_key, environment_token, session], routes: [start-project-transfer], sources: [backend/internal/project/children/transfer/module.go:24]}
   project.transfer_preflight: {access: permission, permissions: [projects:read], credentials: [api_key, environment_token, session], routes: [preflight-project-transfer], sources: [backend/internal/project/children/transfer/module.go:14]}
   project.transfer_resource_create: {access: permission, permissions: [projects:read], credentials: [api_key, environment_token, session], routes: [create-project-transfer-resource], sources: [backend/internal/project/children/transfer/module.go:35]}
-  project.update: {access: permission, permissions: [projects:update], credentials: [api_key, environment_token, session], routes: [update-project], sources: [backend/internal/project/module.go:539]}
-  project.updates: {access: permission, permissions: [projects:read], credentials: [api_key, environment_token, session], routes: [get-project-updates], sources: [backend/internal/project/module.go:519]}
-  project.workspace_file_download: {access: permission, permissions: [projects:read], credentials: [api_key, environment_token, session], routes: [download-project-workspace-file], sources: [backend/internal/project/module.go:282]}
-  project.workspace_file_get: {access: permission, permissions: [projects:read], credentials: [api_key, environment_token, session], routes: [get-project-workspace-file], sources: [backend/internal/project/module.go:273]}
-  project.workspace_get: {access: permission, permissions: [projects:read], credentials: [api_key, environment_token, session], routes: [get-project-workspace], sources: [backend/internal/project/module.go:264]}
-  project.workspace_update: {access: permission, permissions: [projects:update], credentials: [api_key, environment_token, session], routes: [update-project-workspace], sources: [backend/internal/project/module.go:291]}
+  project.update: {access: permission, permissions: [projects:update], credentials: [api_key, environment_token, session], routes: [update-project], sources: [backend/internal/project/module.go:552]}
+  project.updates: {access: permission, permissions: [projects:read], credentials: [api_key, environment_token, session], routes: [get-project-updates], sources: [backend/internal/project/module.go:532]}
+  project.workspace_file_download: {access: permission, permissions: [projects:read], credentials: [api_key, environment_token, session], routes: [download-project-workspace-file], sources: [backend/internal/project/module.go:295]}
+  project.workspace_file_get: {access: permission, permissions: [projects:read], credentials: [api_key, environment_token, session], routes: [get-project-workspace-file], sources: [backend/internal/project/module.go:286]}
+  project.workspace_get: {access: permission, permissions: [projects:read], credentials: [api_key, environment_token, session], routes: [get-project-workspace], sources: [backend/internal/project/module.go:277]}
+  project.workspace_update: {access: permission, permissions: [projects:update], credentials: [api_key, environment_token, session], routes: [update-project-workspace], sources: [backend/internal/project/module.go:304]}
   project_backup.create: {access: permission, permissions: [projects:backup], credentials: [api_key, environment_token, session], routes: [create-project-backup], sources: [backend/internal/project/children/backup/module.go:41]}
   project_backup.delete: {access: permission, permissions: [projects:backup], credentials: [api_key, environment_token, session], routes: [delete-project-backup], sources: [backend/internal/project/children/backup/module.go:70]}
   project_backup.get: {access: permission, permissions: [projects:read], credentials: [api_key, environment_token, session], routes: [get-project-backup], sources: [backend/internal/project/children/backup/module.go:61]}
@@ -597,7 +610,7 @@ actions:
   project_backup.policies_get: {access: permission, permissions: [projects:read], credentials: [api_key, environment_token, session], routes: [get-project-backup-policies], sources: [backend/internal/project/children/backup/children/policies/module.go:14]}
   project_backup.policies_update: {access: permission, permissions: [projects:backup], credentials: [api_key, environment_token, session], routes: [update-project-backup-policies], sources: [backend/internal/project/children/backup/children/policies/module.go:24]}
   project_backup.restore: {access: permission, permissions: [projects:restore], credentials: [api_key, environment_token, session], routes: [restore-project-backup], sources: [backend/internal/project/children/backup/module.go:80]}
-  project_backup.restore_as_new: {access: permission, permissions: [projects:create], credentials: [api_key, environment_token, session], routes: [restore-project-backup-as-new], sources: [backend/internal/project/module.go:435]}
+  project_backup.restore_as_new: {access: permission, permissions: [projects:create], credentials: [api_key, environment_token, session], routes: [restore-project-backup-as-new], sources: [backend/internal/project/module.go:448]}
   registry.create: {access: permission, permissions: [registries:create], credentials: [api_key, session], routes: [createContainerRegistry], sources: [backend/internal/registry/module.go:74]}
   registry.delete: {access: permission, permissions: [registries:delete], credentials: [api_key, session], routes: [deleteContainerRegistry], sources: [backend/internal/registry/module.go:124]}
   registry.get: {access: permission, permissions: [registries:read], credentials: [api_key, session], routes: [getContainerRegistry], sources: [backend/internal/registry/module.go:104]}
@@ -628,6 +641,9 @@ actions:
   s3_destination.test_configuration: {access: permission, permissions: [s3-destinations:test], credentials: [api_key, session], routes: [test-s3-destination-configuration], sources: [backend/internal/s3/module.go:82]}
   s3_destination.update: {access: permission, permissions: [s3-destinations:update], credentials: [api_key, session], routes: [update-s3-destination], sources: [backend/internal/s3/module.go:79]}
   s3_destination.usage: {access: permission, permissions: [s3-destinations:read], credentials: [api_key, session], routes: [get-s3-destination-usage], sources: [backend/internal/s3/module.go:107]}
+  scim.config: {access: admin, permissions: [settings:read], credentials: [api_key, session], routes: [get-scim-config], sources: [backend/internal/scim/module.go:76]}
+  scim.token_revoke: {access: admin, permissions: [settings:update], credentials: [api_key, session], routes: [revoke-scim-token], sources: [backend/internal/scim/module.go:97]}
+  scim.token_rotate: {access: admin, permissions: [settings:update], credentials: [session], routes: [rotate-scim-token], sources: [backend/internal/scim/module.go:87]}
   search.resources: {access: authenticated, credentials: [api_key, environment_token, session], routes: [search-resources], sources: [backend/internal/search/module.go:14]}
   server.app_version: {access: public, routes: [getAppVersion], sources: [backend/internal/version/module.go:20]}
   server.health: {access: public, routes: [health-check], sources: [backend/internal/health/module.go:22]}
@@ -663,7 +679,7 @@ actions:
   swarm_config.update: {access: permission, permissions: [swarm-configs:update], credentials: [api_key, environment_token, session], routes: [update-swarm-config], sources: [backend/internal/swarm/children/configs/module.go:60]}
   swarm_node.agent_binding_delete: {access: permission, permissions: [swarm-nodes:update], credentials: [api_key, environment_token, session], routes: [delete-swarm-node-agent-binding], sources: [backend/internal/swarm/children/nodes/module.go:90]}
   swarm_node.agent_binding_set: {access: permission, permissions: [swarm-nodes:update], credentials: [api_key, environment_token, session], routes: [put-swarm-node-agent-binding], sources: [backend/internal/swarm/children/nodes/module.go:75]}
-  swarm_node.agent_deployment_create: {access: permission, permissions: [swarm-nodes:update], credentials: [api_key, environment_token, session], routes: [get-swarm-node-agent-deployment], sources: [backend/internal/swarm/children/nodes/module.go:45]}
+  swarm_node.agent_deployment_create: {access: permission, permissions: [swarm-nodes:update], credentials: [api_key, session], routes: [get-swarm-node-agent-deployment], sources: [backend/internal/swarm/children/nodes/module.go:45]}
   swarm_node.agent_deployment_delete: {access: permission, permissions: [swarm-nodes:update], credentials: [api_key, environment_token, session], routes: [delete-swarm-node-agent-deployment], sources: [backend/internal/swarm/children/nodes/module.go:105]}
   swarm_node.agents_reconcile: {access: permission, permissions: [swarm-nodes:update], credentials: [api_key, environment_token, session], routes: [reconcile-swarm-node-agents], sources: [backend/internal/swarm/children/nodes/module.go:60]}
   swarm_node.delete: {access: permission, permissions: [swarm-nodes:delete], credentials: [api_key, environment_token, session], routes: [delete-swarm-node], sources: [backend/internal/swarm/children/nodes/module.go:135]}

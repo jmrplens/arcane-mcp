@@ -112,6 +112,12 @@ type ActionSpec struct {
 	// a destructive call (see ConfirmNote).
 	ConfirmNote *ConfirmNote
 	Idempotent  bool
+	// ArgsCheck, when set, refuses arguments the input schema accepts and
+	// this server must not send, with a reason that ends without a period
+	// (plugin.call's method $api). Dispatch runs it with the argument
+	// validation, so such a call is refused before a confirmation question
+	// or a safe-mode preview.
+	ArgsCheck func(args map[string]any) error
 	// ArgumentRefusals are the 401 answers Arcane gives this route for an
 	// argument the caller passed rather than for the request's credentials,
 	// told apart by Arcane's own wording (auth.change_password's "Current

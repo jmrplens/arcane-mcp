@@ -14,11 +14,12 @@ import (
 	"time"
 )
 
-// Scenarios of the notification domain on Arcane v3.4.1. Providers are
+// Scenarios of the notification domain on Arcane v3.5.0. Providers are
 // manager wide (one record per provider name, no environment) and send to
 // the outside world, so the scenarios use only manager a's generic webhook
-// provider (and, when nobody saved them, googlechat and email with enabled
-// false, the email one with an SMTP host that does not exist),
+// provider (and, when nobody saved them, googlechat, email and ntfy with
+// enabled false, the email one with an SMTP host that does not exist and
+// the ntfy one never tested),
 // pointed at a receiver of their own in the estate's daemon: a busybox
 // httpd whose CGI scripts log every request. They read the providers first
 // and refuse to run over a generic provider that is not theirs, and delete
@@ -52,6 +53,7 @@ type ntRun struct {
 	pushOff        bool   // mobile push is off on manager a: no dispatch queues a push
 	emailFree      bool   // no email provider is saved: the email refusal may run
 	chatFree       bool   // no googlechat provider is saved: the credential round trip may run
+	ntfyFree       bool   // no ntfy provider is saved: its password and host rules may run
 	repoID         string // the Git repository gitStack deploys from
 	swarmEnv       string // the estate's swarm environment, where gitStack deploys
 }
@@ -128,7 +130,11 @@ func ntSetup(t *testing.T) *ntRun {
 			t.Fatalf("manager a has the %s notification provider enabled: refusing to dispatch the scenario's events to a provider it did not save", Str(p, "provider"))
 		}
 	}
-	run := &ntRun{emailFree: FindItem(saved, "provider", "email") == nil, chatFree: FindItem(saved, "provider", "googlechat") == nil}
+	run := &ntRun{
+		emailFree: FindItem(saved, "provider", "email") == nil,
+		chatFree:  FindItem(saved, "provider", "googlechat") == nil,
+		ntfyFree:  FindItem(saved, "provider", "ntfy") == nil,
+	}
 	// Registered first, so they run last: nothing the scenario saved stays.
 	platformCleanup(h, "notification.settings_delete", map[string]any{"provider": "generic"})
 	if run.chatFree {
@@ -136,6 +142,9 @@ func ntSetup(t *testing.T) *ntRun {
 	}
 	if run.emailFree {
 		platformCleanup(h, "notification.settings_delete", map[string]any{"provider": "email"})
+	}
+	if run.ntfyFree {
+		platformCleanup(h, "notification.settings_delete", map[string]any{"provider": "ntfy"})
 	}
 	st := h.Must("mobile_push.status", nil)
 	if !strings.HasSuffix(Str(st, "relayUrl"), ":"+identityRelayPort) {
@@ -637,7 +646,7 @@ func (s *ntSurface) checks(t *T) {
 	ntFail(t, "notification.settings_upsert", map[string]any{"provider": "generic", "enabled": true, "config": bad}, true, "400", "payload template")
 	wrong := ntConfig(s.fail, nil)
 	wrong["method"] = 5
-	ntFail(t, "notification.settings_upsert", map[string]any{"provider": "generic", "enabled": true, "config": wrong}, true, "500", "Failed to update notification settings")
+	ntFail(t, "notification.settings_upsert", map[string]any{"provider": "generic", "enabled": true, "config": wrong}, true, "400", "failed to unmarshal Generic config", "method")
 	if got := t.Must("notification.settings_get", map[string]any{"provider": "generic"}); Str(got, "config.webhookUrl") != s.hook || Str(got, "config.method") != "POST" {
 		t.Fatalf("notification.settings_get after the refused saves = %v, want the stored config", got)
 	}
@@ -768,6 +777,51 @@ func (s *ntSurface) credentials(t *T) {
 	ntFail(t, "notification.settings_get", map[string]any{"provider": "googlechat"}, false, "404")
 }
 
+// ntfy saves an ntfy provider with enabled false, never tested, so nothing
+// is sent, and checks what Arcane v3.5.0 does with its password and host
+// (service.go encryptNotificationConfigCredentials): a blank password keeps
+// the stored one, a host left out stays, a blank host is ntfy.sh, which
+// while a password is stored is a change of host that needs it again, and a
+// null password clears it.
+func (s *ntSurface) ntfy(t *T) {
+	t.Helper()
+	if !s.ntfyFree {
+		t.Logf("an ntfy provider is saved on manager a: its password and host rules are not run")
+		return
+	}
+	t.Cleanup("notification.settings_delete", map[string]any{"provider": "ntfy"})
+	const host = "ntfy.mcpe2e.invalid"
+	args := func(extra map[string]any) map[string]any {
+		config := map[string]any{"topic": "mcpe2e", "username": "mcpe2e", "autoPriority": true}
+		maps.Copy(config, extra)
+		return map[string]any{"provider": "ntfy", "enabled": false, "config": config}
+	}
+	// stored checks the host and whether a password is stored: one that is
+	// reads back as "", and without one the key is left out.
+	stored := func(after, wantHost string, wantPassword bool) {
+		t.Helper()
+		got := t.Must("notification.settings_get", map[string]any{"provider": "ntfy"})
+		config, _ := got["config"].(map[string]any)
+		password, has := config["password"]
+		if Str(got, "config.host") != wantHost || has != wantPassword || (has && password != "") || config["autoPriority"] != true {
+			t.Fatalf("notification.settings_get ntfy after %s = %v, want host %s, a stored password %t (blanked) and autoPriority", after, got, wantHost, wantPassword)
+		}
+	}
+	t.MustConfirm("notification.settings_upsert", args(map[string]any{"host": host, "password": "mcpe2e-ntfy"}))
+	stored("the first save", host, true)
+	for what, changed := range map[string]string{"another host": "other.mcpe2e.invalid", "a blank host": ""} {
+		msg := ntFail(t, "notification.settings_upsert", args(map[string]any{"host": changed, "password": ""}), true, "400", "re-entering the password")
+		stored(what+" refused with "+msg, host, true)
+	}
+	t.MustConfirm("notification.settings_upsert", args(map[string]any{"password": ""}))
+	stored("a blank password and no host", host, true)
+	t.MustConfirm("notification.settings_upsert", args(map[string]any{"password": nil}))
+	stored("a null password and no host", host, false)
+	t.MustConfirm("notification.settings_upsert", args(map[string]any{"host": ""}))
+	stored("a blank host with no password stored", "ntfy.sh", false)
+	t.MustConfirm("notification.settings_delete", map[string]any{"provider": "ntfy"})
+}
+
 // remove checks the delete: refused without confirm, with the note, then
 // gone; a name never saved still reports success.
 func (s *ntSurface) remove(t *T) {
@@ -803,6 +857,7 @@ func TestNotificationV3(t *testing.T) {
 		s.checks(t)
 		s.templates(t)
 		s.credentials(t)
+		s.ntfy(t)
 		s.remove(t)
 	})
 }

@@ -42,7 +42,10 @@ jobs:
           awk -v t="$total" -v m="$COVERAGE_MIN" 'BEGIN { exit !(t >= m) }' \
             || { echo "::error::coverage ${total}% is below ${COVERAGE_MIN}%"; exit 1; }
       - name: e2e suite compiles
-        run: go vet -tags e2e ./test/...
+        # ./... skips testdata, so the suite's plugin and registry are named.
+        run: |
+          go vet -tags e2e ./test/...
+          go vet ./test/e2e/testdata/plugin ./test/e2e/testdata/pluginregistry
 
   transport:
     name: Transport e2e (stdio, HTTP)

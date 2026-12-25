@@ -267,11 +267,11 @@ var overlay = toolutil.Overlay{
 		NextSteps: []string{"The answer only confirms the action: if the container exits again soon after a start or restart, read why with `container.logs`. After a kill it stays in place, stopped: start it again with this action or remove it with `container.delete`."},
 	},
 	ActionDelete: {
-		Usage:          "Removes the container and its writable layer, irreversibly. containerId (ID or name) from container.list. A running container fails unless force=true. volumes=true also removes its anonymous volumes and tries to remove the named volumes it mounts (a volume still used elsewhere is kept, and since Arcane v3.3.0 so are Arcane's own volumes: the volume backup storage and any labeled com.getarcaneapp.internal.resource=true), and bind-mounted host paths are never touched. A container a Podman quadlet manages is refused (manage it through its unit, see podman_quadlet.list). For containers of a Compose project prefer project.lifecycle with action down.",
+		Usage:          "Removes the container and its writable layer, irreversibly. containerId (ID or name) from container.list. A running container fails unless force=true. volumes=true also removes its anonymous volumes and tries to remove the named volumes it mounts (a volume still used elsewhere is kept, and since Arcane v3.3.0 so are Arcane's own volumes: the volume backup storage and any labeled com.getarcaneapp.internal.resource=true), and bind-mounted host paths are never touched. Since Arcane v3.5.0 the backup policies of the named volumes removed go too, while those of the anonymous ones and every existing backup stay. A container a Podman quadlet manages is refused (manage it through its unit, see podman_quadlet.list). For containers of a Compose project prefer project.lifecycle with action down.",
 		Aliases:        []string{"docker rm", "remove container"},
 		RelatedActions: []string{ActionList, ActionLifecycle, ActionCommit, "volume.list", "project.lifecycle"},
 		ConfirmNote: &toolutil.ConfirmNote{
-			Text: "volumes=true also removes the named volumes the container mounts, with their data, unless another container still uses them or, since Arcane v3.3.0, Arcane marks them as its own (docker rm -v keeps named volumes).",
+			Text: "volumes=true also removes the named volumes the container mounts, with their data, unless another container still uses them or, since Arcane v3.3.0, Arcane marks them as its own (docker rm -v keeps named volumes). Since Arcane v3.5.0 the backup policies of the named volumes removed go too.",
 			When: []toolutil.DestructiveCondition{{Param: "volumes", Values: []any{true}, Default: false}},
 		},
 		Params: map[string]toolutil.ParamNote{
@@ -393,6 +393,10 @@ var overlay = toolutil.Overlay{
 		Usage:          "Recreates the container (new ID, writable layer lost) with changed settings. containerId from container.list, current values from container.edit_config. Every field sent replaces the old value whole (labels is the full map, environment the full list, hostConfig.binds the full list, networkingConfig.endpointsConfig the full set of networks, and clearHealthcheck=true drops the container's own healthcheck so the image's applies again) and omitted fields are kept. A new image is pulled only if missing locally. Refused for Compose-managed containers (edit the project instead), for containers a Podman quadlet manages and for Arcane's own container." + pruneNote + " Returns the new container's details with its id, and with the values of the variables secretEnvKeys names hidden, as in container.get.",
 		Aliases:        []string{"change container config", "update container settings"},
 		RelatedActions: []string{ActionEditConfig, ActionGet, ActionRedeploy, "project.update"},
+		ConfirmNote: &toolutil.ConfirmNote{
+			Text:   "The container is replaced by a new one with the changed settings, which runs the image named here when the call names one. What it wrote outside its volumes is lost.",
+			Values: []string{"image"},
+		},
 		Params: map[string]toolutil.ParamNote{
 			"containerId": {Description: containerIDNote + " A Compose-managed container is refused.", Example: exampleName},
 			"name":        {Description: "New name of the container. Empty or left out keeps the current name, and a name another container holds is refused.", Example: "web-frontend-v2"},
@@ -480,11 +484,11 @@ var overlay = toolutil.Overlay{
 		NextSteps: []string{"The returned id is the new image: inspect it with `image.get`, or give an untagged one a name with `image.tag`."},
 	},
 	ActionGenerateCompose: {
-		Usage:          "Writes a docker-compose.yml describing existing containers. containerIds (at least one, from container.list) is required. Returns the YAML in composeContent, with the environment of each container in the clear, and changes nothing: pass it to project.create to manage those services as a Compose project.",
+		Usage:          "Writes a docker-compose.yml describing existing containers. containerIds (at least one, from container.list) is required, and since Arcane v3.5.0 takes names and short IDs too and answers 404 for one that matches no container. Returns the YAML in composeContent, with the environment of each container in the clear, and changes nothing: pass it to project.create to manage those services as a Compose project.",
 		Aliases:        []string{"containers to compose", "docker-compose from container"},
 		RelatedActions: []string{ActionList, "project.create"},
 		Params: map[string]toolutil.ParamNote{
-			"containerIds": {Description: "IDs of the containers to describe, at least one, from `container.list`.", Example: []any{exampleContainerID}},
+			"containerIds": {Description: "IDs of the containers to describe, at least one, the id field of `container.list`. Since Arcane v3.5.0 a name or a short ID works too, so pass the id to an older one.", Example: []any{exampleContainerID}},
 		},
 		Example:   map[string]any{"containerIds": []any{exampleContainerID, exampleContainerID2}},
 		NextSteps: []string{"To manage these services as a Compose project, pass composeContent as the compose content of `project.create` (the containers themselves are not changed)."},

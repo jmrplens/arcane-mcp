@@ -38,11 +38,11 @@ const (
 	// dockerInternal.TimeoutNetwork, the networkOperationTimeout setting
 	// (Arcane v3.2.1 #5161, backend/internal/docker/service.go:397-415,
 	// settings/model.go:247).
-	timeoutNote = " Each Docker call is bounded by the networkOperationTimeout setting (seconds, default 30, see `settings.update`)."
-	// docker403Note: Docker refuses these with 403 Forbidden, which
-	// common.ClassifyDockerError (backend/internal/common/errors.go:153-168)
-	// does not classify, so Arcane answers 500 with Docker's message.
-	docker403Note = "Arcane answers 500 with Docker's message"
+	timeoutNote = " Each Docker call is bounded by the networkOperationTimeout setting (seconds, default 30, see `settings.environment_update`)."
+	// docker403Note: a refusal of Docker's own, which Arcane answers with
+	// Docker's status and message (common.ClassifyDockerError,
+	// common/errors.go:172). The answer is that of the environment's agent.
+	docker403Note = "Arcane answers 403 with Docker's message, which is not about this credential's permissions"
 )
 
 // overlay refines the generated declarations of the network domain: discovery
@@ -69,7 +69,7 @@ var overlay = toolutil.Overlay{
 		NextSteps:      []string{"When unused is above 0, list those networks with `network.list` and inUse false, then remove them one by one with `network.delete`. `network.prune` removes them all at once but also removes networks only stopped containers use, which count as inuse here, so use it only when no stopped container needs its networks."},
 	},
 	ActionCreate: {
-		Usage:          "Creates a network. name is needed in practice: left out or blank, Arcane answers 400 network name is required. options is optional: driver (Docker uses bridge when empty, and overlay needs a Swarm manager), labels, internal (no outside access), attachable, ingress, enableIPv4, enableIPv6, options (driver options) and ipam {driver, options, config: [{subnet, gateway, ipRange, auxAddress}]} for fixed subnets. A subnet, range or address that does not parse gives 400 before Docker is called, a name already taken 409. Returns the new network id, Docker's warning if any, and the activityId of the finished create, for network.container_attachment (action connect) or network.get." + timeoutNote,
+		Usage:          "Creates a network. name is needed in practice: left out or blank, Arcane answers 400 network name is required. options is optional: driver (Docker uses bridge when empty, and overlay needs a Swarm manager), labels, internal (no outside access), attachable, ingress, enableIPv4, enableIPv6, options (driver options) and ipam {driver, options, config: [{subnet, gateway, ipRange, auxAddress}]} for fixed subnets. A subnet, range or address that does not parse gives 400 before Docker is called, a name already taken 409. For the name of a network Docker makes itself, such as none, " + docker403Note + ". Returns the new network id, Docker's warning if any, and the activityId of the finished create, for network.container_attachment (action connect) or network.get." + timeoutNote,
 		Aliases:        []string{"docker network create"},
 		RelatedActions: []string{ActionList, ActionContainerAttachment, ActionGet},
 		Params: map[string]toolutil.ParamNote{
@@ -140,7 +140,7 @@ var overlay = toolutil.Overlay{
 		NoNextSteps: "The answer lists the removed networks in networksDeleted with the ID of an activity that has already finished: the networks are gone and nothing carries over.",
 	},
 	ActionContainerAttachment: {
-		Usage:           "Attaches a container to a network or detaches it, without recreating it, as action says. networkId from network.list or network.create, containerId (ID or name) from container.list. connect attaches an existing container, running or stopped: aliases adds network-scoped DNS names, ipv4Address/ipv6Address request a static address, which Docker allows only on a network with a configured subnet (400 otherwise, and a malformed address gives 400 before Docker is called). disconnect detaches it, running or stopped, and needs confirm=true: the endpoint goes with its static address and aliases. force=true lets Docker remove a stale endpoint of a container that no longer exists. A container already connected, or one not connected on disconnect, is refused and " + docker403Note + ". Verify with network.get containersList or container.get." + timeoutNote,
+		Usage:           "Attaches a container to a network or detaches it, without recreating it, as action says. networkId from network.list or network.create, containerId (ID or name) from container.list. connect attaches an existing container, running or stopped: aliases adds network-scoped DNS names, ipv4Address/ipv6Address request a static address, which Docker allows only on a network with a configured subnet (400 otherwise, and a malformed address gives 400 before Docker is called). disconnect detaches it, running or stopped, and needs confirm=true: the endpoint goes with its static address and aliases. force=true lets Docker remove a stale endpoint of a container that no longer exists. For a container already connected " + docker403Note + ", and for one not connected on disconnect it answers 500 with Docker's message. Verify with network.get containersList or container.get." + timeoutNote,
 		Aliases:         []string{"docker network connect", "docker network disconnect"},
 		RelatedActions:  []string{"container.list", ActionGet, ActionDelete},
 		Destructive:     new(true),

@@ -9,6 +9,7 @@ import (
 	"context"
 	"encoding/base64"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -273,6 +274,8 @@ func swsUpdates(t *T, s swsLife, webID string, platforms int) {
 		t.Fatalf("a deploy refused for its resolveImage changed the saved source: %v", src)
 	}
 
+	swsFailedDeploy(t, s, both)
+
 	t.MustConfirm("swarm_stack.deploy", map[string]any{"name": s.name, "composeContent": s.webOnly, "envContent": s.env, "files": s.files, "prune": true, "resolveImage": "changed"})
 	if got := swsServiceNames(t, s.name); !slices.Equal(got, []string{s.name + "_web"}) {
 		t.Fatalf("services after a deploy with prune = %v", got)
@@ -280,6 +283,145 @@ func swsUpdates(t *T, s swsLife, webID string, platforms int) {
 	if l := t.Must("swarm_service.list", map[string]any{"search": s.name + "_api"}); len(Items(l)) != 0 {
 		t.Fatalf("the pruned service is still listed: %v", l)
 	}
+}
+
+// swsFailedDeploy deploys an invalid compose over the running stack: it is
+// refused with 400 and, since Arcane v3.5.0 (#5685, stacks/service.go
+// DeployStack), the source saved before the call is put back whole, .env and
+// extra file included. The services stay.
+func swsFailedDeploy(t *T, s swsLife, services []string) {
+	t.Helper()
+	before := t.Must("swarm_stack.source_get", map[string]any{"name": s.name})
+	msg := t.MustFail("swarm_stack.deploy", map[string]any{
+		"name": s.name, "composeContent": "services:\n  web:\n    image: [\n", "envContent": "GREETING=failed-" + runID + "\n",
+		"overrideContent": "services: {}\n",
+		"files":           []any{map[string]any{"relativePath": "other.conf", "content": base64.StdEncoding.EncodeToString([]byte("x"))}},
+	}, true)
+	if statusOf(msg) != 400 {
+		t.Fatalf("swarm_stack.deploy of an invalid compose = %q, want 400", msg)
+	}
+	after := t.Must("swarm_stack.source_get", map[string]any{"name": s.name})
+	if Str(after, "composeContent") != s.webOnly || Str(after, "envContent") != s.env || Str(after, "overrideContent") != "" ||
+		!slices.Equal(swsFilePaths(after), []string{"app.conf"}) || coreJSON(after) != coreJSON(before) {
+		t.Fatalf("a failed deploy changed the saved source: %s, was %s", coreJSON(after), coreJSON(before))
+	}
+	if got := swsServiceNames(t, s.name); !slices.Equal(got, services) {
+		t.Fatalf("services after a failed deploy = %v, want %v", got, services)
+	}
+}
+
+// TestSwarmStackV3_FailedNewDeploy deploys a new stack that fails, once for
+// a compose that does not parse and once for a config file it does not send.
+// Since Arcane v3.5.0 (#5685) neither leaves a saved source, so the stack is
+// not listed and get, source_get and delete answer 404. The second one fails
+// after Docker made the stack's network, which stays.
+func TestSwarmStackV3_FailedNewDeploy(t *testing.T) {
+	EachSurfaceWith(t, Options{Env: Swarm}, func(t *T) {
+		parse, noFile := swsName(t, "parse"), swsName(t, "nofile")
+		network := noFile + "_default"
+		t.Cleanup("network.delete", map[string]any{"networkId": network})
+		for name, compose := range map[string]string{
+			parse: "services:\n  web:\n    image: [\n",
+			noFile: "services:\n  web:\n    image: " + swarmStackImage + "\n    configs: [absent]\n" +
+				"configs:\n  absent:\n    file: ./absent.conf\n",
+		} {
+			// A regression that keeps the source leaves it removable.
+			t.Cleanup("swarm_stack.delete", map[string]any{"name": name})
+			if msg := t.MustFail("swarm_stack.deploy", map[string]any{"name": name, "composeContent": compose}, true); statusOf(msg) != 400 {
+				t.Fatalf("swarm_stack.deploy of %s = %q, want 400", name, msg)
+			}
+			if l := t.Must("swarm_stack.list", map[string]any{"search": name}); len(Items(l)) != 0 {
+				t.Fatalf("the failed stack %s is listed: %v", name, l)
+			}
+			for _, id := range []string{"swarm_stack.get", "swarm_stack.source_get", "swarm_stack.delete"} {
+				if msg := t.MustFail(id, map[string]any{"name": name}, id == "swarm_stack.delete"); statusOf(msg) != 404 {
+					t.Fatalf("%s of the failed stack %s = %q, want 404", id, name, msg)
+				}
+			}
+		}
+		if n := t.Must("network.list", map[string]any{"search": network}); FindItem(Items(n), "name", network) == nil {
+			t.Fatalf("the network of the failed stack is gone: %v", n)
+		}
+		t.MustConfirm("network.delete", map[string]any{"networkId": network})
+	})
+}
+
+// swsNames lists the items' names in order, without the prefix pre.
+func swsNames(items []map[string]any, pre string) []string {
+	out := make([]string, 0, len(items))
+	for _, it := range items {
+		out = append(out, strings.TrimPrefix(Str(it, "name"), pre))
+	}
+	return out
+}
+
+// TestSwarmStackV3_SortKeys checks the sort keys Arcane v3.5.0 added whose
+// order the other scenarios cannot tell from the default one: Arcane sorts
+// an unknown key by the list's first key without an error. The data here
+// makes both orders differ: stack zb is older than stack aa, the service zz
+// is in no stack, and zb's one service has two tasks (a default sort, by
+// service, leaves them in one same order for asc and desc).
+func TestSwarmStackV3_SortKeys(t *testing.T) {
+	EachSurfaceWith(t, Options{Env: Swarm}, func(t *T) {
+		swarmPull(t, "mirror.gcr.io/library/busybox", "1.37")
+		pre, node := swsName(t, ""), Str(swarmManager(t), "id")
+		for _, s := range []struct {
+			label    string
+			replicas int
+		}{{"zb", 2}, {"aa", 0}} {
+			compose := fmt.Sprintf(`services:
+  app:
+    image: %s
+    command: ["sh", "-c", "trap 'exit 0' TERM; while true; do sleep 1; done"]
+    deploy:
+      replicas: %d
+      placement:
+        constraints: ["node.id==%s"]
+`, swarmStackImage, s.replicas, node)
+			t.Cleanup("swarm_stack.delete", map[string]any{"name": pre + s.label})
+			t.MustConfirm("swarm_stack.deploy", map[string]any{"name": pre + s.label, "composeContent": compose})
+		}
+		alone := Str(t.Must("swarm_service.create", map[string]any{"spec": map[string]any{
+			"Name":         pre + "zz",
+			"Labels":       map[string]any{"arcane-mcp-e2e": runID},
+			"TaskTemplate": map[string]any{"ContainerSpec": map[string]any{"Image": swarmStackImage, "Command": []any{"sleep", "3600"}}},
+			"Mode":         map[string]any{"Replicated": map[string]any{"Replicas": 0}},
+		}}), "id")
+		t.Cleanup("swarm_service.delete", map[string]any{"serviceId": alone})
+
+		service := Str(swarmItem(t, t.Must("swarm_stack.services", map[string]any{"name": pre + "zb"}), "name", pre+"zb_app"), "id")
+		swarmWaitService(t, service, 2)
+		tasks := []string{"zb_app.1", "zb_app.2"}
+		for _, c := range []struct {
+			id, sort string
+			args     map[string]any
+			asc      []string
+		}{
+			{"swarm_stack.list", "createdAt", map[string]any{"search": pre}, []string{"zb", "aa"}},
+			{"swarm_stack.list", "updatedAt", map[string]any{"search": pre}, []string{"zb", "aa"}},
+			// Equal keys fall back to the name, and zz has no stackName.
+			{"swarm_service.list", "stackName", map[string]any{"search": pre}, []string{"zz", "aa_app", "zb_app"}},
+			{"swarm_stack.tasks", "name", map[string]any{"name": pre + "zb"}, tasks},
+			{"swarm_service.tasks", "name", map[string]any{"serviceId": service}, tasks},
+			{"swarm_node.tasks", "name", map[string]any{"nodeId": node, "search": pre}, tasks},
+			{"swarm_task.list", "name", map[string]any{"search": pre}, tasks},
+		} {
+			desc := slices.Clone(c.asc)
+			slices.Reverse(desc)
+			for order, want := range map[string][]string{"asc": c.asc, "desc": desc} {
+				args := map[string]any{"sort": c.sort, "order": order}
+				maps.Copy(args, c.args)
+				if got := swsNames(Items(t.Must(c.id, args)), pre); !slices.Equal(got, want) {
+					t.Fatalf("%s sort=%s order=%s = %v, want %v", c.id, c.sort, order, got, want)
+				}
+			}
+		}
+
+		t.MustConfirm("swarm_service.delete", map[string]any{"serviceId": alone})
+		for _, label := range []string{"zb", "aa"} {
+			t.MustConfirm("swarm_stack.delete", map[string]any{"name": pre + label})
+		}
+	})
 }
 
 // swsDeleteSourceOnly brings the stack down again and deletes it with only
@@ -354,11 +496,9 @@ func swsDown(t *T, s swsLife) {
 // ForceUpdateStack) refuses a stack with no running service.
 func swsForceUpdateDown(t *T, s swsLife) {
 	t.Helper()
-	// ForceUpdateStack's "is not running" is a validation error, which the
-	// handler's mapError answers as 500 with its own text (Arcane v3.3.1
-	// stacks/handler.go:200-203).
+	// Since Arcane v3.5.0 (#5628) the refusal is a 400 with its reason.
 	msg := t.MustFail("swarm_stack.force_update", map[string]any{"name": s.name}, true)
-	if statusOf(msg) != 500 || !strings.Contains(msg, "Failed to force update swarm stack") {
+	if statusOf(msg) != 400 || !strings.Contains(msg, "swarm stack "+s.name+" is not running") {
 		t.Fatalf("swarm_stack.force_update of a stack that is down = %q", msg)
 	}
 }
@@ -408,14 +548,13 @@ func swsForceUpdate(t *T, s swsLife) {
 func swsUp(t *T, s swsLife) {
 	t.Helper()
 	name := s.name
-	// Down needs running services, and a saved source: Arcane v3.2.1
-	// answers both refusals with a bare 500 (its validation errors are not
-	// mapped, internal/swarm/handler.go mapSwarmServiceError).
-	if msg := t.MustFail("swarm_stack.down", map[string]any{"name": name}, true); !strings.Contains(msg, ": 500") {
+	// Down needs running services, and a saved source: since Arcane v3.5.0
+	// (#5628) both refusals are a 400 with the reason.
+	if msg := t.MustFail("swarm_stack.down", map[string]any{"name": name}, true); statusOf(msg) != 400 || !strings.Contains(msg, "swarm stack "+name+" is not running") {
 		t.Fatalf("swarm_stack.down of a stack already down = %q", msg)
 	}
 	none := swsName(t, "none")
-	if msg := t.MustFail("swarm_stack.down", map[string]any{"name": none}, true); !strings.Contains(msg, ": 500") {
+	if msg := t.MustFail("swarm_stack.down", map[string]any{"name": none}, true); statusOf(msg) != 400 || !strings.Contains(msg, "has no saved source to bring it back up") {
 		t.Fatalf("swarm_stack.down of a stack with no source = %q", msg)
 	}
 	if msg := t.MustFail("swarm_stack.up", map[string]any{"name": none}, true); !strings.Contains(msg, ": 404") {

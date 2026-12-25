@@ -3,7 +3,7 @@ title: Pruebas
 description: "Cómo se prueba arcane-mcp: tests unitarios, las comprobaciones del generador y de paridad 1:1, y la batería de extremo a extremo contra un entorno Docker-in-Docker de instancias reales de Arcane, con su registro de cobertura."
 ---
 
-arcane-mcp afirma ofrecer todas las capacidades de Arcane en tres superficies. Tres niveles de pruebas respaldan esa afirmación: tests unitarios que no necesitan nada en marcha, comprobaciones de paridad sobre el catálogo y una batería en vivo que maneja instancias reales de Arcane.
+arcane-mcp afirma ofrecer todas las capacidades de Arcane en tres superficies, salvo las rutas que `api/coverage-allowlist.yaml` anota con su motivo. Tres niveles de pruebas respaldan esa afirmación: tests unitarios que no necesitan nada en marcha, comprobaciones de paridad sobre el catálogo y una batería en vivo que maneja instancias reales de Arcane.
 
 ```bash
 make check       # generador al día, auditoría 1:1, vet, tests unitarios
@@ -42,7 +42,7 @@ Además del comportamiento de cada paquete (asociación de argumentos, codificac
 
 ## La batería de extremo a extremo
 
-La batería de `test/e2e` (etiqueta de compilación `e2e`) se ejecuta contra un entorno Docker Compose desechable de instancias reales de Arcane **v3.4.2**. Nada de ella toca el daemon Docker del equipo: cada instancia de Arcane gestiona un daemon Docker-in-Docker propio del entorno.
+La batería de `test/e2e` (etiqueta de compilación `e2e`) se ejecuta contra un entorno Docker Compose desechable de instancias reales de Arcane **v3.5.0**. Nada de ella toca el daemon Docker del equipo: cada instancia de Arcane gestiona un daemon Docker-in-Docker propio del entorno.
 
 ### El entorno
 
@@ -72,7 +72,7 @@ Los escenarios se escriben una sola vez sobre `internal/surfacecall`, que maneja
 Cada acción que llama un escenario queda anotada, por superficie, en `test/e2e/.ledger.json`. Tras la batería, `make test-e2e` ejecuta `go run ./cmd/audit_e2e_gaps`, que compara ese registro con el catálogo:
 
 ```text
-e2e coverage: N/536 actions on all three surfaces, P partial, U untestable (listed), M not exercised
+e2e coverage: N/549 actions on all three surfaces, P partial, U untestable (listed), M not exercised
 ```
 
 Una acción cuenta como cubierta cuando al menos una llamada ha tenido éxito en **cada una** de las tres superficies. Una acción que el entorno no pudiera ejercitar figuraría con su motivo en `test/e2e/untested.yaml`, que hoy está vacío, y la auditoría la aceptaría. Cualquier otra acción parcial o sin ejercitar se notifica, y la orden termina con código 1. `go run ./cmd/audit_e2e_gaps -list` muestra el estado de cada acción.
@@ -160,10 +160,10 @@ Los tests unitarios cubren el 98,5 % de las sentencias de `internal/...` y `cmd/
 | `internal/arcane` | 463 de 472 | 9 |
 | `internal/completions` | 174 de 174 | 0 |
 | `internal/config` | 741 de 746 | 5 |
-| `internal/openapi` | 581 de 600 | 19 |
+| `internal/openapi` | 586 de 604 | 18 |
 | `internal/prompts` | 93 de 94 | 1 |
 | `internal/resources` | 132 de 136 | 4 |
-| `internal/toolutil` | 2995 de 3016 | 21 |
+| `internal/toolutil` | 3083 de 3104 | 21 |
 | `internal/tools/container` | 93 de 94 | 1 |
 | `internal/tools/dynamic` | 185 de 188 | 3 |
 | `internal/tools/livestream` | 246 de 248 | 2 |

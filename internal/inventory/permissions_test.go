@@ -345,9 +345,10 @@ func TestCheckPermissions_ExtraRouteWithoutPermission(t *testing.T) {
 
 func TestCheckPermissions_NilNotes(t *testing.T) {
 	inv, p, _ := embedded(t)
-	// Without the notes, only the entry a note narrows is refused.
+	// Without the notes, only the entries a note narrows are refused.
 	err := inv.CheckPermissions(p, nil, vendored())
-	if err == nil || err.Error() != "permissions.yaml: notification.dispatch has credentials [environment_token], the OpenAPI document lets operation dispatch-notification take an API key" {
+	if err == nil || err.Error() != "permissions.yaml: notification.dispatch has credentials [environment_token], the OpenAPI document lets operation dispatch-notification take an API key\n"+
+		"permissions.yaml: swarm_node.agent_deployment_create has credentials [api_key session]: an environment token is listed exactly when it can succeed (on operation get-swarm-node-agent-deployment: not with admin, a global permission or a global-only grant)" {
 		t.Errorf("without notes: %v", err)
 	}
 }

@@ -45,7 +45,7 @@ var exampleGrants = []any{
 const (
 	permissionNote = "A permission name as `role.permissions` lists it, resource:action such as containers:list. " +
 		"Arcane adds every permission it requires (its requires list there) in the same scope and stores a name given twice for one scope once. " +
-		"It answers 403 unless both the caller and the key's owner hold all of them, globally or, for a grant with environmentId, in that environment, so a misspelled name is refused too. " +
+		"It answers 403 unless both the caller and the key's owner hold all of them, globally or, for a grant with environmentId, in that environment, so a misspelled name is refused too. A command of a plugin is the exception: a global admin may also grant plugin:<plugin id>:<command> before that plugin is installed. " +
 		"The key only ever uses a grant where its owner still holds the permission."
 	environmentIDNote = "ID of the environment the grant is limited to, from `environment.list` (the local environment is 0). " +
 		"Leave it out, not empty, for a grant tied to no environment: that needs the permission held globally by both the caller and the owner, else 403. Otherwise list one grant per environment. " +
@@ -168,8 +168,8 @@ var overlay = toolutil.Overlay{
 	},
 	ActionList: {
 		Usage: "Every API key of the instance, whoever owns it, with its grants (needs apikeys:list): personal and scoped keys, " +
-			"the static admin key (isStatic) and environment pairing keys (isBootstrap, no userId) included. A pairing key is the agent token of one environment, and its permissions cover that environment alone: an action that needs a permission in another environment or on the manager answers 403, while notification.dispatch takes it as the environment's token. Secrets are never returned. For your own keys use api_key.my_list.",
-		RelatedActions: []string{ActionGet, ActionMyList},
+			"the static admin key (isStatic), environment pairing keys (isBootstrap, no userId) and the SCIM token (no userId, neither flag set, id in the token of scim.config) included. A pairing key is the agent token of one environment, and its permissions cover that environment alone: an action that needs a permission in another environment or on the manager answers 403, while notification.dispatch takes it as the environment's token. Secrets are never returned. For your own keys use api_key.my_list.",
+		RelatedActions: []string{ActionGet, ActionMyList, "scim.config"},
 		Params: map[string]toolutil.ParamNote{
 			"search":            {Description: "Substring matched against each key's name and description, trimmed. Case-insensitive for ASCII letters on SQLite, case-sensitive on PostgreSQL. Empty lists every key.", Example: "deploy"},
 			"sort":              {Description: "Field to sort by: name, createdAt, expiresAt or lastUsedAt. Any other value is ignored and the keys come in id order.", Example: "lastUsedAt"},
@@ -177,7 +177,7 @@ var overlay = toolutil.Overlay{
 			"expiresWithinDays": {Description: "Only keys whose expiry is at most this many days away, those already expired included. Keys that never expire are left out. 0, the default, turns the filter off.", Example: 30},
 		},
 		Example:   map[string]any{"search": "deploy", "sort": "lastUsedAt", "order": "desc"},
-		NextSteps: []string{"Pass an item's id to `api_key.update` to change its grants or expiry, or to `api_key.delete` to revoke it. Both refuse a key whose isStatic or isBootstrap is true."},
+		NextSteps: []string{"Pass an item's id to `api_key.update` to change its grants or expiry, or to `api_key.delete` to revoke it. Both refuse a key whose isStatic or isBootstrap is true, but not the SCIM token an identity provider uses: check its id with `scim.config` before you touch a key without a userId."},
 	},
 	ActionGet: {
 		Usage: "One key by id (from api_key.list, api_key.my_list or the create answer). Needs apikeys:read. " +
@@ -194,6 +194,7 @@ var overlay = toolutil.Overlay{
 		Usage: "Changes only the fields sent: name, description, expiry, or the whole permissions list (omit permissions to keep the grants). " +
 			"A null expiresAt removes the expiry. Grants cannot exceed your own nor the owner's role permissions (403). " +
 			"A personal key refuses a permissions list (400), and the static admin key or an environment pairing key (isStatic/isBootstrap in api_key.get) cannot be updated at all (403), nor can a key with no owner (no userId) take a list (403). " +
+			"The SCIM token (id in scim.config) has no owner but takes a name, description and expiry: once expired, the identity provider is refused. " +
 			"An unknown id answers 404. Changes apply to the key's next request. Sending permissions asks for confirmation, since the list replaces every stored grant.",
 		RelatedActions: []string{ActionGet, "role.permissions"},
 		Params: map[string]toolutil.ParamNote{
@@ -222,13 +223,14 @@ var overlay = toolutil.Overlay{
 	},
 	ActionDelete: {
 		Usage: "Revokes any key by id (from api_key.list, needs apikeys:delete) at once: anything authenticating with it starts failing. " +
-			"The static admin key (isStatic, from ARCANE_ADMIN_STATIC_API_KEY) and keys an environment uses as its pairing key (isBootstrap) are refused with 403, and an unknown id answers 404.",
-		RelatedActions: []string{ActionList, ActionMyDelete},
+			"The static admin key (isStatic, from ARCANE_ADMIN_STATIC_API_KEY) and keys an environment uses as its pairing key (isBootstrap) are refused with 403, and an unknown id answers 404. " +
+			"The SCIM token (no userId, id in the token of scim.config) is not refused: deleting it cuts the identity provider off, as scim.token_revoke does.",
+		RelatedActions: []string{ActionList, ActionMyDelete, "scim.token_revoke"},
 		Params: map[string]toolutil.ParamNote{
 			"id": {Description: "ID of the key to revoke, from `api_key.list` (the id of an item) or the answer of `api_key.create`.", Example: exampleAPIKeyID},
 		},
 		ConfirmNote: &toolutil.ConfirmNote{
-			Text: "The key and its grants are deleted at once: every client still sending it, this server too if it is the key in ARCANE_API_KEY, gets 401 from then on.",
+			Text: "The key and its grants are deleted at once: every client still sending it, this server too if it is the key in ARCANE_API_KEY, gets 401 from then on. If it is the SCIM token (its id is in scim.config), the identity provider can no longer provision users and groups until scim.token_rotate makes a new one.",
 		},
 		Example:     map[string]any{"id": exampleAPIKeyID},
 		NoNextSteps: "The answer is only a confirmation message: the key and its grants are gone at once and nothing carries over. If it was the key this server uses (ARCANE_API_KEY), the calls it makes with that key answer 401 from then on.",

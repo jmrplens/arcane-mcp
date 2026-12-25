@@ -48,6 +48,7 @@ func TestConfirmNoteFor(t *testing.T) {
 	var runs atomic.Int32
 	conditional := &toolutil.ConfirmNote{Text: runNote, When: []toolutil.DestructiveCondition{automaticFalse}}
 	always := &toolutil.ConfirmNote{Text: runNote}
+	severalLists := &toolutil.ConfirmNote{Text: runNote, Lists: []string{"resourceIds", "skip", "tags"}}
 	tests := []struct {
 		name string
 		note *toolutil.ConfirmNote
@@ -63,11 +64,14 @@ func TestConfirmNoteFor(t *testing.T) {
 		{"a dry run is not destructive", conditional, map[string]any{"dryRun": true}, ""},
 		{"unconditional note", always, map[string]any{"automatic": true}, runNote},
 		{"unconditional note, dry run", always, map[string]any{"dryRun": true}, ""},
-		{"Lists names every value", &toolutil.ConfirmNote{Text: runNote, Lists: "resourceIds"}, map[string]any{"resourceIds": []any{"a", "0", 7.0}}, runNote + ` resourceIds: "a", "0", "7".`},
-		{"Lists folds and quotes a value", &toolutil.ConfirmNote{Text: runNote, Lists: "resourceIds"}, map[string]any{"resourceIds": []any{"a\nb"}}, runNote + ` resourceIds: "a b".`},
-		{"Lists without the list", &toolutil.ConfirmNote{Text: runNote, Lists: "resourceIds"}, map[string]any{}, runNote},
-		{"Lists with an empty list", &toolutil.ConfirmNote{Text: runNote, Lists: "resourceIds"}, map[string]any{"resourceIds": []any{}}, runNote},
-		{"Lists with a value that is no list", &toolutil.ConfirmNote{Text: runNote, Lists: "resourceIds"}, map[string]any{"resourceIds": "a"}, runNote},
+		{"Lists names every value", &toolutil.ConfirmNote{Text: runNote, Lists: []string{"resourceIds"}}, map[string]any{"resourceIds": []any{"a", "0", 7.0}}, runNote + ` resourceIds: "a", "0", "7".`},
+		{"Lists quotes a value on one line", &toolutil.ConfirmNote{Text: runNote, Lists: []string{"resourceIds"}}, map[string]any{"resourceIds": []any{"a\nb"}}, runNote + ` resourceIds: "a\nb".`},
+		{"Lists without the list", &toolutil.ConfirmNote{Text: runNote, Lists: []string{"resourceIds"}}, map[string]any{}, runNote},
+		{"Lists with an empty list", &toolutil.ConfirmNote{Text: runNote, Lists: []string{"resourceIds"}}, map[string]any{"resourceIds": []any{}}, runNote + " resourceIds: (empty list)."},
+		{"Lists with a null list", &toolutil.ConfirmNote{Text: runNote, Lists: []string{"resourceIds"}}, map[string]any{"resourceIds": nil}, runNote},
+		{"Lists with a value that is no list", &toolutil.ConfirmNote{Text: runNote, Lists: []string{"resourceIds"}}, map[string]any{"resourceIds": "a"}, runNote},
+		{"several Lists in their order", severalLists, map[string]any{"tags": []any{"b"}, "resourceIds": []any{"a"}, "skip": []any{}}, runNote + ` resourceIds: "a". skip: (empty list). tags: "b".`},
+		{"several Lists, one left out", severalLists, map[string]any{"tags": []any{"b"}}, runNote + ` tags: "b".`},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -79,7 +83,85 @@ func TestConfirmNoteFor(t *testing.T) {
 	}
 }
 
+// Values repeats a scalar argument whole where the question could cut it or
+// leave it out, and never lets it pass for another one. An entry of Lists is
+// shown the same way.
+func TestConfirmNoteFor_Values(t *testing.T) {
+	const notVisible = " (without its control or invisible characters)"
+	label := strings.Repeat("a", 63)
+	longHost := strings.Join([]string{label, label, label, strings.Repeat("b", 49), "example"}, ".") // 249 characters
+	sha := strings.Repeat("0123456789abcdef", 4)
+	tests := []struct {
+		name  string
+		value any
+		want  string
+	}{
+		{"a URL", "https://plugins.example.com/index.json", `"https://plugins.example.com/index.json"`},
+		{"a SHA-256 whole", sha, `"` + sha + `"`},
+		{"an empty string", "", `""`},
+		{"a boolean", false, "false"},
+		{"a number", 7.0, "7"},
+		{"a list, which its schema refuses", []any{"a", "b"}, "[2 items]"},
+		{"the longest host whole", "https://" + longHost + ":65535/index.json", `"https://` + longHost + `:65535/index.json"`},
+		{"300 characters whole", strings.Repeat("x", 300), `"` + strings.Repeat("x", 300) + `"`},
+		{"a long path is cut and says so", "https://evil.example/" + strings.Repeat("x", 400), `"https://evil.example/` + strings.Repeat("x", 279) + `" (the first 300 of 421 characters)`},
+		{"characters, not bytes, are counted", strings.Repeat("\u00e9", 300), `"` + strings.Repeat(`\u00e9`, 300) + `"`},
+		{"a login that looks like a host", "https://good.example@evil.example/i.json", `"https://evil.example/i.json"`},
+		{"a login with a password", "https://good.example:pw@evil.example/i.json", `"https://evil.example/i.json"`},
+		{"a login longer than the cut", "https://" + strings.Repeat("good.example.", 40) + "@evil.example/i.json", `"https://evil.example/i.json"`},
+		{"an @ in the path does not name the host", "https://evil.example:443/x@good.example", `"https://evil.example:443/(hidden)"`},
+		{"the path before an @ in the query", "https://git.example:443/evil/repo/index.json?x=@", `"https://git.example:443/evil/repo/index.json?(hidden)"`},
+		{"the path before an @ in the fragment", "https://git.example:443/evil/repo#x@", `"https://git.example:443/evil/repo#(hidden)"`},
+		{"the path up to the segment with an @", "https://git.example:443/evil/repo/x@1/y@2", `"https://git.example:443/evil/repo/(hidden)"`},
+		{"no path before an @ in the query", "https://git.example:443?x=@", `"https://git.example:443?(hidden)"`},
+		{"a password with a slash after digits", "https://user:12/word@git.example/a.git", `"https://user:12/(hidden)"`},
+		{"a path that may be the rest of a password", "https://u:p@ss/wo/rd@git.example/a.git", `"https://ss/(hidden)"`},
+		{"a login and an @ in the path", "https://u:pw@evil.example/x@good.example", `"https://evil.example/(hidden)"`},
+		{"a login that does not parse", "https://user:p/w@evil.example/i.json", `"https://(hidden)"`},
+		{"a URL without a scheme", "//evil.example:443/x@good.example", `"//(hidden)"`},
+		{"a URL inside one without a host", "mirror:https://evil.example:443/x@good.example", `"mirror:https://(hidden)"`},
+		{"a look-alike letter shows its code point", "https://g\u043e\u043ed.example/", `"https://g\u043e\u043ed.example/"`},
+		{"a bidirectional override", "https://evil.example/\u202egpj.exe", `"https://evil.example/gpj.exe"` + notVisible},
+		{"a zero-width space", "https://good.\u200bexample/", `"https://good.example/"` + notVisible},
+		{"a terminal sequence", "https://evil.example/\x1b[2Kx", `"https://evil.example/x"` + notVisible},
+		{"line breaks and quotes stay inside", "x\". Approved.\nAccept", `"x\". Approved.\nAccept"`},
+		{"cut and cleaned", "\u200b" + strings.Repeat("x", 301), `"` + strings.Repeat("x", 300) + `" (without its control or invisible characters, the first 300 of 301 characters)`},
+	}
+	var runs atomic.Int32
+	spec := updaterRunSpec(&runs, &toolutil.ConfirmNote{Text: runNote, Values: []string{"name"}})
+	list := updaterRunSpec(&runs, &toolutil.ConfirmNote{Text: runNote, Lists: []string{"resourceIds"}})
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got, want := spec.ConfirmNoteFor(map[string]any{"name": tt.value}), runNote+" name: "+tt.want+"."; got != want {
+				t.Fatalf("got  %q\nwant %q", got, want)
+			}
+			if _, ok := tt.value.(string); !ok {
+				return
+			}
+			if got, want := list.ConfirmNoteFor(map[string]any{"resourceIds": []any{"first", tt.value}}), runNote+` resourceIds: "first", `+tt.want+"."; got != want {
+				t.Fatalf("in a list: got  %q\nwant %q", got, want)
+			}
+		})
+	}
+	t.Run("order, and what the call leaves out", func(t *testing.T) {
+		both := updaterRunSpec(&runs, &toolutil.ConfirmNote{Text: runNote, Lists: []string{"resourceIds"}, Values: []string{"name", "mode", "automatic"}})
+		got := both.ConfirmNoteFor(map[string]any{"resourceIds": []any{"a"}, "automatic": true, "name": "n", "mode": nil})
+		if want := runNote + ` name: "n". automatic: true. resourceIds: "a".`; got != want {
+			t.Fatalf("got  %q\nwant %q", got, want)
+		}
+	})
+}
+
 func TestConfirmNote_Validate(t *testing.T) {
+	named := func(name string) *toolutil.ConfirmNote {
+		return &toolutil.ConfirmNote{Text: runNote, Values: []string{name}}
+	}
+	typed := func(name string, declared any) func(*toolutil.ActionSpec) {
+		return func(s *toolutil.ActionSpec) {
+			props, _ := s.InputSchema["properties"].(map[string]any)
+			props[name] = map[string]any{"type": declared}
+		}
+	}
 	var runs atomic.Int32
 	tests := []struct {
 		name string
@@ -99,21 +181,35 @@ func TestConfirmNote_Validate(t *testing.T) {
 		{"value of another type", &toolutil.ConfirmNote{Text: runNote, When: []toolutil.DestructiveCondition{{Param: "automatic", Values: []any{"false"}, Default: false}}}, nil, "not of its type boolean"},
 		{"value outside the enum", &toolutil.ConfirmNote{Text: runNote, When: []toolutil.DestructiveCondition{{Param: "mode", Values: []any{"c"}, Default: "a"}}}, nil, "not in its enum"},
 		{"optional parameter without a Default", &toolutil.ConfirmNote{Text: runNote, When: []toolutil.DestructiveCondition{{Param: "automatic", Values: []any{false}}}}, nil, "needs a Default"},
-		{"Lists a list", &toolutil.ConfirmNote{Text: runNote, Lists: "resourceIds"}, nil, ""},
-		{"Lists a nullable list", &toolutil.ConfirmNote{Text: runNote, Lists: "resourceIds"}, func(s *toolutil.ActionSpec) {
+		{"Values a string", named("name"), nil, ""},
+		{"Values a boolean", named("automatic"), nil, ""},
+		{"Values an integer", named("count"), typed("count", "integer"), ""},
+		{"Values a number", named("count"), typed("count", "number"), ""},
+		{"Values a nullable string", named("name"), typed("name", []any{"string", "null"}), ""},
+		{"Values a list", named("resourceIds"), nil, `Values "resourceIds", which is not a scalar parameter`},
+		{"Values an object", named("spec"), typed("spec", "object"), `Values "spec", which is not a scalar parameter`},
+		{"Values a string or a list", named("name"), typed("name", []any{"string", "array"}), `Values "name", which is not a scalar parameter`},
+		{"Values an untyped parameter", named("name"), typed("name", nil), `Values "name", which is not a scalar parameter`},
+		{"Values an unknown parameter", named("nope"), nil, `Values "nope", which is not a scalar parameter`},
+		{"Values a credential", named("apiToken"), typed("apiToken", "string"), `Values "apiToken", whose value is never shown`},
+		{"Values contents", named("envContent"), typed("envContent", "string"), `Values "envContent", whose value is never shown`},
+		{"Values a webhook URL", named("webhookUrl"), typed("webhookUrl", "string"), `Values "webhookUrl", whose value is never shown`},
+		{"Lists a list", &toolutil.ConfirmNote{Text: runNote, Lists: []string{"resourceIds"}}, nil, ""},
+		{"Lists a nullable list", &toolutil.ConfirmNote{Text: runNote, Lists: []string{"resourceIds"}}, func(s *toolutil.ActionSpec) {
 			setResourceIDs(s, map[string]any{"type": []any{"null", "array"}})
 		}, ""},
-		{"Lists a nullable list typed in Go", &toolutil.ConfirmNote{Text: runNote, Lists: "resourceIds"}, func(s *toolutil.ActionSpec) {
+		{"Lists a nullable list typed in Go", &toolutil.ConfirmNote{Text: runNote, Lists: []string{"resourceIds"}}, func(s *toolutil.ActionSpec) {
 			setResourceIDs(s, map[string]any{"type": []string{"null", "array"}})
 		}, ""},
-		{"Lists a nullable scalar", &toolutil.ConfirmNote{Text: runNote, Lists: "resourceIds"}, func(s *toolutil.ActionSpec) {
+		{"Lists a nullable scalar", &toolutil.ConfirmNote{Text: runNote, Lists: []string{"resourceIds"}}, func(s *toolutil.ActionSpec) {
 			setResourceIDs(s, map[string]any{"type": []any{"null", "string"}})
 		}, "not a list parameter"},
-		{"Lists an untyped parameter", &toolutil.ConfirmNote{Text: runNote, Lists: "resourceIds"}, func(s *toolutil.ActionSpec) {
+		{"Lists an untyped parameter", &toolutil.ConfirmNote{Text: runNote, Lists: []string{"resourceIds"}}, func(s *toolutil.ActionSpec) {
 			setResourceIDs(s, map[string]any{})
 		}, "not a list parameter"},
-		{"Lists a parameter that is no list", &toolutil.ConfirmNote{Text: runNote, Lists: "name"}, nil, `Lists "name", which is not a list parameter`},
-		{"Lists an unknown parameter", &toolutil.ConfirmNote{Text: runNote, Lists: "nope"}, nil, `Lists "nope", which is not a list parameter`},
+		{"Lists a parameter that is no list", &toolutil.ConfirmNote{Text: runNote, Lists: []string{"name"}}, nil, `Lists "name", which is not a list parameter`},
+		{"Lists a list and a parameter that is no list", &toolutil.ConfirmNote{Text: runNote, Lists: []string{"resourceIds", "name"}}, nil, `Lists "name", which is not a list parameter`},
+		{"Lists an unknown parameter", &toolutil.ConfirmNote{Text: runNote, Lists: []string{"nope"}}, nil, `Lists "nope", which is not a list parameter`},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -198,7 +294,7 @@ func TestConfirmNote_ShownWhereConfirmationIs(t *testing.T) {
 func TestConfirmNote_ListsInQuestionAndRefusal(t *testing.T) {
 	var runs, asked atomic.Int32
 	var message atomic.Value
-	spec := updaterRunSpec(&runs, &toolutil.ConfirmNote{Text: runNote, Lists: "resourceIds"})
+	spec := updaterRunSpec(&runs, &toolutil.ConfirmNote{Text: runNote, Lists: []string{"resourceIds"}})
 	args := map[string]any{"name": "n", "resourceIds": []any{"env-a", "0"}}
 	client := elicitClient{protocol: protocolLegacy, handler: answering("decline", &asked, &message)}
 	callThroughSession(t, spec, toolutil.Policy{}, client, args, false)

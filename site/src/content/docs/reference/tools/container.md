@@ -241,7 +241,7 @@ Create an image from a container
 - **Operation ID:** `delete-container`
 - **Access:** permission `containers:delete` in the environment it acts on (or globally). Built-in roles that hold it: `role_admin`, `role_editor`, `role_no_shell_editor`
 - **Credentials:** user API key, environment access token, logged-in session
-- **Usage:** Removes the container and its writable layer, irreversibly. containerId (ID or name) from container.list. A running container fails unless force=true. volumes=true also removes its anonymous volumes and tries to remove the named volumes it mounts (a volume still used elsewhere is kept, and since Arcane v3.3.0 so are Arcane's own volumes: the volume backup storage and any labeled com.getarcaneapp.internal.resource=true), and bind-mounted host paths are never touched. A container a Podman quadlet manages is refused (manage it through its unit, see podman_quadlet.list). For containers of a Compose project prefer project.lifecycle with action down.
+- **Usage:** Removes the container and its writable layer, irreversibly. containerId (ID or name) from container.list. A running container fails unless force=true. volumes=true also removes its anonymous volumes and tries to remove the named volumes it mounts (a volume still used elsewhere is kept, and since Arcane v3.3.0 so are Arcane's own volumes: the volume backup storage and any labeled com.getarcaneapp.internal.resource=true), and bind-mounted host paths are never touched. Since Arcane v3.5.0 the backup policies of the named volumes removed go too, while those of the anonymous ones and every existing backup stay. A container a Podman quadlet manages is refused (manage it through its unit, see podman_quadlet.list). For containers of a Compose project prefer project.lifecycle with action down.
 - **Related actions:** `container.list`, `container.lifecycle`, `container.commit`, `volume.list`, `project.lifecycle`
 - **Example:** `{"containerId":"web-frontend","force":true}`
 
@@ -398,7 +398,7 @@ Generate a compose file from existing containers
 - **Operation ID:** `generate-compose`
 - **Access:** permission `containers:read` in the environment it acts on (or globally). Built-in roles that hold it: `role_admin`, `role_deployer`, `role_editor`, `role_monitor`, `role_no_shell_editor`, `role_viewer`
 - **Credentials:** user API key, environment access token, logged-in session
-- **Usage:** Writes a docker-compose.yml describing existing containers. containerIds (at least one, from container.list) is required. Returns the YAML in composeContent, with the environment of each container in the clear, and changes nothing: pass it to project.create to manage those services as a Compose project.
+- **Usage:** Writes a docker-compose.yml describing existing containers. containerIds (at least one, from container.list) is required, and since Arcane v3.5.0 takes names and short IDs too and answers 404 for one that matches no container. Returns the YAML in composeContent, with the environment of each container in the clear, and changes nothing: pass it to project.create to manage those services as a Compose project.
 - **Related actions:** `container.list`, `project.create`
 - **Example:** `{"containerIds":["40fde72c4c784f767cc78d0c0a9f2f019d922bb81b1f526ce15d0e5c054bcee3","6f2f27804d20f32acbcf399da7ecbdecb2ee0493616ba95fc69a9848a416af27"]}`
 - **Next steps:**
@@ -408,7 +408,7 @@ Generate a compose file from existing containers
 
 | Parameter | Type | Required | Default or values | Description |
 | --- | --- | --- | --- | --- |
-| `containerIds` | array | yes |  | IDs of the containers to describe, at least one, from `container.list`. |
+| `containerIds` | array | yes |  | IDs of the containers to describe, at least one, the id field of `container.list`. Since Arcane v3.5.0 a name or a short ID works too, so pass the id to an older one. |
 | `environmentId` | string | no |  | Environment ID. Optional: defaults to the server's configured environment (ARCANE_ENVIRONMENT_ID, "0" is Arcane's local Docker environment). |
 
 ### `container.get`

@@ -100,8 +100,8 @@ in the file, so an edit to a usage note rarely changes it.
 
 Some figures stay typed on purpose, and `make audit-doc-names` and `make
 audit-tokens` hold them to the catalog: those of the changelog, which say what
-a release had; those that are part of a count made by hand ("496 of the 536
-actions", "the other 40"), where a changed total must send somebody back to
+a release had; those that are part of a count made by hand ("507 of the 549
+actions", "the other 42"), where a changed total must send somebody back to
 the parts; and those inside code.
 
 ## The landing pages

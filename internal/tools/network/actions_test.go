@@ -37,8 +37,8 @@ func d47(s string) rune {
 // TestUsage_ArcaneV321 holds the usage notes to what Arcane v3.2.1 does
 // (backend/internal/network/handler.go and service.go at v3.2.1): name
 // optional in the schema but refused blank, the label filter, paused
-// containers in the topology and in get, Docker's 403 refusals answered as
-// 500, networkOperationTimeout. Each note stays D47 text.
+// containers in the topology and in get, the statuses of Docker's
+// refusals, networkOperationTimeout. Each note stays D47 text.
 func TestUsage_ArcaneV321(t *testing.T) {
 	cases := []struct {
 		id   string
@@ -46,11 +46,11 @@ func TestUsage_ArcaneV321(t *testing.T) {
 		not  []string
 	}{
 		{network.ActionList, []string{"label keeps networks carrying a label key, or key=value", "grant covers only some networks"}, nil},
-		{network.ActionCreate, []string{"400 network name is required", "options is optional", "enableIPv4", "ingress", "activityId", "networkOperationTimeout"}, []string{"both required"}},
-		{network.ActionDelete, []string{"running or paused containers", "fail to start", "Arcane answers 500 with Docker's message", "unique ID prefix"}, nil},
+		{network.ActionCreate, []string{"400 network name is required", "options is optional", "such as none, Arcane answers 403 with Docker's message", "enableIPv4", "ingress", "activityId", "networkOperationTimeout setting (seconds, default 30, see `settings.environment_update`)"}, []string{"both required"}},
+		{network.ActionDelete, []string{"running or paused containers", "fail to start", "For both refusals Arcane answers 403 with Docker's message, which is not about this credential's permissions", "unique ID prefix"}, nil},
 		{network.ActionGet, []string{"running or paused", "endpointId", "prefix length"}, nil},
 		{network.ActionPrune, []string{"running or paused", "only stopped containers use", "takes no filter"}, nil},
-		{network.ActionContainerAttachment, []string{"needs confirm=true", "static address and aliases", "Arcane answers 500 with Docker's message"}, nil},
+		{network.ActionContainerAttachment, []string{"needs confirm=true", "static address and aliases", "For a container already connected Arcane answers 403 with Docker's message", "one not connected on disconnect it answers 500 with Docker's message"}, nil},
 		{network.ActionTopology, []string{"built from Docker on every call", "running or paused", "prefix length"}, []string{"Only running containers"}},
 	}
 	for _, c := range cases {

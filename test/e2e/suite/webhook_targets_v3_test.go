@@ -235,7 +235,8 @@ func whTargetRefusals(t *T, projectID string) {
 
 // whOwner: a project webhook runs with the rights of the API key that
 // created it, so it fails once the key is gone, and whoever changes its
-// targets takes it over. The webhook of a container keeps working.
+// targets takes it over. The webhook of a container fails too, and as it has
+// no targets to change it must be created again.
 func whOwner(t *T) {
 	platformPull(t, whImageName, whImageTag)
 	pname := t.Name("ow")
@@ -266,7 +267,21 @@ func whOwner(t *T) {
 	if n := len(whEvents(t, "webhook.trigger", name)); n != events {
 		t.Fatalf("a target refused before its action ran recorded %d event(s), want none", n-events)
 	}
-	whFireAndWait(t, cname, Str(ctrHook, "token"), "success")
+	started := Str(whStarted(t, ctr), "state.startedAt")
+	if ev := whFireAndWait(t, cname, Str(ctrHook, "token"), "error"); !strings.Contains(Str(ev, "description"), "failed to load requesting API key") {
+		t.Fatalf("webhook.trigger event of a container webhook whose key is gone = %s", coreJSON(ev))
+	}
+	if now := Str(whStarted(t, ctr), "state.startedAt"); started == "" || now != started {
+		t.Fatalf("the refused container webhook restarted %s: started at %q, now %q", ctr, started, now)
+	}
+	if msg := t.MustFail("webhook.update", map[string]any{"webhookId": Str(ctrHook, "id"), "targetId": ctr}, false); statusOf(msg) != 400 ||
+		!strings.Contains(msg, "invalid webhook target mode, resource IDs or GitOps filters") {
+		t.Fatalf("webhook.update of a container webhook's target = %s, want 400", msg)
+	}
+	t.MustConfirm("webhook.delete", map[string]any{"webhookId": Str(ctrHook, "id")})
+	again := t.Must("webhook.create", map[string]any{"name": cname, "targetType": "container", "targetId": ctr, "actionType": "restart"})
+	platformCleanup(t, "webhook.delete", map[string]any{"webhookId": Str(again, "id")})
+	whFireAndWait(t, cname, Str(again, "token"), "success")
 
 	// Enabling it does not change the owner, setting its targets does.
 	t.Must("webhook.update", map[string]any{"webhookId": id, "enabled": true})

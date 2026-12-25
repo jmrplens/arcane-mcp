@@ -346,8 +346,86 @@ routes:
     kind: http
     source: backend/api/manager.go
 
+  # --- Huma operations registered with Hidden: true, so the OpenAPI document
+  # leaves them out (since v3.5.0) ---
+  - id: plugin-http-get
+    method: GET
+    path: /plugins/{pluginId}/*
+    kind: http
+    source: backend/internal/plugin/proxy.go
+  - id: plugin-http-head
+    method: HEAD
+    path: /plugins/{pluginId}/*
+    kind: http
+    source: backend/internal/plugin/proxy.go
+  - id: plugin-http-post
+    method: POST
+    path: /plugins/{pluginId}/*
+    kind: http
+    source: backend/internal/plugin/proxy.go
+  - id: plugin-http-put
+    method: PUT
+    path: /plugins/{pluginId}/*
+    kind: http
+    source: backend/internal/plugin/proxy.go
+  - id: plugin-http-patch
+    method: PATCH
+    path: /plugins/{pluginId}/*
+    kind: http
+    source: backend/internal/plugin/proxy.go
+  - id: plugin-http-delete
+    method: DELETE
+    path: /plugins/{pluginId}/*
+    kind: http
+    source: backend/internal/plugin/proxy.go
+  - id: plugin-sign-in
+    method: POST
+    path: /auth/plugins
+    kind: http
+    source: backend/internal/auth/module.go
+  - id: scim-bulk
+    method: POST
+    path: /scim/v2/Bulk
+    kind: http
+    source: backend/internal/scim/module.go
+  - id: scim-me-get
+    method: GET
+    path: /scim/v2/Me
+    kind: http
+    source: backend/internal/scim/module.go
+  - id: scim-me-post
+    method: POST
+    path: /scim/v2/Me
+    kind: http
+    source: backend/internal/scim/module.go
+  - id: scim-me-put
+    method: PUT
+    path: /scim/v2/Me
+    kind: http
+    source: backend/internal/scim/module.go
+  - id: scim-me-patch
+    method: PATCH
+    path: /scim/v2/Me
+    kind: http
+    source: backend/internal/scim/module.go
+  - id: scim-me-delete
+    method: DELETE
+    path: /scim/v2/Me
+    kind: http
+    source: backend/internal/scim/module.go
+
   # --- Huma operations registered only on an agent (cfg.AgentEnabled), so the
   # manager's OpenAPI document leaves them out ---
+  - id: receive-plugin
+    method: PUT
+    path: /agents/{id}/plugins
+    kind: http
+    source: backend/internal/plugin/module.go
+  - id: remove-agent-plugin
+    method: DELETE
+    path: /agents/{id}/plugins/{pluginId}
+    kind: http
+    source: backend/internal/plugin/module.go
   - id: agent-materialized-variables-get
     method: GET
     path: /agents/{id}/templates/variables
@@ -359,7 +437,7 @@ routes:
     kind: http
     source: backend/internal/variable/module.go
 
-  # --- Huma's own document routes (huma v2.40.0 api.go, mounted under /api by
+  # --- Huma's own document routes (huma v2.41.0 api.go, mounted under /api by
   # humaecho.NewWithGroup in backend/api/api.go with huma.DefaultConfig's
   # OpenAPIPath /openapi and SchemasPath /schemas) ---
   - id: openapi-json

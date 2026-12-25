@@ -92,7 +92,7 @@ func TestUsage_ArcaneV321(t *testing.T) {
 	}{
 		{swarmconfig.ActionList, []string{"limit default 20", "Data as base64", "grandTotalItems counts every config before search", "named <stack>_<key> plus a hash unless the stack file names them", "labeled com.docker.stack.namespace=<stack>", "409 Swarm mode is not enabled", "403 Swarm manager access required", "swarmOperationTimeout"}, []string{"swarm:read"}},
 		{swarmconfig.ActionGet, []string{"the exact name or a unique ID prefix", "unknown answers 404", "ambiguous prefix 400", "409 Swarm mode is not enabled"}, nil},
-		{swarmconfig.ActionCreate, []string{"Labels ({} for none, required)", "(409)", "64 characters of [a-zA-Z0-9-_.]", "1024000 bytes", "immutable apart from their labels", "swarm_secret.create"}, []string{"swarm:configs", "Docker refuses empty data,"}},
+		{swarmconfig.ActionCreate, []string{"Labels, Templating}, the last two optional (an Arcane older than v3.5.0 requires Labels, {} for none)", "(409)", "64 characters of [a-zA-Z0-9-_.]", "1024000 bytes", "immutable apart from their labels", "swarm_secret.create"}, []string{"swarm:configs", "Docker refuses empty data,", "for none, required"}},
 		{swarmconfig.ActionUpdate, []string{"the field is required", "Docker allows only label changes", "0 uses the one Arcane reads", "stale or ahead", "500 Failed to update swarm config", "new version.Index"}, []string{"swarm:configs"}},
 		{swarmconfig.ActionDelete, []string{"400 config is in use by the following service", "whatever its replica count", "swarm_stack.down or swarm_stack.delete"}, []string{"swarm:configs", "old tasks"}},
 	}
@@ -112,7 +112,7 @@ func TestUsage_ArcaneV321(t *testing.T) {
 }
 
 // TestParamNotes_ArcaneV321 holds the parameter notes v3.2.1 needs: Labels
-// required and checked by this server before the call, padded base64
+// optional since v3.5.0, unknown keys checked by this server before the call, padded base64
 // refused with 422, the golang templating driver, and the version check.
 func TestParamNotes_ArcaneV321(t *testing.T) {
 	cases := []struct {
@@ -120,9 +120,9 @@ func TestParamNotes_ArcaneV321(t *testing.T) {
 		want      []string
 		not       []string
 	}{
-		{swarmconfig.ActionCreate, "spec", []string{"Labels is required by the schema", "refused before the call is sent", "400 config spec name is required", "answers 422"}, []string{"silently ignored", "500"}},
+		{swarmconfig.ActionCreate, "spec", []string{"Labels and Templating are optional", "refused before the call is sent", "400 config spec name is required", "answers 422"}, []string{"silently ignored", "500", "Labels is required"}},
 		{swarmconfig.ActionCreate, "spec.Data", []string{"padding", "refused with 422", "1024000 bytes"}, nil},
-		{swarmconfig.ActionCreate, "spec.Labels", []string{"send {} for none"}, nil},
+		{swarmconfig.ActionCreate, "spec.Labels", []string{"Leave it out for none, or send {} to an Arcane older than v3.5.0"}, []string{"Required"}},
 		{swarmconfig.ActionCreate, "spec.Name", []string{"64 characters", "ConfigName"}, nil},
 		{swarmconfig.ActionCreate, "spec.Templating.Name", []string{"golang is the only one Docker renders", "unrecognized template type"}, nil},
 		{swarmconfig.ActionCreate, "spec.Templating.Options", []string{"reads none"}, nil},

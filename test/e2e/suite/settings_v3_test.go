@@ -188,6 +188,8 @@ func TestSettingsV3_Manager(t *testing.T) {
 		// Every value is a string: a JSON number never reaches Arcane.
 		setRefuse(t, "settings.update", map[string]any{"body": map[string]any{"avatarMaxUploadSizeMb": 5}}, "invalid params", "string")
 
+		setCronReset(t, "settings.update", "providerRefreshInterval", got)
+
 		// A locked key: its current value is skipped, a new one refused.
 		cur := Str(analytics, "value")
 		t.Must("settings.update", settingUpdate("analyticsEnabled", cur))
@@ -241,6 +243,8 @@ func TestSettingsV3_Authentication(t *testing.T) {
 		if v := setValue(t, t.Must("settings.authentication_update", settingUpdate("oidcScopes", "")), "oidcScopes"); v != def {
 			t.Fatalf("oidcScopes = %q after an empty value, want the default %q", v, def)
 		}
+
+		setCronReset(t, "settings.authentication_update", "ldapSyncInterval", got)
 
 		setRefuse(t, "settings.authentication_update", settingUpdate("avatarMaxUploadSizeMb", "5"),
 			"avatarMaxUploadSizeMb is a manager setting and cannot be updated through authentication settings")
@@ -298,7 +302,8 @@ func setEnvRead(t *T) map[string]any {
 // TestSettingsV3_Environment reads and changes the settings of manager b's
 // own environment (0): the answer of an update is the scope read back, an
 // empty text value resets to the default, the masked value of a secret is
-// ignored, and the type, path, YAML, cron, scope and lock checks refuse.
+// ignored, the job schedules change only through job.schedules_update, and
+// the type, path, YAML, scope and lock checks refuse.
 func TestSettingsV3_Environment(t *testing.T) {
 	EachSurfaceWith(t, Options{Env: BLocal}, func(t *T) {
 		got := setEnvRead(t)
@@ -418,27 +423,85 @@ func setTrivyURL(t *T, old string) {
 	}
 }
 
-// setEnvCron checks a cron key whose job is off on the estate
-// (scheduledPruneInterval, scheduledPruneEnabled false): a malformed
-// expression refused, a descriptor accepted, the old value restored.
+// setJobSchedules are the environment keys only job.schedules_update
+// changes (Arcane v3.5.0, settings/service.go jobScheduleKeys).
+var setJobSchedules = []string{
+	"environmentHealthInterval", "eventCleanupInterval", "expiredSessionsCleanupInterval", "autoUpdateInterval",
+	"dockerClientRefreshInterval", "pollingInterval", "scheduledPruneInterval", "vulnerabilityScanInterval",
+	"imageAutoPatchInterval", "autoHealInterval",
+}
+
+// setJobSchedule is Arcane's refusal of a job's interval in a settings
+// update.
+func setJobSchedule(key string) string {
+	return key + " is a job schedule and must be updated through job schedules"
+}
+
+// setCronReset checks a cron key a settings update does take (unlike the
+// environment's job intervals, setEnvCron): another hourly expression is
+// stored, a malformed one refused, and an empty value goes back to the
+// default. got is the scope as it was read, whose value comes back at the end.
+func setCronReset(t *T, id, key string, got map[string]any) {
+	t.Helper()
+	it := setItem(t, got, key)
+	old, def := Str(it, "value"), Str(it, "default")
+	want := "58 * * * *"
+	if old == want {
+		want = "57 * * * *"
+	}
+	identityCleanup(t, id, settingUpdate(key, old))
+	if v := setValue(t, t.Must(id, settingUpdate(key, want)), key); v != want {
+		t.Fatalf("%s answers %s = %q, want %q", id, key, v, want)
+	}
+	setRefuse(t, id, settingUpdate(key, "* * * *"), "400", key+" must be a valid cron expression")
+	if v := setValue(t, t.Must(id, settingUpdate(key, "")), key); v != def || v == want {
+		t.Fatalf("%s = %q after an empty value, want the default %q", key, v, def)
+	}
+	if v := setValue(t, t.Must(id, settingUpdate(key, old)), key); v != old {
+		t.Fatalf("%s = %q after restoring %q", key, v, old)
+	}
+}
+
+// setEnvCron checks the job intervals settings.environment_get lists:
+// settings.environment_update refuses each, even with its current value, a
+// valid one or an empty one, and saves nothing else of the body, while
+// job.schedules_update changes the one whose job is off on the estate
+// (scheduledPruneInterval, scheduledPruneEnabled false), which
+// settings.environment_get then reads, and refuses a malformed expression.
 func setEnvCron(t *T, got map[string]any) {
 	t.Helper()
 	if v := setValue(t, got, "scheduledPruneEnabled"); v != "false" {
 		t.Fatalf("scheduledPruneEnabled = %q on manager b: changing its interval would schedule a prune", v)
 	}
-	old := setValue(t, got, "scheduledPruneInterval")
-	setRefuse(t, "settings.environment_update", settingUpdate("scheduledPruneInterval", "* * * *"),
-		"scheduledPruneInterval must be a valid cron expression")
+	for _, key := range setJobSchedules {
+		setRefuse(t, "settings.environment_update", settingUpdate(key, setValue(t, got, key)), "400", setJobSchedule(key))
+	}
+	const key = "scheduledPruneInterval"
+	old := setValue(t, got, key)
 	want := "@daily"
 	if old == want {
 		want = "@weekly"
 	}
-	identityCleanup(t, "settings.environment_update", settingUpdate("scheduledPruneInterval", old))
-	if v := setValue(t, t.Must("settings.environment_update", settingUpdate("scheduledPruneInterval", want)), "scheduledPruneInterval"); v != want {
-		t.Fatalf("scheduledPruneInterval = %q after the update to %q", v, want)
+	setRefuse(t, "settings.environment_update", settingUpdate(key, ""), "400", setJobSchedule(key))
+	read := func() map[string]any { return t.Must("settings.environment_get", nil) }
+	days := setValue(t, read(), "upgradeLogRetentionDays")
+	setRefuse(t, "settings.environment_update", map[string]any{"body": map[string]any{
+		key: want, "upgradeLogRetentionDays": setOther(days, 9, 8),
+	}}, "400", setJobSchedule(key))
+	if after := read(); setValue(t, after, key) != old || setValue(t, after, "upgradeLogRetentionDays") != days {
+		t.Fatalf("a refused job schedule changed the settings: %v, %v", setItem(t, after, key), setItem(t, after, "upgradeLogRetentionDays"))
 	}
-	if v := setValue(t, t.Must("settings.environment_update", settingUpdate("scheduledPruneInterval", old)), "scheduledPruneInterval"); v != old {
-		t.Fatalf("scheduledPruneInterval = %q after restoring %q", v, old)
+
+	identityCleanup(t, "job.schedules_update", map[string]any{key: old})
+	if v := Str(t.Must("job.schedules_update", map[string]any{key: want}), key); v != want {
+		t.Fatalf("job.schedules_update answers %s = %q, want %q", key, v, want)
+	}
+	if v := setValue(t, read(), key); v != want {
+		t.Fatalf("settings.environment_get %s = %q after job.schedules_update to %q", key, v, want)
+	}
+	setRefuse(t, "job.schedules_update", map[string]any{key: "* * * *"}, "400", "invalid cron expression for "+key)
+	if v := Str(t.Must("job.schedules_update", map[string]any{key: old}), key); v != old {
+		t.Fatalf("job.schedules_update answers %s = %q after restoring %q", key, v, old)
 	}
 }
 
@@ -471,11 +534,17 @@ func TestSettingsV3_Remote(t *testing.T) {
 			t.Fatalf("settings.environment_update(agent) answers upgradeLogRetentionDays = %q, want %q", v, days)
 		}
 		// The manager refuses another scope before the proxy; the agent
-		// refuses its locked key, relayed with its status.
+		// refuses its locked key and its job schedules, and the manager
+		// answers with the agent's status and detail as they are.
 		setRefuse(t, "settings.environment_update", map[string]any{"environmentId": agent, "body": map[string]any{"avatarMaxUploadSizeMb": "5"}},
 			"avatarMaxUploadSizeMb is a manager setting and cannot be updated through environment settings")
-		setRefuse(t, "settings.environment_update", map[string]any{"environmentId": agent, "body": map[string]any{"projectsDirectory": "/tmp"}},
-			"400", "environment returned error", "ARCANE_PROJECTS_DIRECTORY")
+		locked := t.MustFail("settings.environment_update", map[string]any{"environmentId": agent, "body": map[string]any{"projectsDirectory": "/tmp"}}, false)
+		setWant(t, "the agent's refusal of its locked key", locked, "400 Bad Request: ", "ARCANE_PROJECTS_DIRECTORY")
+		if strings.Contains(locked, "environment returned error") {
+			t.Fatalf("the agent's refusal arrives nested in the manager's: %s", locked)
+		}
+		setRefuse(t, "settings.environment_update", map[string]any{"environmentId": agent, "body": map[string]any{"autoUpdateInterval": "0 4 * * *"}},
+			"400 Bad Request: "+setJobSchedule("autoUpdateInterval"))
 		if v := setValue(t, t.Must("settings.environment_get", map[string]any{"environmentId": agent}), "projectsDirectory"); v != setValue(t, got, "projectsDirectory") {
 			t.Fatalf("the agent's projectsDirectory = %q after the refusal", v)
 		}

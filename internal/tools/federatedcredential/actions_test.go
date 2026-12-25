@@ -131,8 +131,8 @@ func TestUsage_ArcaneV321(t *testing.T) {
 		want []string
 		not  []string
 	}{
-		{federatedcredential.ActionCreate, []string{"federated:create", "403 permission denied", "enabled defaults to false", "fails with 500", "name, issuerUrl, audiences, subjectMatch and roleId are needed", "unreachable one is accepted"}, []string{"Global admin", "never match"}},
-		{federatedcredential.ActionUpdate, []string{"Partial update", "a field left out keeps its value", "null clears description, removes expiresAt", "federated:update", "403 permission denied", "asks for confirmation", "404"}, []string{"Global admin", "cannot remove an expiry"}},
+		{federatedcredential.ActionCreate, []string{"federated:create", "403 permission denied", "enabled defaults to false", "an environmentId that names no environment", "name, issuerUrl, audiences, subjectMatch and roleId are needed", "unreachable one is accepted"}, []string{"Global admin", "never match", "fails with 500"}},
+		{federatedcredential.ActionUpdate, []string{"Partial update", "an environmentId that names no environment or a glob that is only * answers 400", "a field left out keeps its value", "null clears description, removes expiresAt", "federated:update", "403 permission denied", "asks for confirmation", "404"}, []string{"Global admin", "cannot remove an expiry"}},
 		{federatedcredential.ActionList, []string{"environmentName", "identityUserId", "expiresAt", "role_viewer"}, nil},
 		{federatedcredential.ActionGet, []string{"environmentName", "not listed by user.list", "404"}, nil},
 		{federatedcredential.ActionDelete, []string{"federated:delete", "stop working", "404"}, []string{"Global admin"}},
@@ -156,8 +156,8 @@ func TestUsage_ArcaneV321(t *testing.T) {
 // TestParamNotes_ArcaneV321 holds the parameter notes v3.2.1 needs: the
 // trailing slash dropped from a token's iss, issuerUrl sortable (the
 // pagination falls back to the json name), enabled false by default, null
-// taken on update, the 500 of an unknown environment and the 422 of a
-// blank name (both seen live).
+// taken on update, the 400 of an unknown environment and the 422 of a blank
+// name (both seen live).
 func TestParamNotes_ArcaneV321(t *testing.T) {
 	cases := []struct {
 		id, param string
@@ -168,10 +168,10 @@ func TestParamNotes_ArcaneV321(t *testing.T) {
 		{federatedcredential.ActionCreate, "enabled", []string{"Left out, false"}, nil},
 		{federatedcredential.ActionCreate, "name", []string{"422", "Left out, the call answers 400"}, nil},
 		{federatedcredential.ActionCreate, "roleId", []string{"403 permission denied", "409"}, nil},
-		{federatedcredential.ActionCreate, "environmentId", []string{"fails with 500", "deletes this rule"}, nil},
+		{federatedcredential.ActionCreate, "environmentId", []string{"answers 400 invalid federated credential", "deletes this rule"}, []string{"fails with 500"}},
 		{federatedcredential.ActionUpdate, "expiresAt", []string{"null removes it"}, []string{"cannot remove", "null keeps"}},
 		{federatedcredential.ActionUpdate, "description", []string{"null clears it"}, nil},
-		{federatedcredential.ActionUpdate, "environmentId", []string{"empty string or null removes the scope"}, nil},
+		{federatedcredential.ActionUpdate, "environmentId", []string{"empty string or null removes the scope", "names no environment answers 400"}, []string{"fails with 500"}},
 		{federatedcredential.ActionUpdate, "audiences", []string{"null or an empty list answers 400"}, nil},
 		{federatedcredential.ActionUpdate, "enabled", []string{"revokes every session", "asks for confirmation"}, nil},
 		{federatedcredential.ActionList, "sort", []string{"issuerUrl", "IssuerURL answers 500"}, []string{"issuerUrl included"}},

@@ -160,9 +160,9 @@ func jobSchedules(t *T, envID string) {
 }
 
 // jobRunRefusals checks what job.run refuses before queuing anything: the
-// unconfirmed runs of the two destructive jobs and of a gitops-sync child
-// (no confirm is ever sent for them, and the child's sync ID is made up, so
-// nothing would sync even with one), jobs that cannot run manually, an
+// unconfirmed runs of the destructive jobs, of a gitops-sync child and of a
+// plugin's job (no confirm is sent for the first two, and the sync ID and
+// the plugin are made up, so nothing would run even with one), jobs that cannot run manually, an
 // unknown job, a run ID that is not a UUID and conflicting run IDs, and a
 // worker restart of a job that has no worker. It also checks the
 // lifecycle's confirmation and an unknown run.
@@ -173,6 +173,7 @@ func jobRunRefusals(t *T) {
 		"auto-update":     "auto-update pulls newer images",
 		"auto-patch":      "auto-patch builds patched images",
 		"gitops-sync:" + platformUUID(t.Name("sync")): "A gitops-sync:<syncId> child runs that GitOps sync unless it is skipped",
+		"plugin-" + t.Name("absent") + ".tick":        "A plugin-<pluginId>.<command> job runs a scheduled command of an installed plugin",
 	} {
 		msg := t.MustFail("job.run", map[string]any{"jobId": job, "action": "run"}, false)
 		if !strings.Contains(msg, "destructive when") || !strings.Contains(msg, note) {
@@ -199,6 +200,11 @@ func jobRunRefusals(t *T) {
 		if msg := t.MustFail("job.run", c.params, false); !strings.Contains(msg, c.want) {
 			t.Fatalf("job.run %v: %q, want %q", c.params, msg, c.want)
 		}
+	}
+	// The job of a plugin nobody installed: confirmed, Arcane does not know it
+	// (TestPluginV350_Lifecycle runs a real one).
+	if msg := t.MustFail("job.run", map[string]any{"jobId": "plugin-" + t.Name("absent") + ".tick", "action": "run"}, true); !strings.Contains(msg, "job is not registered") {
+		t.Fatalf("job.run of an absent plugin's job: %q", msg)
 	}
 	if msg := t.MustFail("job.get_run", map[string]any{"jobId": jobSafe, "runId": platformUUID(t.Name("missing"))}, false); !strings.Contains(msg, "Job run not found") {
 		t.Fatalf("job.get_run of an unknown run: %q", msg)
@@ -399,6 +405,11 @@ func jobAgent(t *T) {
 	acked := t.Must("job.run_lifecycle", map[string]any{"action": "ack", "environmentId": agentID, "jobId": jobSafe, "runId": arun})
 	if acked["remoteSettled"] != true {
 		t.Fatalf("ack of the agent run = %v", acked)
+	}
+
+	// A plugin's job starts on environment 0 only.
+	if msg := t.MustFail("job.run", map[string]any{"action": "run", "environmentId": agentID, "jobId": "plugin-" + t.Name("absent") + ".tick"}, true); !strings.Contains(msg, "job is not remotely runnable") {
+		t.Fatalf("job.run of a plugin's job on the agent: %q", msg)
 	}
 
 	// A run the agent's own scheduler started (every 5 minutes): the

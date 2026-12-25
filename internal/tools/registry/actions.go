@@ -183,6 +183,8 @@ var overlay = toolutil.Overlay{
 		},
 		ConfirmNote: &toolutil.ConfirmNote{
 			Text: `A non-empty token or awsSecretAccessKey replaces the stored one, which no action can read back, and awsAccessKeyId "" drops the stored AWS secret. An empty token or secret keeps the stored one, and the AWS fields are ignored on a generic registry.`,
+			// The host the new secret goes to.
+			Values: []string{"url"},
 		},
 		Params: map[string]toolutil.ParamNote{
 			"id": {Description: registryIDNote, Example: exampleRegistryID},

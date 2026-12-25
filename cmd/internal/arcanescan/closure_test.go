@@ -10,8 +10,8 @@ import (
 	"testing"
 )
 
-// scimModule is Arcane main's SCIM registrations (backend/internal/scim,
-// after v3.4.2), cut down: a local closure builds every operation from its
+// scimModule is Arcane's SCIM registrations (backend/internal/scim, since
+// v3.5.0), cut down: a local closure builds every operation from its
 // arguments (a path joined to a package constant, Hidden computed from the
 // summary), and the /Me operations are registered over a []string literal
 // of methods, their ids joined to the method.

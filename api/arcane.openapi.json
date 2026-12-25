@@ -5213,6 +5213,59 @@
     ],
     "type": "object"
    },
+   "ApiResponseListPluginInfo": {
+    "additionalProperties": false,
+    "properties": {
+     "$schema": {
+      "description": "A URL to the JSON Schema for this object.",
+      "examples": [
+       "http://localhost:13552/api/schemas/ApiResponseListPluginInfo.json"
+      ],
+      "format": "uri",
+      "readOnly": true,
+      "type": "string"
+     },
+     "data": {
+      "description": "Response data",
+      "items": {
+       "$ref": "#/components/schemas/PluginInfo"
+      },
+      "type": [
+       "array",
+       "null"
+      ]
+     },
+     "environments": {
+      "description": "Per-environment data behind a multi-environment response",
+      "items": {
+       "$ref": "#/components/schemas/EnvironmentDataListPluginInfo"
+      },
+      "type": [
+       "array",
+       "null"
+      ]
+     },
+     "failedEnvironments": {
+      "description": "Environments whose results are missing from a multi-environment response",
+      "items": {
+       "$ref": "#/components/schemas/EnvironmentFailure"
+      },
+      "type": [
+       "array",
+       "null"
+      ]
+     },
+     "success": {
+      "description": "Whether the request was successful",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "data",
+     "success"
+    ],
+    "type": "object"
+   },
    "ApiResponseListPodPruneReport": {
     "additionalProperties": false,
     "properties": {
@@ -6072,6 +6125,54 @@
       "description": "Per-environment data behind a multi-environment response",
       "items": {
        "$ref": "#/components/schemas/EnvironmentDataMapStringImageUpdateInfo"
+      },
+      "type": [
+       "array",
+       "null"
+      ]
+     },
+     "failedEnvironments": {
+      "description": "Environments whose results are missing from a multi-environment response",
+      "items": {
+       "$ref": "#/components/schemas/EnvironmentFailure"
+      },
+      "type": [
+       "array",
+       "null"
+      ]
+     },
+     "success": {
+      "description": "Whether the request was successful",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "data",
+     "success"
+    ],
+    "type": "object"
+   },
+   "ApiResponseMapStringInterface {}": {
+    "additionalProperties": false,
+    "properties": {
+     "$schema": {
+      "description": "A URL to the JSON Schema for this object.",
+      "examples": [
+       "http://localhost:13552/api/schemas/ApiResponseMapStringInterface {}.json"
+      ],
+      "format": "uri",
+      "readOnly": true,
+      "type": "string"
+     },
+     "data": {
+      "additionalProperties": {},
+      "description": "Response data",
+      "type": "object"
+     },
+     "environments": {
+      "description": "Per-environment data behind a multi-environment response",
+      "items": {
+       "$ref": "#/components/schemas/EnvironmentDataMapStringInterface {}"
       },
       "type": [
        "array",
@@ -6968,6 +7069,100 @@
       "description": "Per-environment data behind a multi-environment response",
       "items": {
        "$ref": "#/components/schemas/EnvironmentDataPermissionsManifest"
+      },
+      "type": [
+       "array",
+       "null"
+      ]
+     },
+     "failedEnvironments": {
+      "description": "Environments whose results are missing from a multi-environment response",
+      "items": {
+       "$ref": "#/components/schemas/EnvironmentFailure"
+      },
+      "type": [
+       "array",
+       "null"
+      ]
+     },
+     "success": {
+      "description": "Whether the request was successful",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "data",
+     "success"
+    ],
+    "type": "object"
+   },
+   "ApiResponsePluginInfo": {
+    "additionalProperties": false,
+    "properties": {
+     "$schema": {
+      "description": "A URL to the JSON Schema for this object.",
+      "examples": [
+       "http://localhost:13552/api/schemas/ApiResponsePluginInfo.json"
+      ],
+      "format": "uri",
+      "readOnly": true,
+      "type": "string"
+     },
+     "data": {
+      "$ref": "#/components/schemas/PluginInfo",
+      "description": "Response data"
+     },
+     "environments": {
+      "description": "Per-environment data behind a multi-environment response",
+      "items": {
+       "$ref": "#/components/schemas/EnvironmentDataPluginInfo"
+      },
+      "type": [
+       "array",
+       "null"
+      ]
+     },
+     "failedEnvironments": {
+      "description": "Environments whose results are missing from a multi-environment response",
+      "items": {
+       "$ref": "#/components/schemas/EnvironmentFailure"
+      },
+      "type": [
+       "array",
+       "null"
+      ]
+     },
+     "success": {
+      "description": "Whether the request was successful",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "data",
+     "success"
+    ],
+    "type": "object"
+   },
+   "ApiResponsePluginStore": {
+    "additionalProperties": false,
+    "properties": {
+     "$schema": {
+      "description": "A URL to the JSON Schema for this object.",
+      "examples": [
+       "http://localhost:13552/api/schemas/ApiResponsePluginStore.json"
+      ],
+      "format": "uri",
+      "readOnly": true,
+      "type": "string"
+     },
+     "data": {
+      "$ref": "#/components/schemas/PluginStore",
+      "description": "Response data"
+     },
+     "environments": {
+      "description": "Per-environment data behind a multi-environment response",
+      "items": {
+       "$ref": "#/components/schemas/EnvironmentDataPluginStore"
       },
       "type": [
        "array",
@@ -8472,6 +8667,53 @@
       "description": "Per-environment data behind a multi-environment response",
       "items": {
        "$ref": "#/components/schemas/EnvironmentDataS3Destination"
+      },
+      "type": [
+       "array",
+       "null"
+      ]
+     },
+     "failedEnvironments": {
+      "description": "Environments whose results are missing from a multi-environment response",
+      "items": {
+       "$ref": "#/components/schemas/EnvironmentFailure"
+      },
+      "type": [
+       "array",
+       "null"
+      ]
+     },
+     "success": {
+      "description": "Whether the request was successful",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "data",
+     "success"
+    ],
+    "type": "object"
+   },
+   "ApiResponseScimConfig": {
+    "additionalProperties": false,
+    "properties": {
+     "$schema": {
+      "description": "A URL to the JSON Schema for this object.",
+      "examples": [
+       "http://localhost:13552/api/schemas/ApiResponseScimConfig.json"
+      ],
+      "format": "uri",
+      "readOnly": true,
+      "type": "string"
+     },
+     "data": {
+      "$ref": "#/components/schemas/ScimConfig",
+      "description": "Response data"
+     },
+     "environments": {
+      "description": "Per-environment data behind a multi-environment response",
+      "items": {
+       "$ref": "#/components/schemas/EnvironmentDataScimConfig"
       },
       "type": [
        "array",
@@ -12294,9 +12536,6 @@
       "$ref": "#/components/schemas/DockerSwarmDriver"
      }
     },
-    "required": [
-     "Labels"
-    ],
     "type": "object"
    },
    "Container": {
@@ -13143,10 +13382,7 @@
        "type": "string"
       },
       "minItems": 1,
-      "type": [
-       "array",
-       "null"
-      ]
+      "type": "array"
      }
     },
     "required": [
@@ -16493,6 +16729,9 @@
    "EnvVariable": {
     "additionalProperties": false,
     "properties": {
+     "builtin": {
+      "type": "boolean"
+     },
      "inMemory": {
       "type": "boolean"
      },
@@ -18369,6 +18608,30 @@
     ],
     "type": "object"
    },
+   "EnvironmentDataListPluginInfo": {
+    "additionalProperties": false,
+    "properties": {
+     "data": {
+      "description": "Data reported by the environment",
+      "items": {
+       "$ref": "#/components/schemas/PluginInfo"
+      },
+      "type": [
+       "array",
+       "null"
+      ]
+     },
+     "environment": {
+      "$ref": "#/components/schemas/EnvironmentRef",
+      "description": "Environment the data came from"
+     }
+    },
+    "required": [
+     "data",
+     "environment"
+    ],
+    "type": "object"
+   },
    "EnvironmentDataListPodPruneReport": {
     "additionalProperties": false,
     "properties": {
@@ -18762,6 +19025,25 @@
     ],
     "type": "object"
    },
+   "EnvironmentDataMapStringInterface {}": {
+    "additionalProperties": false,
+    "properties": {
+     "data": {
+      "additionalProperties": {},
+      "description": "Data reported by the environment",
+      "type": "object"
+     },
+     "environment": {
+      "$ref": "#/components/schemas/EnvironmentRef",
+      "description": "Environment the data came from"
+     }
+    },
+    "required": [
+     "data",
+     "environment"
+    ],
+    "type": "object"
+   },
    "EnvironmentDataMapStringString": {
     "additionalProperties": false,
     "properties": {
@@ -19094,6 +19376,42 @@
     "properties": {
      "data": {
       "$ref": "#/components/schemas/PermissionsManifest",
+      "description": "Data reported by the environment"
+     },
+     "environment": {
+      "$ref": "#/components/schemas/EnvironmentRef",
+      "description": "Environment the data came from"
+     }
+    },
+    "required": [
+     "data",
+     "environment"
+    ],
+    "type": "object"
+   },
+   "EnvironmentDataPluginInfo": {
+    "additionalProperties": false,
+    "properties": {
+     "data": {
+      "$ref": "#/components/schemas/PluginInfo",
+      "description": "Data reported by the environment"
+     },
+     "environment": {
+      "$ref": "#/components/schemas/EnvironmentRef",
+      "description": "Environment the data came from"
+     }
+    },
+    "required": [
+     "data",
+     "environment"
+    ],
+    "type": "object"
+   },
+   "EnvironmentDataPluginStore": {
+    "additionalProperties": false,
+    "properties": {
+     "data": {
+      "$ref": "#/components/schemas/PluginStore",
       "description": "Data reported by the environment"
      },
      "environment": {
@@ -19670,6 +19988,24 @@
     "properties": {
      "data": {
       "$ref": "#/components/schemas/S3Destination",
+      "description": "Data reported by the environment"
+     },
+     "environment": {
+      "$ref": "#/components/schemas/EnvironmentRef",
+      "description": "Environment the data came from"
+     }
+    },
+    "required": [
+     "data",
+     "environment"
+    ],
+    "type": "object"
+   },
+   "EnvironmentDataScimConfig": {
+    "additionalProperties": false,
+    "properties": {
+     "data": {
+      "$ref": "#/components/schemas/ScimConfig",
       "description": "Data reported by the environment"
      },
      "environment": {
@@ -21251,6 +21587,30 @@
     ],
     "type": "object"
    },
+   "Field": {
+    "additionalProperties": false,
+    "properties": {
+     "key": {
+      "type": "string"
+     },
+     "label": {
+      "type": "string"
+     },
+     "min": {
+      "format": "double",
+      "type": "number"
+     },
+     "type": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "key",
+     "label",
+     "type"
+    ],
+    "type": "object"
+   },
    "FileTreeNode": {
     "additionalProperties": false,
     "properties": {
@@ -21310,6 +21670,37 @@
     },
     "required": [
      "Driver"
+    ],
+    "type": "object"
+   },
+   "Form": {
+    "additionalProperties": false,
+    "properties": {
+     "fields": {
+      "items": {
+       "$ref": "#/components/schemas/Field"
+      },
+      "type": [
+       "array",
+       "null"
+      ]
+     },
+     "method": {
+      "type": "string"
+     },
+     "results": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "type": "object"
+     },
+     "submit": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "method",
+     "submit"
     ],
     "type": "object"
    },
@@ -23078,6 +23469,19 @@
     },
     "type": "object"
    },
+   "HookOptions": {
+    "additionalProperties": false,
+    "properties": {
+     "body": {
+      "type": "boolean"
+     },
+     "timeoutSeconds": {
+      "format": "int64",
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   },
    "HostDiskUsage": {
     "additionalProperties": false,
     "properties": {
@@ -24758,6 +25162,80 @@
      "ControlAvailable",
      "Error",
      "RemoteManagers"
+    ],
+    "type": "object"
+   },
+   "InstallOptions": {
+    "additionalProperties": false,
+    "properties": {
+     "$schema": {
+      "description": "A URL to the JSON Schema for this object.",
+      "examples": [
+       "http://localhost:13552/api/schemas/InstallOptions.json"
+      ],
+      "format": "uri",
+      "readOnly": true,
+      "type": "string"
+     },
+     "allowRoles": {
+      "type": "boolean"
+     },
+     "backgroundPermissions": {
+      "items": {
+       "type": "string"
+      },
+      "type": [
+       "array",
+       "null"
+      ]
+     },
+     "disabled": {
+      "type": "boolean"
+     },
+     "permissions": {
+      "items": {
+       "type": "string"
+      },
+      "type": [
+       "array",
+       "null"
+      ]
+     },
+     "publicRoutes": {
+      "items": {
+       "type": "string"
+      },
+      "type": [
+       "array",
+       "null"
+      ]
+     },
+     "registryUrl": {
+      "type": "string"
+     },
+     "replaces": {
+      "items": {
+       "type": "string"
+      },
+      "type": [
+       "array",
+       "null"
+      ]
+     },
+     "sha256": {
+      "type": "string"
+     },
+     "sync": {
+      "type": "boolean"
+     },
+     "version": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "version",
+     "permissions",
+     "allowRoles"
     ],
     "type": "object"
    },
@@ -29839,6 +30317,203 @@
     },
     "type": "object"
    },
+   "PluginInfo": {
+    "additionalProperties": false,
+    "properties": {
+     "activities": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "type": "object"
+     },
+     "approvedRoutes": {
+      "items": {
+       "type": "string"
+      },
+      "type": [
+       "array",
+       "null"
+      ]
+     },
+     "author": {
+      "type": "string"
+     },
+     "available": {
+      "type": "boolean"
+     },
+     "backgroundChoices": {
+      "items": {
+       "type": "string"
+      },
+      "type": [
+       "array",
+       "null"
+      ]
+     },
+     "backgroundPermissions": {
+      "items": {
+       "type": "string"
+      },
+      "type": [
+       "array",
+       "null"
+      ]
+     },
+     "description": {
+      "type": "string"
+     },
+     "distributed": {
+      "type": "boolean"
+     },
+     "enabled": {
+      "type": "boolean"
+     },
+     "form": {
+      "$ref": "#/components/schemas/Form"
+     },
+     "frontend": {
+      "type": "boolean"
+     },
+     "hookOptions": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/HookOptions"
+      },
+      "type": "object"
+     },
+     "hooks": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "type": "object"
+     },
+     "http": {
+      "type": "boolean"
+     },
+     "icon": {
+      "type": "string"
+     },
+     "id": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "permissions": {
+      "items": {
+       "type": "string"
+      },
+      "type": [
+       "array",
+       "null"
+      ]
+     },
+     "publicRoutes": {
+      "items": {
+       "type": "string"
+      },
+      "type": [
+       "array",
+       "null"
+      ]
+     },
+     "registryUrl": {
+      "type": "string"
+     },
+     "roleNames": {
+      "items": {
+       "type": "string"
+      },
+      "type": [
+       "array",
+       "null"
+      ]
+     },
+     "sha256": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "unsupportedPlatform": {
+      "type": "string"
+     },
+     "version": {
+      "type": "string"
+     },
+     "worker": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "roleNames",
+     "publicRoutes",
+     "approvedRoutes",
+     "backgroundChoices",
+     "id",
+     "name",
+     "permissions",
+     "enabled",
+     "available",
+     "frontend",
+     "distributed"
+    ],
+    "type": "object"
+   },
+   "PluginRegistry": {
+    "additionalProperties": false,
+    "properties": {
+     "description": {
+      "type": "string"
+     },
+     "enabled": {
+      "type": "boolean"
+     },
+     "lastFetchError": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "url": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "url",
+     "description",
+     "enabled"
+    ],
+    "type": "object"
+   },
+   "PluginStore": {
+    "additionalProperties": false,
+    "properties": {
+     "plugins": {
+      "items": {
+       "$ref": "#/components/schemas/PluginInfo"
+      },
+      "type": [
+       "array",
+       "null"
+      ]
+     },
+     "registries": {
+      "items": {
+       "$ref": "#/components/schemas/PluginRegistry"
+      },
+      "type": [
+       "array",
+       "null"
+      ]
+     }
+    },
+    "required": [
+     "registries",
+     "plugins"
+    ],
+    "type": "object"
+   },
    "PluginsInfo": {
     "additionalProperties": false,
     "properties": {
@@ -34074,6 +34749,18 @@
       "description": "Templated stdout format: json (default) or dotenv (container kind)",
       "type": "string"
      },
+     "icon": {
+      "description": "Icon URL or catalog slug, used when iconLight and iconDark are not set",
+      "type": "string"
+     },
+     "iconDark": {
+      "description": "Dark icon URL or catalog slug, used in light theme",
+      "type": "string"
+     },
+     "iconLight": {
+      "description": "Light icon URL or catalog slug, used in dark theme",
+      "type": "string"
+     },
      "id": {
       "description": "Definition identifier",
       "type": "string"
@@ -34347,6 +35034,27 @@
       "type": "string"
      }
     },
+    "type": "object"
+   },
+   "ProviderInputBody": {
+    "additionalProperties": false,
+    "properties": {
+     "$schema": {
+      "description": "A URL to the JSON Schema for this object.",
+      "examples": [
+       "http://localhost:13552/api/schemas/ProviderInputBody.json"
+      ],
+      "format": "uri",
+      "readOnly": true,
+      "type": "string"
+     },
+     "id": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "id"
+    ],
     "type": "object"
    },
    "ProviderListMapping": {
@@ -35142,6 +35850,41 @@
     },
     "required": [
      "codes"
+    ],
+    "type": "object"
+   },
+   "RegistryChange": {
+    "additionalProperties": false,
+    "properties": {
+     "$schema": {
+      "description": "A URL to the JSON Schema for this object.",
+      "examples": [
+       "http://localhost:13552/api/schemas/RegistryChange.json"
+      ],
+      "format": "uri",
+      "readOnly": true,
+      "type": "string"
+     },
+     "action": {
+      "enum": [
+       "add",
+       "enable",
+       "disable",
+       "remove"
+      ],
+      "type": "string"
+     },
+     "enabled": {
+      "type": "boolean"
+     },
+     "url": {
+      "minLength": 1,
+      "type": "string"
+     }
+    },
+    "required": [
+     "url",
+     "action"
     ],
     "type": "object"
    },
@@ -36807,6 +37550,23 @@
     ],
     "type": "object"
    },
+   "ScimConfig": {
+    "additionalProperties": false,
+    "properties": {
+     "baseUrl": {
+      "description": "SCIM 2.0 base URL for the identity provider",
+      "type": "string"
+     },
+     "token": {
+      "$ref": "#/components/schemas/ApiKey",
+      "description": "Current SCIM bearer token metadata; absent when no token exists"
+     }
+    },
+    "required": [
+     "baseUrl"
+    ],
+    "type": "object"
+   },
    "SearchRequest": {
     "additionalProperties": false,
     "properties": {
@@ -36946,9 +37706,6 @@
       "$ref": "#/components/schemas/DockerSwarmDriver"
      }
     },
-    "required": [
-     "Labels"
-    ],
     "type": "object"
    },
    "ServiceConfig": {
@@ -37750,39 +38507,6 @@
     },
     "type": "object"
    },
-   "ServiceSpec": {
-    "additionalProperties": false,
-    "properties": {
-     "EndpointSpec": {
-      "$ref": "#/components/schemas/EndpointSpec"
-     },
-     "Labels": {
-      "additionalProperties": {
-       "type": "string"
-      },
-      "type": "object"
-     },
-     "Mode": {
-      "$ref": "#/components/schemas/ServiceMode"
-     },
-     "Name": {
-      "type": "string"
-     },
-     "RollbackConfig": {
-      "$ref": "#/components/schemas/DockerSwarmUpdateConfig"
-     },
-     "TaskTemplate": {
-      "$ref": "#/components/schemas/TaskSpec"
-     },
-     "UpdateConfig": {
-      "$ref": "#/components/schemas/DockerSwarmUpdateConfig"
-     }
-    },
-    "required": [
-     "Labels"
-    ],
-    "type": "object"
-   },
    "ServiceVolumeBind": {
     "additionalProperties": false,
     "properties": {
@@ -38157,6 +38881,64 @@
      "settings",
      "runtime",
      "readOnly"
+    ],
+    "type": "object"
+   },
+   "SidebarLayout": {
+    "additionalProperties": false,
+    "properties": {
+     "hidden": {
+      "description": "Routes hidden from the sidebar",
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 100,
+      "type": [
+       "array",
+       "null"
+      ]
+     },
+     "sections": {
+      "description": "Sidebar sections in display order",
+      "items": {
+       "$ref": "#/components/schemas/SidebarSectionLayout"
+      },
+      "maxItems": 20,
+      "type": [
+       "array",
+       "null"
+      ]
+     }
+    },
+    "required": [
+     "sections",
+     "hidden"
+    ],
+    "type": "object"
+   },
+   "SidebarSectionLayout": {
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "description": "Sidebar section identifier",
+      "maxLength": 64,
+      "type": "string"
+     },
+     "items": {
+      "description": "Routes in the section, in display order",
+      "items": {
+       "type": "string"
+      },
+      "maxItems": 100,
+      "type": [
+       "array",
+       "null"
+      ]
+     }
+    },
+    "required": [
+     "id",
+     "items"
     ],
     "type": "object"
    },
@@ -39143,7 +39925,7 @@
       ]
      },
      "spec": {
-      "$ref": "#/components/schemas/ServiceSpec"
+      "$ref": "#/components/schemas/SwarmServiceSpec"
      },
      "updateStatus": {
       "$ref": "#/components/schemas/UpdateStatus"
@@ -39383,6 +40165,39 @@
     },
     "required": [
      "replicas"
+    ],
+    "type": "object"
+   },
+   "SwarmServiceSpec": {
+    "additionalProperties": false,
+    "properties": {
+     "EndpointSpec": {
+      "$ref": "#/components/schemas/EndpointSpec"
+     },
+     "Labels": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "type": "object"
+     },
+     "Mode": {
+      "$ref": "#/components/schemas/ServiceMode"
+     },
+     "Name": {
+      "type": "string"
+     },
+     "RollbackConfig": {
+      "$ref": "#/components/schemas/DockerSwarmUpdateConfig"
+     },
+     "TaskTemplate": {
+      "$ref": "#/components/schemas/TaskSpec"
+     },
+     "UpdateConfig": {
+      "$ref": "#/components/schemas/DockerSwarmUpdateConfig"
+     }
+    },
+    "required": [
+     "Labels"
     ],
     "type": "object"
    },
@@ -42969,6 +43784,10 @@
       "description": "Use true-black backgrounds in dark mode",
       "type": "boolean"
      },
+     "sidebarLayout": {
+      "$ref": "#/components/schemas/SidebarLayout",
+      "description": "Order and visibility of navigation sidebar sections and items"
+     },
      "sidebarPinned": {
       "description": "Keep the desktop navigation sidebar expanded",
       "type": "boolean"
@@ -43132,6 +43951,15 @@
      "buildTime": {
       "type": "string"
      },
+     "buildables": {
+      "items": {
+       "type": "string"
+      },
+      "type": [
+       "array",
+       "null"
+      ]
+     },
      "currentDigest": {
       "type": "string"
      },
@@ -43187,6 +44015,9 @@
       "type": "string"
      },
      "shortRevision": {
+      "type": "string"
+     },
+     "signInProvider": {
       "type": "string"
      },
      "svelteKitVersion": {
@@ -44583,7 +45414,7 @@
  "info": {
   "description": "Modern Docker Management, Designed for Everyone",
   "title": "Arcane API",
-  "version": "3.4.2"
+  "version": "3.5.0"
  },
  "openapi": "3.1.0",
  "paths": {
@@ -52777,6 +53608,190 @@
     "summary": "Connect or disconnect a container",
     "tags": [
      "Networks"
+    ]
+   }
+  },
+  "/agents/{id}/plugins": {
+   "get": {
+    "operationId": "list-plugins",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiResponseListPluginInfo"
+        }
+       }
+      },
+      "description": "OK"
+     },
+     "default": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorModel"
+        }
+       }
+      },
+      "description": "Error"
+     }
+    },
+    "security": [
+     {
+      "BearerAuth": []
+     },
+     {
+      "ApiKeyAuth": []
+     }
+    ],
+    "summary": "List installed plugins",
+    "tags": [
+     "Plugins"
+    ]
+   }
+  },
+  "/agents/{id}/plugins/{pluginId}/api/{method}": {
+   "post": {
+    "operationId": "call-plugin",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "pluginId",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "method",
+      "required": true,
+      "schema": {
+       "maxLength": 128,
+       "minLength": 1,
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "additionalProperties": {},
+        "type": "object"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiResponseMapStringInterface {}"
+        }
+       }
+      },
+      "description": "OK"
+     },
+     "default": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorModel"
+        }
+       }
+      },
+      "description": "Error"
+     }
+    },
+    "security": [
+     {
+      "BearerAuth": []
+     },
+     {
+      "ApiKeyAuth": []
+     }
+    ],
+    "summary": "Run a plugin command",
+    "tags": [
+     "Plugins"
+    ]
+   }
+  },
+  "/agents/{id}/plugins/{pluginId}/page": {
+   "get": {
+    "operationId": "get-plugin-page",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "in": "path",
+      "name": "pluginId",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiResponseString"
+        }
+       }
+      },
+      "description": "OK"
+     },
+     "default": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorModel"
+        }
+       }
+      },
+      "description": "Error"
+     }
+    },
+    "security": [
+     {
+      "BearerAuth": []
+     },
+     {
+      "ApiKeyAuth": []
+     }
+    ],
+    "summary": "Get a plugin's page source",
+    "tags": [
+     "Plugins"
     ]
    }
   },
@@ -72241,6 +73256,56 @@
     ]
    }
   },
+  "/gitops/credentials/{id}/public-key": {
+   "get": {
+    "description": "Export a saved SSH credential's public key in OpenSSH format",
+    "operationId": "getGitCredentialPublicKey",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiResponseString"
+        }
+       }
+      },
+      "description": "OK"
+     },
+     "default": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorModel"
+        }
+       }
+      },
+      "description": "Error"
+     }
+    },
+    "security": [
+     {
+      "BearerAuth": []
+     },
+     {
+      "ApiKeyAuth": []
+     }
+    ],
+    "summary": "Get SSH public key",
+    "tags": [
+     "Git Repositories"
+    ]
+   }
+  },
   "/gitops/repositories": {
    "get": {
     "description": "Get a paginated list of git repositories",
@@ -74535,6 +75600,303 @@
     ]
    }
   },
+  "/plugins/signin": {
+   "put": {
+    "operationId": "select-sign-in-provider",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ProviderInputBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "204": {
+      "description": "No Content"
+     },
+     "default": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorModel"
+        }
+       }
+      },
+      "description": "Error"
+     }
+    },
+    "security": [
+     {
+      "BearerAuth": []
+     },
+     {
+      "ApiKeyAuth": []
+     }
+    ],
+    "summary": "Select the plugin handling sign-in on the manager",
+    "tags": [
+     "Plugins"
+    ]
+   }
+  },
+  "/plugins/store": {
+   "get": {
+    "operationId": "plugin-store",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiResponsePluginStore"
+        }
+       }
+      },
+      "description": "OK"
+     },
+     "default": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorModel"
+        }
+       }
+      },
+      "description": "Error"
+     }
+    },
+    "security": [
+     {
+      "BearerAuth": []
+     },
+     {
+      "ApiKeyAuth": []
+     }
+    ],
+    "summary": "Browse the plugin store",
+    "tags": [
+     "Plugins"
+    ]
+   },
+   "post": {
+    "operationId": "import-plugin",
+    "requestBody": {
+     "content": {
+      "application/zip": {
+       "schema": {
+        "contentMediaType": "application/octet-stream",
+        "format": "binary",
+        "type": "string"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiResponsePluginInfo"
+        }
+       }
+      },
+      "description": "OK"
+     },
+     "default": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorModel"
+        }
+       }
+      },
+      "description": "Error"
+     }
+    },
+    "security": [
+     {
+      "BearerAuth": []
+     },
+     {
+      "ApiKeyAuth": []
+     }
+    ],
+    "summary": "Add a ZIP to the plugin store",
+    "tags": [
+     "Plugins"
+    ]
+   }
+  },
+  "/plugins/store/registries": {
+   "patch": {
+    "operationId": "change-plugin-registry",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RegistryChange"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "204": {
+      "description": "No Content"
+     },
+     "default": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorModel"
+        }
+       }
+      },
+      "description": "Error"
+     }
+    },
+    "security": [
+     {
+      "BearerAuth": []
+     },
+     {
+      "ApiKeyAuth": []
+     }
+    ],
+    "summary": "Add, enable, disable or remove a plugin registry",
+    "tags": [
+     "Plugins"
+    ]
+   }
+  },
+  "/plugins/store/{pluginId}": {
+   "delete": {
+    "operationId": "uninstall-plugin",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "pluginId",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "explode": false,
+      "in": "query",
+      "name": "environmentId",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     },
+     {
+      "explode": false,
+      "in": "query",
+      "name": "distributed",
+      "schema": {
+       "type": "boolean"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiResponseListEnvironmentSyncStatus"
+        }
+       }
+      },
+      "description": "OK"
+     },
+     "default": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorModel"
+        }
+       }
+      },
+      "description": "Error"
+     }
+    },
+    "security": [
+     {
+      "BearerAuth": []
+     },
+     {
+      "ApiKeyAuth": []
+     }
+    ],
+    "summary": "Uninstall a plugin from an environment or all enabled agents",
+    "tags": [
+     "Plugins"
+    ]
+   }
+  },
+  "/plugins/store/{pluginId}/install": {
+   "post": {
+    "operationId": "install-plugin",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "pluginId",
+      "required": true,
+      "schema": {
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/InstallOptions"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiResponseListEnvironmentSyncStatus"
+        }
+       }
+      },
+      "description": "OK"
+     },
+     "default": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorModel"
+        }
+       }
+      },
+      "description": "Error"
+     }
+    },
+    "security": [
+     {
+      "BearerAuth": []
+     },
+     {
+      "ApiKeyAuth": []
+     }
+    ],
+    "summary": "Install a plugin on the manager and all agents",
+    "tags": [
+     "Plugins"
+    ]
+   }
+  },
   "/registries": {
    "get": {
     "description": "Get a paginated list of container registries",
@@ -75703,6 +77065,1520 @@
     "summary": "Update a custom role",
     "tags": [
      "Roles"
+    ]
+   }
+  },
+  "/scim/config": {
+   "get": {
+    "description": "Get the SCIM base URL and the current SCIM token metadata. Requires a global admin",
+    "operationId": "get-scim-config",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiResponseScimConfig"
+        }
+       }
+      },
+      "description": "OK"
+     },
+     "default": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorModel"
+        }
+       }
+      },
+      "description": "Error"
+     }
+    },
+    "security": [
+     {
+      "BearerAuth": []
+     },
+     {
+      "ApiKeyAuth": []
+     }
+    ],
+    "summary": "Get SCIM provisioning config",
+    "tags": [
+     "Settings"
+    ]
+   }
+  },
+  "/scim/token": {
+   "delete": {
+    "description": "Revoke the SCIM bearer token so the identity provider can no longer provision users. Requires a global admin",
+    "operationId": "revoke-scim-token",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiResponseMessageResponse"
+        }
+       }
+      },
+      "description": "OK"
+     },
+     "default": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorModel"
+        }
+       }
+      },
+      "description": "Error"
+     }
+    },
+    "security": [
+     {
+      "BearerAuth": []
+     },
+     {
+      "ApiKeyAuth": []
+     }
+    ],
+    "summary": "Revoke the SCIM token",
+    "tags": [
+     "Settings"
+    ]
+   },
+   "post": {
+    "description": "Revoke the current SCIM bearer token and return a new one. The token is only shown once. Requires a global admin",
+    "operationId": "rotate-scim-token",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ApiResponseApiKeyCreatedDto"
+        }
+       }
+      },
+      "description": "OK"
+     },
+     "default": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorModel"
+        }
+       }
+      },
+      "description": "Error"
+     }
+    },
+    "security": [
+     {
+      "BearerAuth": []
+     }
+    ],
+    "summary": "Generate or rotate the SCIM token",
+    "tags": [
+     "Settings"
+    ]
+   }
+  },
+  "/scim/v2/.search": {
+   "post": {
+    "operationId": "scim-search",
+    "requestBody": {
+     "content": {
+      "application/octet-stream": {
+       "schema": {
+        "contentMediaType": "application/octet-stream",
+        "format": "binary",
+        "type": "string"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "contentEncoding": "base64",
+         "type": "string"
+        }
+       }
+      },
+      "description": "OK",
+      "headers": {
+       "Content-Type": {
+        "schema": {
+         "type": "string"
+        }
+       },
+       "Location": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     "default": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorModel"
+        }
+       }
+      },
+      "description": "Error"
+     }
+    },
+    "security": [],
+    "summary": "Search all SCIM resources",
+    "tags": [
+     "SCIM"
+    ]
+   }
+  },
+  "/scim/v2/Groups": {
+   "get": {
+    "operationId": "scim-list-groups",
+    "parameters": [
+     {
+      "description": "SCIM filter; supports eq on userName, displayName and externalId",
+      "explode": false,
+      "in": "query",
+      "name": "filter",
+      "schema": {
+       "description": "SCIM filter; supports eq on userName, displayName and externalId",
+       "type": "string"
+      }
+     },
+     {
+      "description": "1-based index of the first result",
+      "explode": false,
+      "in": "query",
+      "name": "startIndex",
+      "schema": {
+       "description": "1-based index of the first result",
+       "type": "string"
+      }
+     },
+     {
+      "description": "Maximum number of results",
+      "explode": false,
+      "in": "query",
+      "name": "count",
+      "schema": {
+       "description": "Maximum number of results",
+       "type": "string"
+      }
+     },
+     {
+      "description": "Comma-separated attributes to return",
+      "explode": false,
+      "in": "query",
+      "name": "attributes",
+      "schema": {
+       "description": "Comma-separated attributes to return",
+       "type": "string"
+      }
+     },
+     {
+      "description": "Comma-separated attributes to omit",
+      "explode": false,
+      "in": "query",
+      "name": "excludedAttributes",
+      "schema": {
+       "description": "Comma-separated attributes to omit",
+       "type": "string"
+      }
+     },
+     {
+      "description": "Not supported",
+      "explode": false,
+      "in": "query",
+      "name": "sortBy",
+      "schema": {
+       "description": "Not supported",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "contentEncoding": "base64",
+         "type": "string"
+        }
+       }
+      },
+      "description": "OK",
+      "headers": {
+       "Content-Type": {
+        "schema": {
+         "type": "string"
+        }
+       },
+       "Location": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     "default": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorModel"
+        }
+       }
+      },
+      "description": "Error"
+     }
+    },
+    "security": [],
+    "summary": "List SCIM groups",
+    "tags": [
+     "SCIM"
+    ]
+   },
+   "post": {
+    "operationId": "scim-create-group",
+    "parameters": [
+     {
+      "description": "Comma-separated attributes to return",
+      "explode": false,
+      "in": "query",
+      "name": "attributes",
+      "schema": {
+       "description": "Comma-separated attributes to return",
+       "type": "string"
+      }
+     },
+     {
+      "description": "Comma-separated attributes to omit",
+      "explode": false,
+      "in": "query",
+      "name": "excludedAttributes",
+      "schema": {
+       "description": "Comma-separated attributes to omit",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/octet-stream": {
+       "schema": {
+        "contentMediaType": "application/octet-stream",
+        "format": "binary",
+        "type": "string"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "contentEncoding": "base64",
+         "type": "string"
+        }
+       }
+      },
+      "description": "Created",
+      "headers": {
+       "Content-Type": {
+        "schema": {
+         "type": "string"
+        }
+       },
+       "Location": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     "default": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorModel"
+        }
+       }
+      },
+      "description": "Error"
+     }
+    },
+    "security": [],
+    "summary": "Create a SCIM group",
+    "tags": [
+     "SCIM"
+    ]
+   }
+  },
+  "/scim/v2/Groups/{id}": {
+   "delete": {
+    "operationId": "scim-delete-group",
+    "parameters": [
+     {
+      "description": "Resource ID",
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "description": "Resource ID",
+       "type": "string"
+      }
+     },
+     {
+      "description": "Comma-separated attributes to return",
+      "explode": false,
+      "in": "query",
+      "name": "attributes",
+      "schema": {
+       "description": "Comma-separated attributes to return",
+       "type": "string"
+      }
+     },
+     {
+      "description": "Comma-separated attributes to omit",
+      "explode": false,
+      "in": "query",
+      "name": "excludedAttributes",
+      "schema": {
+       "description": "Comma-separated attributes to omit",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "No Content"
+     },
+     "default": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorModel"
+        }
+       }
+      },
+      "description": "Error"
+     }
+    },
+    "security": [],
+    "summary": "Delete a SCIM group",
+    "tags": [
+     "SCIM"
+    ]
+   },
+   "get": {
+    "operationId": "scim-get-group",
+    "parameters": [
+     {
+      "description": "Resource ID",
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "description": "Resource ID",
+       "type": "string"
+      }
+     },
+     {
+      "description": "Comma-separated attributes to return",
+      "explode": false,
+      "in": "query",
+      "name": "attributes",
+      "schema": {
+       "description": "Comma-separated attributes to return",
+       "type": "string"
+      }
+     },
+     {
+      "description": "Comma-separated attributes to omit",
+      "explode": false,
+      "in": "query",
+      "name": "excludedAttributes",
+      "schema": {
+       "description": "Comma-separated attributes to omit",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "contentEncoding": "base64",
+         "type": "string"
+        }
+       }
+      },
+      "description": "OK",
+      "headers": {
+       "Content-Type": {
+        "schema": {
+         "type": "string"
+        }
+       },
+       "Location": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     "default": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorModel"
+        }
+       }
+      },
+      "description": "Error"
+     }
+    },
+    "security": [],
+    "summary": "Get a SCIM group",
+    "tags": [
+     "SCIM"
+    ]
+   },
+   "patch": {
+    "operationId": "scim-patch-group",
+    "parameters": [
+     {
+      "description": "Resource ID",
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "description": "Resource ID",
+       "type": "string"
+      }
+     },
+     {
+      "description": "Comma-separated attributes to return",
+      "explode": false,
+      "in": "query",
+      "name": "attributes",
+      "schema": {
+       "description": "Comma-separated attributes to return",
+       "type": "string"
+      }
+     },
+     {
+      "description": "Comma-separated attributes to omit",
+      "explode": false,
+      "in": "query",
+      "name": "excludedAttributes",
+      "schema": {
+       "description": "Comma-separated attributes to omit",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/octet-stream": {
+       "schema": {
+        "contentMediaType": "application/octet-stream",
+        "format": "binary",
+        "type": "string"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "contentEncoding": "base64",
+         "type": "string"
+        }
+       }
+      },
+      "description": "OK",
+      "headers": {
+       "Content-Type": {
+        "schema": {
+         "type": "string"
+        }
+       },
+       "Location": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     "default": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorModel"
+        }
+       }
+      },
+      "description": "Error"
+     }
+    },
+    "security": [],
+    "summary": "Patch a SCIM group",
+    "tags": [
+     "SCIM"
+    ]
+   },
+   "put": {
+    "operationId": "scim-replace-group",
+    "parameters": [
+     {
+      "description": "Resource ID",
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "description": "Resource ID",
+       "type": "string"
+      }
+     },
+     {
+      "description": "Comma-separated attributes to return",
+      "explode": false,
+      "in": "query",
+      "name": "attributes",
+      "schema": {
+       "description": "Comma-separated attributes to return",
+       "type": "string"
+      }
+     },
+     {
+      "description": "Comma-separated attributes to omit",
+      "explode": false,
+      "in": "query",
+      "name": "excludedAttributes",
+      "schema": {
+       "description": "Comma-separated attributes to omit",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/octet-stream": {
+       "schema": {
+        "contentMediaType": "application/octet-stream",
+        "format": "binary",
+        "type": "string"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "contentEncoding": "base64",
+         "type": "string"
+        }
+       }
+      },
+      "description": "OK",
+      "headers": {
+       "Content-Type": {
+        "schema": {
+         "type": "string"
+        }
+       },
+       "Location": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     "default": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorModel"
+        }
+       }
+      },
+      "description": "Error"
+     }
+    },
+    "security": [],
+    "summary": "Replace a SCIM group",
+    "tags": [
+     "SCIM"
+    ]
+   }
+  },
+  "/scim/v2/ResourceTypes": {
+   "get": {
+    "operationId": "scim-list-resource-types",
+    "parameters": [
+     {
+      "description": "Not allowed on discovery endpoints",
+      "explode": false,
+      "in": "query",
+      "name": "filter",
+      "schema": {
+       "description": "Not allowed on discovery endpoints",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "contentEncoding": "base64",
+         "type": "string"
+        }
+       }
+      },
+      "description": "OK",
+      "headers": {
+       "Content-Type": {
+        "schema": {
+         "type": "string"
+        }
+       },
+       "Location": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     "default": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorModel"
+        }
+       }
+      },
+      "description": "Error"
+     }
+    },
+    "security": [],
+    "summary": "List SCIM resource types",
+    "tags": [
+     "SCIM"
+    ]
+   }
+  },
+  "/scim/v2/ResourceTypes/{id}": {
+   "get": {
+    "operationId": "scim-get-resource-type",
+    "parameters": [
+     {
+      "description": "Resource type name or schema URN",
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "description": "Resource type name or schema URN",
+       "type": "string"
+      }
+     },
+     {
+      "description": "Not allowed on discovery endpoints",
+      "explode": false,
+      "in": "query",
+      "name": "filter",
+      "schema": {
+       "description": "Not allowed on discovery endpoints",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "contentEncoding": "base64",
+         "type": "string"
+        }
+       }
+      },
+      "description": "OK",
+      "headers": {
+       "Content-Type": {
+        "schema": {
+         "type": "string"
+        }
+       },
+       "Location": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     "default": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorModel"
+        }
+       }
+      },
+      "description": "Error"
+     }
+    },
+    "security": [],
+    "summary": "Get a SCIM resource type",
+    "tags": [
+     "SCIM"
+    ]
+   }
+  },
+  "/scim/v2/Schemas": {
+   "get": {
+    "operationId": "scim-list-schemas",
+    "parameters": [
+     {
+      "description": "Not allowed on discovery endpoints",
+      "explode": false,
+      "in": "query",
+      "name": "filter",
+      "schema": {
+       "description": "Not allowed on discovery endpoints",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "contentEncoding": "base64",
+         "type": "string"
+        }
+       }
+      },
+      "description": "OK",
+      "headers": {
+       "Content-Type": {
+        "schema": {
+         "type": "string"
+        }
+       },
+       "Location": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     "default": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorModel"
+        }
+       }
+      },
+      "description": "Error"
+     }
+    },
+    "security": [],
+    "summary": "List SCIM schemas",
+    "tags": [
+     "SCIM"
+    ]
+   }
+  },
+  "/scim/v2/Schemas/{id}": {
+   "get": {
+    "operationId": "scim-get-schema",
+    "parameters": [
+     {
+      "description": "Resource type name or schema URN",
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "description": "Resource type name or schema URN",
+       "type": "string"
+      }
+     },
+     {
+      "description": "Not allowed on discovery endpoints",
+      "explode": false,
+      "in": "query",
+      "name": "filter",
+      "schema": {
+       "description": "Not allowed on discovery endpoints",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "contentEncoding": "base64",
+         "type": "string"
+        }
+       }
+      },
+      "description": "OK",
+      "headers": {
+       "Content-Type": {
+        "schema": {
+         "type": "string"
+        }
+       },
+       "Location": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     "default": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorModel"
+        }
+       }
+      },
+      "description": "Error"
+     }
+    },
+    "security": [],
+    "summary": "Get a SCIM schema",
+    "tags": [
+     "SCIM"
+    ]
+   }
+  },
+  "/scim/v2/ServiceProviderConfig": {
+   "get": {
+    "operationId": "scim-get-service-provider-config",
+    "parameters": [
+     {
+      "description": "Not allowed on discovery endpoints",
+      "explode": false,
+      "in": "query",
+      "name": "filter",
+      "schema": {
+       "description": "Not allowed on discovery endpoints",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "contentEncoding": "base64",
+         "type": "string"
+        }
+       }
+      },
+      "description": "OK",
+      "headers": {
+       "Content-Type": {
+        "schema": {
+         "type": "string"
+        }
+       },
+       "Location": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     "default": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorModel"
+        }
+       }
+      },
+      "description": "Error"
+     }
+    },
+    "security": [],
+    "summary": "Get SCIM service provider config",
+    "tags": [
+     "SCIM"
+    ]
+   }
+  },
+  "/scim/v2/Users": {
+   "get": {
+    "operationId": "scim-list-users",
+    "parameters": [
+     {
+      "description": "SCIM filter; supports eq on userName, displayName and externalId",
+      "explode": false,
+      "in": "query",
+      "name": "filter",
+      "schema": {
+       "description": "SCIM filter; supports eq on userName, displayName and externalId",
+       "type": "string"
+      }
+     },
+     {
+      "description": "1-based index of the first result",
+      "explode": false,
+      "in": "query",
+      "name": "startIndex",
+      "schema": {
+       "description": "1-based index of the first result",
+       "type": "string"
+      }
+     },
+     {
+      "description": "Maximum number of results",
+      "explode": false,
+      "in": "query",
+      "name": "count",
+      "schema": {
+       "description": "Maximum number of results",
+       "type": "string"
+      }
+     },
+     {
+      "description": "Comma-separated attributes to return",
+      "explode": false,
+      "in": "query",
+      "name": "attributes",
+      "schema": {
+       "description": "Comma-separated attributes to return",
+       "type": "string"
+      }
+     },
+     {
+      "description": "Comma-separated attributes to omit",
+      "explode": false,
+      "in": "query",
+      "name": "excludedAttributes",
+      "schema": {
+       "description": "Comma-separated attributes to omit",
+       "type": "string"
+      }
+     },
+     {
+      "description": "Not supported",
+      "explode": false,
+      "in": "query",
+      "name": "sortBy",
+      "schema": {
+       "description": "Not supported",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "contentEncoding": "base64",
+         "type": "string"
+        }
+       }
+      },
+      "description": "OK",
+      "headers": {
+       "Content-Type": {
+        "schema": {
+         "type": "string"
+        }
+       },
+       "Location": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     "default": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorModel"
+        }
+       }
+      },
+      "description": "Error"
+     }
+    },
+    "security": [],
+    "summary": "List SCIM users",
+    "tags": [
+     "SCIM"
+    ]
+   },
+   "post": {
+    "operationId": "scim-create-user",
+    "parameters": [
+     {
+      "description": "Comma-separated attributes to return",
+      "explode": false,
+      "in": "query",
+      "name": "attributes",
+      "schema": {
+       "description": "Comma-separated attributes to return",
+       "type": "string"
+      }
+     },
+     {
+      "description": "Comma-separated attributes to omit",
+      "explode": false,
+      "in": "query",
+      "name": "excludedAttributes",
+      "schema": {
+       "description": "Comma-separated attributes to omit",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/octet-stream": {
+       "schema": {
+        "contentMediaType": "application/octet-stream",
+        "format": "binary",
+        "type": "string"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "contentEncoding": "base64",
+         "type": "string"
+        }
+       }
+      },
+      "description": "Created",
+      "headers": {
+       "Content-Type": {
+        "schema": {
+         "type": "string"
+        }
+       },
+       "Location": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     "default": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorModel"
+        }
+       }
+      },
+      "description": "Error"
+     }
+    },
+    "security": [],
+    "summary": "Create a SCIM user",
+    "tags": [
+     "SCIM"
+    ]
+   }
+  },
+  "/scim/v2/Users/.search": {
+   "post": {
+    "operationId": "scim-search-users",
+    "requestBody": {
+     "content": {
+      "application/octet-stream": {
+       "schema": {
+        "contentMediaType": "application/octet-stream",
+        "format": "binary",
+        "type": "string"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "contentEncoding": "base64",
+         "type": "string"
+        }
+       }
+      },
+      "description": "OK",
+      "headers": {
+       "Content-Type": {
+        "schema": {
+         "type": "string"
+        }
+       },
+       "Location": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     "default": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorModel"
+        }
+       }
+      },
+      "description": "Error"
+     }
+    },
+    "security": [],
+    "summary": "Search SCIM users",
+    "tags": [
+     "SCIM"
+    ]
+   }
+  },
+  "/scim/v2/Users/{id}": {
+   "delete": {
+    "operationId": "scim-delete-user",
+    "parameters": [
+     {
+      "description": "Resource ID",
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "description": "Resource ID",
+       "type": "string"
+      }
+     },
+     {
+      "description": "Comma-separated attributes to return",
+      "explode": false,
+      "in": "query",
+      "name": "attributes",
+      "schema": {
+       "description": "Comma-separated attributes to return",
+       "type": "string"
+      }
+     },
+     {
+      "description": "Comma-separated attributes to omit",
+      "explode": false,
+      "in": "query",
+      "name": "excludedAttributes",
+      "schema": {
+       "description": "Comma-separated attributes to omit",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "No Content"
+     },
+     "default": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorModel"
+        }
+       }
+      },
+      "description": "Error"
+     }
+    },
+    "security": [],
+    "summary": "Delete a SCIM user",
+    "tags": [
+     "SCIM"
+    ]
+   },
+   "get": {
+    "operationId": "scim-get-user",
+    "parameters": [
+     {
+      "description": "Resource ID",
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "description": "Resource ID",
+       "type": "string"
+      }
+     },
+     {
+      "description": "Comma-separated attributes to return",
+      "explode": false,
+      "in": "query",
+      "name": "attributes",
+      "schema": {
+       "description": "Comma-separated attributes to return",
+       "type": "string"
+      }
+     },
+     {
+      "description": "Comma-separated attributes to omit",
+      "explode": false,
+      "in": "query",
+      "name": "excludedAttributes",
+      "schema": {
+       "description": "Comma-separated attributes to omit",
+       "type": "string"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "contentEncoding": "base64",
+         "type": "string"
+        }
+       }
+      },
+      "description": "OK",
+      "headers": {
+       "Content-Type": {
+        "schema": {
+         "type": "string"
+        }
+       },
+       "Location": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     "default": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorModel"
+        }
+       }
+      },
+      "description": "Error"
+     }
+    },
+    "security": [],
+    "summary": "Get a SCIM user",
+    "tags": [
+     "SCIM"
+    ]
+   },
+   "patch": {
+    "operationId": "scim-patch-user",
+    "parameters": [
+     {
+      "description": "Resource ID",
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "description": "Resource ID",
+       "type": "string"
+      }
+     },
+     {
+      "description": "Comma-separated attributes to return",
+      "explode": false,
+      "in": "query",
+      "name": "attributes",
+      "schema": {
+       "description": "Comma-separated attributes to return",
+       "type": "string"
+      }
+     },
+     {
+      "description": "Comma-separated attributes to omit",
+      "explode": false,
+      "in": "query",
+      "name": "excludedAttributes",
+      "schema": {
+       "description": "Comma-separated attributes to omit",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/octet-stream": {
+       "schema": {
+        "contentMediaType": "application/octet-stream",
+        "format": "binary",
+        "type": "string"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "contentEncoding": "base64",
+         "type": "string"
+        }
+       }
+      },
+      "description": "OK",
+      "headers": {
+       "Content-Type": {
+        "schema": {
+         "type": "string"
+        }
+       },
+       "Location": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     "default": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorModel"
+        }
+       }
+      },
+      "description": "Error"
+     }
+    },
+    "security": [],
+    "summary": "Patch a SCIM user",
+    "tags": [
+     "SCIM"
+    ]
+   },
+   "put": {
+    "operationId": "scim-replace-user",
+    "parameters": [
+     {
+      "description": "Resource ID",
+      "in": "path",
+      "name": "id",
+      "required": true,
+      "schema": {
+       "description": "Resource ID",
+       "type": "string"
+      }
+     },
+     {
+      "description": "Comma-separated attributes to return",
+      "explode": false,
+      "in": "query",
+      "name": "attributes",
+      "schema": {
+       "description": "Comma-separated attributes to return",
+       "type": "string"
+      }
+     },
+     {
+      "description": "Comma-separated attributes to omit",
+      "explode": false,
+      "in": "query",
+      "name": "excludedAttributes",
+      "schema": {
+       "description": "Comma-separated attributes to omit",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/octet-stream": {
+       "schema": {
+        "contentMediaType": "application/octet-stream",
+        "format": "binary",
+        "type": "string"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "contentEncoding": "base64",
+         "type": "string"
+        }
+       }
+      },
+      "description": "OK",
+      "headers": {
+       "Content-Type": {
+        "schema": {
+         "type": "string"
+        }
+       },
+       "Location": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     "default": {
+      "content": {
+       "application/problem+json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorModel"
+        }
+       }
+      },
+      "description": "Error"
+     }
+    },
+    "security": [],
+    "summary": "Replace a SCIM user",
+    "tags": [
+     "SCIM"
     ]
    }
   },

@@ -192,6 +192,37 @@ func TestUsage_ArcaneV341(t *testing.T) {
 	}
 }
 
+// TestUsage_OwnerPermissions: every webhook runs with its creator's current
+// permissions (TriggerByToken, service.go:789-792, and authorizeExecution,
+// targets.go:155-188), and only a project or gitops one changes owner
+// (UpdateWebhook, service.go:673-697).
+func TestUsage_OwnerPermissions(t *testing.T) {
+	for id, wants := range map[string][]string{
+		webhook.ActionCreate: {
+			"A webhook belongs to the user or API key that creates it and runs with its current permissions",
+			"when that user is deleted or disabled, or when the owner loses the permission of the action",
+			"although webhook.trigger still answers accepted",
+		},
+		webhook.ActionUpdate: {"one whose creator's key or user is gone has to be deleted and created again"},
+		webhook.ActionTrigger: {
+			"A container, updater or provider webhook runs with its creator's permissions too",
+			"only as a webhook.trigger event with severity error in event.list",
+			"delete it and create it again with a key that lasts",
+			"A target of a project or gitops webhook that was skipped",
+		},
+	} {
+		usage := spec(t, id).Usage
+		for _, want := range wants {
+			if !strings.Contains(usage, want) {
+				t.Errorf("%s usage lacks %q", id, want)
+			}
+		}
+		if strings.Contains(usage, "A project or gitops webhook belongs to") {
+			t.Errorf("%s usage says only a project or gitops webhook has an owner", id)
+		}
+	}
+}
+
 // TestParamNotes_ArcaneV341 holds the parameter notes v3.4.1 needs: the
 // permissions of each action (service.go:209-233), the action defaults
 // (:344-369), the container target's re-pointing at each trigger, a moved

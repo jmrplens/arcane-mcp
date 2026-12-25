@@ -25,8 +25,8 @@
 //     holding either, with the field assignments made to it before the call,
 //     or middleware.RequireGlobalAdmin(api, op) and RequireSudo(api, op),
 //     which return op with their check appended (Arcane v3), or a call of
-//     a function literal a local holds (Arcane main's SCIM operations,
-//     after v3.4.2: protocol(operationID, method, path, summary, status)),
+//     a function literal a local holds (the SCIM operations of
+//     Arcane v3.5.0: protocol(operationID, method, path, summary, status)),
 //     read with its parameters bound to the call's arguments and the
 //     variables it captures as they are where the call is.
 //     An operation it cannot resolve, a call of huma.Register whose
@@ -40,7 +40,7 @@
 //     refused;
 //   - an operation's Hidden is true, false, a comparison (== or !=) of two
 //     booleans or of two strings the scan resolves, a negation, or what a
-//     bound parameter, a local or a constant holds (Arcane main's SCIM
+//     bound parameter, a local or a constant holds (Arcane's SCIM
 //     operations hide the unsupported ones with Hidden: summary == "");
 //     anything else is refused, since it decides whether the route audit
 //     looks for the operation in the OpenAPI document;
@@ -84,7 +84,7 @@
 //     fields, or any other element as the range variable's value (a
 //     []string of paths or methods). A Huma registration in such a range
 //     is one operation per element the same way (the pprof operations of
-//     Arcane v3.2.0, the SCIM /Me methods of Arcane main); an element of an
+//     Arcane v3.2.0, the SCIM /Me methods of v3.5.0); an element of an
 //     Echo route table that is no struct literal is refused. The range
 //     variable reads as the element only where Go reads that variable: in
 //     the range's body, not under a declaration of its name in effect there
@@ -187,7 +187,10 @@
 //
 // Strings are resolved through constants (package-level, across packages by
 // import path), concatenation (x += y read as x = x + y), net/http's Method
-// constants and the bindings
-// above. Files ending in _test.go are skipped, files behind build tags
+// constants, strings.ToLower of a string the scan resolves (the plugin-http
+// operations of Arcane v3.5.0; no other call) and the bindings above. The
+// permissions the source lists in place for a built-in role
+// (Result.RoleLists, roles.go) are read from a []string literal in an entry
+// keyed by the role's BuiltInRole* constant. Files ending in _test.go are skipped, files behind build tags
 // (buildables, playwright) are read like the rest.
 package arcanescan

@@ -248,26 +248,27 @@ var overlay = toolutil.Overlay{
 	ActionSettingsUpsert: {
 		Usage: "Saves one provider's settings, manager-wide: the first save creates them, a later one replaces the stored enabled flag and config. " +
 			"config replaces the stored config as a whole, except that a credential field and the host (smtpHost for email), blank or left out, and a left-out events map keep the stored values, " +
-			"so read notification.settings_get first and send the full config back. To clear a stored credential, delete the provider and save it again (email authMode none and the signal auth switch drop theirs). A non-empty credential replaces the stored one, which no action reads back, so every call asks for confirmation. " +
+			"so read notification.settings_get first and send the full config back. ntfy differs since Arcane v3.5.0: password null clears the stored password (blank still keeps it), and a blank host becomes ntfy.sh, the default, while one left out is kept. " +
+			"To clear another stored credential, delete the provider and save it again (email authMode none and the signal auth switch drop theirs). A non-empty credential replaces the stored one, which no action reads back, so every call asks for confirmation. " +
 			"For a plain webhook use provider generic with config.webhookUrl (plus method, contentType, titleKey, messageKey, payloadTemplate) and config.events, " +
 			"a map of " + eventNames + " to true or false (" + eventDefaults + "). " +
 			"To change how emails look (since Arcane v3.4.0), set config.subjectTemplate and config.bodyTemplate of provider email, after trying them with notification.email_template_preview. " +
 			"Checked on save, each failing with 400: a generic payloadTemplate must render (to valid JSON for a JSON content type), the email templates must render with sample data, enabled or not (the answer says why one does not), an enabled email needs a valid fromAddress, and each toAddresses entry must be a valid address, " +
-			"an enabled telegram chat ID written chat:topic needs a positive topic number, and changing the host of email, signal, ntfy, gotify or matrix needs its stored credentials sent again. " +
-			"A field of the wrong type fails with 500 for generic, for email, and for an enabled telegram. Everything else (an empty webhookUrl, a wrong token) shows only when a notification is sent, so try it with notification.test. " +
+			"an enabled telegram chat ID written chat:topic needs a positive topic number, changing the host of email, signal, ntfy, gotify or matrix needs its stored credentials sent again, " +
+			"and a field of the wrong type is refused for generic, for email, and for an enabled telegram (the answer names the field, where Arcane older than v3.5.0 fails with 500 and no reason). Everything else (an empty webhookUrl, a wrong token) shows only when a notification is sent, so try it with notification.test. " +
 			"Returns the saved settings, credentials blanked.",
 		Aliases:        []string{"configure notifications", "add webhook notification"},
 		RelatedActions: []string{ActionSettingsGet, ActionTest, ActionSettingsList, ActionSettingsDelete, ActionEmailTemplatePreview, ActionEmailTemplateDefault},
 		// Saving over a provider already saved replaces its config, and a
 		// credential in it replaces one that every read answers blanked
-		// (service.go:410-483 encryptNotificationConfigCredentials,
+		// (service.go:452-536 encryptNotificationConfigCredentials at v3.5.0,
 		// handler.go:84), as registry.update's token and podman_secret.update's
 		// value do (D10). The credentials sit inside config, where no
 		// DestructiveWhen condition reaches, and a first save looks the same
 		// as a replacement, so every call asks.
 		Destructive: new(true),
 		ConfirmNote: &toolutil.ConfirmNote{
-			Text: "Saving over a provider replaces its stored settings: other config keys left out are dropped (credentials and the host, blank or left out, and a left-out events map keep the stored ones), and a non-empty credential replaces the stored one, which no action can read back. A provider never saved is created.",
+			Text: "Saving over a provider replaces its stored settings: other config keys left out are dropped (credentials and the host, blank or left out, and a left-out events map keep the stored ones), and a non-empty credential replaces the stored one, which no action can read back. Since Arcane v3.5.0 a blank ntfy host becomes ntfy.sh instead, and a null ntfy password clears the stored one. A provider never saved is created.",
 		},
 		Params: map[string]toolutil.ParamNote{
 			"provider": {Description: "Provider to configure: " + providerNames + ". Another value fails with 400 invalid provider. Each provider has one settings record, so saving a provider again replaces it.", Example: exampleProvider},
@@ -277,13 +278,14 @@ var overlay = toolutil.Overlay{
 					"email smtpHost, smtpPort, smtpUsername, smtpPassword, fromAddress, toAddresses, tlsMode (none, starttls, ssl), authMode (none, auto, plain, login, crammd5), where authMode none drops a stored smtpPassword, and since Arcane v3.4.0 subjectTemplate and bodyTemplate, Go templates of the emails (see `notification.email_template_default`): left out or empty, Arcane's own layout, and leaving them out of a save drops the stored ones. " +
 					"telegram botToken, chatIds (a chat ID, or chat:topic with a positive topic number), preview, notification, parseMode, title. " +
 					"signal host, port, source, recipients, disableTls, notifySelf, user and password or token (sending a token drops a stored password, a user or password drops a stored token). " +
-					"slack token, botName, icon, color, title, channel, threadTs. ntfy host, port, topic, username, password, title, priority, tags, icon, cache, firebase, disableTls, disableTlsVerification. " +
-					"pushover token, user, devices, priority, title. gotify host, port, token, path, priority, title, disableTls, insecureSkipVerify, useHeader. " +
-					"matrix host, port, rooms, username, password, disableTlsVerification. googlechat webhookUrl (the full incoming webhook URL, stored as a credential). " +
+					"slack token, botName, icon, color, title, channel, threadTs. ntfy host (blank becomes ntfy.sh since Arcane v3.5.0), port, topic, username, password (null clears the stored one since Arcane v3.5.0), title, priority, autoPriority, tags, icon, cache, firebase, disableTls, disableTlsVerification. " +
+					"pushover token, user, devices, priority, autoPriority, title. gotify host, port, token, path, priority, autoPriority, title, disableTls, insecureSkipVerify, useHeader. " +
+					"In these three autoPriority true (since Arcane v3.5.0) ignores priority and takes it from how serious the event is: information, a warning or an error. " +
+					"matrix host, port, rooms, username, password, disableTlsVerification (connects over plain HTTP) and, since Arcane v3.5.0, insecureSkipVerify (HTTPS without checking the certificate, for a self-signed homeserver). googlechat webhookUrl (the full incoming webhook URL, stored as a credential). " +
 					"generic webhookUrl (https unless disableTls when it has no scheme), method (default POST), contentType (default application/json), titleKey (default title), messageKey (default message), customHeaders, disableTls, " +
 					"successBodyContains (a response whose first 64 KiB lack it counts as a failure), payloadTemplate (a Go template that builds the body from fields such as title, message, environment, environmentId, event and timestamp, refused with 400 when it does not render). " +
 					"Every provider also takes events, a map of " + eventNames + " to true or false, where " + eventDefaults + ". " +
-					"Credential fields (" + credentialFields + ") are stored encrypted, and sent blank or left out they keep the stored value.",
+					"Credential fields (" + credentialFields + ") are stored encrypted, and sent blank or left out they keep the stored value (since Arcane v3.5.0 password null of ntfy clears it).",
 				Example: map[string]any{
 					"webhookUrl": exampleWebhookURL, "method": "POST", "contentType": "application/json",
 					"titleKey": "title", "messageKey": "message", "events": exampleEvents,

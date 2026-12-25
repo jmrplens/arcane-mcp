@@ -235,7 +235,7 @@ func fcCreateRefusals(t *T, roleID string) {
 		{"no audience", map[string]any{"audiences": []any{" ", ""}}, []string{"400", "invalid federated credential"}},
 		{"an unknown role", map[string]any{"roleId": "mcpe2e-federated_credential-nope"}, []string{"400", "invalid federated credential"}},
 		{"a glob that is only *", map[string]any{"subjectMatch": "*", "matchType": "glob"}, []string{"400", "invalid federated credential"}},
-		{"an unknown environment", map[string]any{"environmentId": fcUnknownID}, []string{"500", "federated credential operation failed"}},
+		{"an unknown environment", map[string]any{"environmentId": fcUnknownID}, []string{"400", "invalid federated credential"}},
 		{"a blank name", map[string]any{"name": "  "}, []string{"422"}},
 		{"a TTL under 60", map[string]any{"tokenTtlSeconds": 30}, []string{"tokenTtlSeconds"}},
 	} {
@@ -367,11 +367,12 @@ func fcLifeUpdate(t *T, a, b map[string]any, rNarrow, rNarrowName string) {
 		{"an http issuer", map[string]any{"id": ida, "issuerUrl": "http://mcpe2e-federated_credential.invalid"}, []string{"400"}},
 		{"a blank name", map[string]any{"id": ida, "name": "  "}, []string{"422"}},
 		{"an unknown role", map[string]any{"id": ida, "roleId": "mcpe2e-federated_credential-nope"}, []string{"400"}},
+		{"an unknown environment", map[string]any{"id": ida, "environmentId": fcUnknownID}, []string{"400", "invalid federated credential"}},
 		{"an unknown id", map[string]any{"id": fcUnknownID, "description": "x"}, []string{"404", "not found"}},
 	} {
 		fcWant(t, "federated_credential.update with "+c.what, t.MustFail("federated_credential.update", c.params, false), c.want...)
 	}
-	fcSame(t, "refused updates", t.Must("federated_credential.get", map[string]any{"id": ida}), u, "name", "audiences", "issuerUrl", "roleId")
+	fcSame(t, "refused updates", t.Must("federated_credential.get", map[string]any{"id": ida}), u, "name", "audiences", "issuerUrl", "roleId", "environmentId")
 
 	// enabled false is destructive: refused without confirm, rule unchanged.
 	fcWant(t, "update enabled false without confirm",

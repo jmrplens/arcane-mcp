@@ -30,6 +30,7 @@ import (
 	"github.com/jmrplens/arcane-mcp/v3/internal/tools/notification"
 	"github.com/jmrplens/arcane-mcp/v3/internal/tools/oidc"
 	"github.com/jmrplens/arcane-mcp/v3/internal/tools/passkey"
+	"github.com/jmrplens/arcane-mcp/v3/internal/tools/plugin"
 	"github.com/jmrplens/arcane-mcp/v3/internal/tools/podman"
 	"github.com/jmrplens/arcane-mcp/v3/internal/tools/podmanpod"
 	"github.com/jmrplens/arcane-mcp/v3/internal/tools/podmanquadlet"
@@ -40,6 +41,7 @@ import (
 	"github.com/jmrplens/arcane-mcp/v3/internal/tools/registry"
 	"github.com/jmrplens/arcane-mcp/v3/internal/tools/role"
 	"github.com/jmrplens/arcane-mcp/v3/internal/tools/s3destination"
+	"github.com/jmrplens/arcane-mcp/v3/internal/tools/scim"
 	"github.com/jmrplens/arcane-mcp/v3/internal/tools/search"
 	"github.com/jmrplens/arcane-mcp/v3/internal/tools/server"
 	"github.com/jmrplens/arcane-mcp/v3/internal/tools/settings"
@@ -88,6 +90,7 @@ func domainSpecs() map[string][]toolutil.ActionSpec {
 		notification.Domain:        notification.Specs(),
 		oidc.Domain:                oidc.Specs(),
 		passkey.Domain:             passkey.Specs(),
+		plugin.Domain:              plugin.Specs(),
 		podman.Domain:              podman.Specs(),
 		podmanpod.Domain:           podmanpod.Specs(),
 		podmanquadlet.Domain:       podmanquadlet.Specs(),
@@ -98,6 +101,7 @@ func domainSpecs() map[string][]toolutil.ActionSpec {
 		registry.Domain:            registry.Specs(),
 		role.Domain:                role.Specs(),
 		s3destination.Domain:       s3destination.Specs(),
+		scim.Domain:                scim.Specs(),
 		search.Domain:              search.Specs(),
 		server.Domain:              server.Specs(),
 		settings.Domain:            settings.Specs(),

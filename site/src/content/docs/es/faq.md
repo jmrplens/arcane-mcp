@@ -59,13 +59,13 @@ Varios *entornos* (hosts de Docker) de un mismo Arcane no necesitan nada de esto
 
 ## ¿Por qué hay acciones sin probar?
 
-La batería de extremo a extremo ejecuta cada acción en las tres superficies contra instancias reales de Arcane v3.4.2, y todas las acciones tienen un escenario: `test/e2e/untested.yaml`, donde figuraría con su motivo una acción que ningún escenario puede ejecutar, está vacío. Una acción depende del equipo que la ejecuta:
+La batería de extremo a extremo ejecuta cada acción en las tres superficies contra instancias reales de Arcane v3.5.0, y todas las acciones tienen un escenario: `test/e2e/untested.yaml`, donde figuraría con su motivo una acción que ningún escenario puede ejecutar, está vacío. Una acción depende del equipo que la ejecuta:
 
 - **Una que depende del equipo**: `backup.restore` funciona en equipos con cgroup v2, como los runners de GitHub, donde la ejecución semanal la comprueba; con cgroup v1, dentro del Docker anidado del entorno de pruebas, falla, y la ejecución la cuenta como dependiente del entorno.
 
 Algunas acciones necesitan un montaje propio, que la batería prepara para ellas: `image.patch`, y los despliegues de parches que manejan `updater.patch_list` y `updater.patch_decide`, se ejecutan en un daemon de Docker con el almacén de imágenes de containerd y un agente propio, y `system.upgrade`, `system.upgrade_job_start` y `system.upgrade_job_get` en un Arcane desechable dentro del Docker que gestiona, nunca en las instancias que usan las demás pruebas.
 
-Siguen en el catálogo porque se ofrecen todas las capacidades de Arcane, y en un montaje en el que Arcane puede hacer el trabajo se comportan como cualquier otra acción. [Cobertura e2e](/arcane-mcp/es/testing/e2e-coverage/) muestra el resultado de cada acción en la última ejecución registrada.
+Siguen en el catálogo porque se ofrecen todas las capacidades de Arcane, salvo las rutas que quedan fuera con un [motivo anotado](https://github.com/jmrplens/arcane-mcp/blob/main/api/coverage-allowlist.yaml) (las rutas SCIM que solo puede llamar un proveedor de identidad y las direcciones web que sirve un plugin, por ejemplo), y en un montaje en el que Arcane puede hacer el trabajo se comportan como cualquier otra acción. [Cobertura e2e](/arcane-mcp/es/testing/e2e-coverage/) muestra el resultado de cada acción en la última ejecución registrada.
 
 ## ¿Envía arcane-mcp telemetría?
 

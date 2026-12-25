@@ -370,6 +370,8 @@ func TestAuthV3_ProfileAndAvatar(t *testing.T) {
 			t.Fatalf("auth.me after the v3.3.0 preferences = %v", me["preferences"])
 		}
 
+		authLayouts(t, as)
+
 		authHas(t, "invalid accentColor",
 			as.MustFail("auth.profile_update", map[string]any{"preferences": map[string]any{"accentColor": "url(javascript:x)"}}, false), "accentColor")
 		authHas(t, "external defaultLandingPage",
@@ -387,6 +389,56 @@ func TestAuthV3_ProfileAndAvatar(t *testing.T) {
 
 		authAvatar(t, as, u)
 	})
+}
+
+// authLayouts sets the web UI's two layouts: the sidebar's is stored as
+// sent (an unknown section too) and replaced whole, within the declared
+// lengths, and the dashboard's keeps the network widget and several plugin
+// widgets, and drops an unknown type.
+func authLayouts(t, as *T) {
+	t.Helper()
+	sidebar := func(sections, hidden []any) map[string]any {
+		return map[string]any{"preferences": map[string]any{"sidebarLayout": map[string]any{"sections": sections, "hidden": hidden}}}
+	}
+	section := func(id string, items ...any) map[string]any { return map[string]any{"id": id, "items": items} }
+	preferences := func() map[string]any {
+		prefs, _ := as.Must("auth.me", nil)["preferences"].(map[string]any)
+		return prefs
+	}
+	stored := func() (sections, hidden string) {
+		layout, _ := preferences()["sidebarLayout"].(map[string]any)
+		var out []string
+		for _, it := range platformList(layout, "sections") {
+			out = append(out, Str(it, "id")+Str(it, "items"))
+		}
+		return strings.Join(out, " "), Str(layout, "hidden")
+	}
+	as.Must("auth.profile_update", sidebar([]any{section("resources", "/images", "/containers"), section("nosuch", "/nowhere")}, []any{"/events"}))
+	if sections, hidden := stored(); sections != `resources["/images","/containers"] nosuch["/nowhere"]` || hidden != `["/events"]` {
+		t.Fatalf("sidebarLayout stored as %q, hidden %s", sections, hidden)
+	}
+	as.Must("auth.profile_update", sidebar([]any{section("deploy", "/projects")}, []any{}))
+	if sections, hidden := stored(); sections != `deploy["/projects"]` || hidden != "[]" {
+		t.Fatalf("sidebarLayout replaced with %q, hidden %s", sections, hidden)
+	}
+	authHas(t, "a section id over 64 characters",
+		as.MustFail("auth.profile_update", sidebar([]any{section(strings.Repeat("s", 65), "/projects")}, []any{}), false), "maxLength")
+
+	widget := func(typ, id string) map[string]any {
+		return map[string]any{"id": id, "type": typ, "x": 0, "y": 0, "w": 4, "h": 4}
+	}
+	// The IDs the web UI shows a plugin's widget under. This checks only
+	// that Arcane stores them.
+	as.Must("auth.profile_update", map[string]any{"preferences": map[string]any{"dashboardLayout": []any{
+		widget("network", "network"), widget("plugin", "plugin:mcpe2e-one"), widget("plugin", "plugin:mcpe2e-two"), widget("nosuch", "nosuch"),
+	}}})
+	var kept []string
+	for _, w := range platformList(preferences(), "dashboardLayout") {
+		kept = append(kept, Str(w, "type")+"/"+Str(w, "id"))
+	}
+	if got := strings.Join(kept, " "); got != "network/network plugin/plugin:mcpe2e-one plugin/plugin:mcpe2e-two" {
+		t.Fatalf("dashboardLayout stored as %s", got)
+	}
 }
 
 // authAvatar uploads an avatar as u, reads it back through user.avatar and

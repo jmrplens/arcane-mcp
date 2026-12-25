@@ -119,6 +119,9 @@ func usrLifeCreate(t *T) (alpha identityUser, bravoID string) {
 	usrWant(t, "duplicate username", t.MustFail("user.create", map[string]any{
 		"username": alpha.Username, "password": identityPassword,
 	}, false), "username already in use")
+	usrWant(t, "duplicate username in capitals", t.MustFail("user.create", map[string]any{
+		"username": strings.ToUpper(alpha.Username), "password": identityPassword,
+	}, false), "username already in use")
 	usrWant(t, "duplicate email", t.MustFail("user.create", map[string]any{
 		"username": p + "dup", "password": identityPassword, "email": strings.ToUpper(alpha.Username) + "@EXAMPLE.COM",
 	}, false), "email already in use")
@@ -182,6 +185,9 @@ func usrLifeUpdate(t *T, alpha identityUser, bravoID string) identityUser {
 	alpha.Username = renamed
 	usrWant(t, "rename to a taken username", t.MustFail("user.update", map[string]any{
 		"userId": bravoID, "username": renamed,
+	}, false), "username already in use")
+	usrWant(t, "rename to a taken username in capitals", t.MustFail("user.update", map[string]any{
+		"userId": bravoID, "username": strings.ToUpper(renamed),
 	}, false), "username already in use")
 	t.Must("user.update", map[string]any{"userId": bravoID, "email": p + "bravo@example.com"})
 	usrWant(t, "an email another user has", t.MustFail("user.update", map[string]any{

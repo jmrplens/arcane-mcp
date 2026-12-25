@@ -41,8 +41,8 @@ func TestInputOverrides_StillNeeded(t *testing.T) {
 }
 
 // TestInputOverrides_ServiceSpec checks the one row on the action it is
-// for: swarm_service.update's spec is the ServiceSpec component again in
-// its input schema, keeps its description, refuses a string duration as
+// for: swarm_service.update's spec is the SwarmServiceSpec component
+// again in its input schema, keeps its description, refuses a string duration as
 // Arcane's decoder does, while the document's component itself is
 // untouched (other readers of the document still see what Arcane serves).
 func TestInputOverrides_ServiceSpec(t *testing.T) {
@@ -54,15 +54,15 @@ func TestInputOverrides_ServiceSpec(t *testing.T) {
 	in := op.InputSchema()
 	props, _ := in["properties"].(map[string]any)
 	spec, _ := props["spec"].(map[string]any)
-	if spec["$ref"] != "#/$defs/ServiceSpec" {
-		t.Fatalf("spec = %v, want the ServiceSpec definition", spec)
+	if spec["$ref"] != "#/$defs/SwarmServiceSpec" {
+		t.Fatalf("spec = %v, want the SwarmServiceSpec definition", spec)
 	}
 	if spec["description"] == nil {
 		t.Error("spec lost its description")
 	}
 	defs, _ := in["$defs"].(map[string]any)
-	if _, hasDef := defs["ServiceSpec"]; !hasDef {
-		t.Fatalf("$defs lacks ServiceSpec: %v", keysOf(defs))
+	if _, hasDef := defs["SwarmServiceSpec"]; !hasDef {
+		t.Fatalf("$defs lacks SwarmServiceSpec: %v", keysOf(defs))
 	}
 	withGrace := func(grace any) map[string]any {
 		return map[string]any{"serviceId": "web", "spec": map[string]any{

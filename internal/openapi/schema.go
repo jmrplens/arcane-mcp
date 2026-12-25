@@ -247,12 +247,12 @@ func (b *schemaBuilder) addProperty(name string, schema map[string]any, required
 
 // addBody adds the request body's properties and returns their bindings.
 func (b *schemaBuilder) addBody(contentType string, schema map[string]any, required bool) ([]Binding, error) {
-	switch contentType {
-	case "application/json":
+	switch {
+	case contentType == "application/json":
 		return b.addJSONBody(schema, required)
-	case "multipart/form-data":
+	case contentType == "multipart/form-data":
 		return b.addMultipartBody(schema)
-	case "application/octet-stream":
+	case IsRawBody(contentType):
 		return b.addRawBody(required)
 	}
 	return nil, fmt.Errorf("unsupported request body type %q", contentType)

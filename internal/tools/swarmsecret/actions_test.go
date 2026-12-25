@@ -89,7 +89,7 @@ func TestUsage_ArcaneV321(t *testing.T) {
 			"Needs swarm-secrets:read.",
 		},
 		swarmsecret.ActionCreate: {
-			"Labels, which is required ({} for none)",
+			"optionally Labels (an Arcane older than v3.5.0 requires it, {} for none)",
 			"A name already in use gives 409.",
 			"create a secret under a new name, point the services at it (swarm_service.update) and delete the old one",
 			"Needs swarm-secrets:create.",
@@ -111,7 +111,7 @@ func TestUsage_ArcaneV321(t *testing.T) {
 	// v2 permission names, a 500 for bad base64, a refusal that names
 	// Docker for a stale version, and tasks holding the secret after the
 	// service let go of it.
-	gone := []string{"swarm:secrets", "swarm:read", "HTTP 500", "a stale version is refused by Docker", "old tasks may take a moment"}
+	gone := []string{"which is required ({} for none)", "swarm:secrets", "swarm:read", "HTTP 500", "a stale version is refused by Docker", "old tasks may take a moment"}
 	for id, sentences := range want {
 		s := spec(t, id)
 		for _, w := range sentences {
@@ -139,7 +139,7 @@ func TestParamNotes_ArcaneV321(t *testing.T) {
 		{swarmsecret.ActionCreate, "spec.Name", "up to 64 letters, digits, hyphens, underscores or dots, starting and ending with a letter or digit"},
 		{swarmsecret.ActionCreate, "spec.Data", "from 1 to 511999 bytes once decoded"},
 		{swarmsecret.ActionCreate, "spec.Data", "Arcane answers 422 for anything that is not padded base64"},
-		{swarmsecret.ActionCreate, "spec.Labels", "Required: pass {} for none"},
+		{swarmsecret.ActionCreate, "spec.Labels", "Leave it out for none, or pass {} to an Arcane older than v3.5.0"},
 		{swarmsecret.ActionCreate, "spec.Driver", "The plugin must be installed on the manager"},
 		{swarmsecret.ActionCreate, "spec.Driver.Name", "another name is accepted here but makes every task that uses the secret fail"},
 		{swarmsecret.ActionCreate, "spec.Templating", "a Go template that Docker expands for each task"},

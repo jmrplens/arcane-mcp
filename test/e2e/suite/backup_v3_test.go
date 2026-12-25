@@ -555,7 +555,7 @@ func bkProjectPolicy(t *T, projID string) string {
 	bkFail(t, "backup.project_config_update", map[string]any{"policies": upd(policy(map[string]any{"volumeSelectionMode": "some"}))}, false,
 		`volumeSelectionMode: enum: the value is none of ["all","allowlist","blocklist"]`)
 	bkFail(t, "backup.project_config_update", map[string]any{"policies": upd(policy(map[string]any{"schedule": "0 0 3 * * *"}))}, false, "five fields")
-	bkFail(t, "backup.project_config_update", map[string]any{"policies": upd(policy(map[string]any{"id": "e0a5c3f8-62d1-4b9e-a74c-1f38d92b5e06"}))}, false,
+	vbFail(t, "backup.project_config_update", map[string]any{"policies": upd(policy(map[string]any{"id": "e0a5c3f8-62d1-4b9e-a74c-1f38d92b5e06"}))}, false, 400,
 		"global project backup policy not found")
 
 	set := platformList(t.Must("backup.project_config_update", map[string]any{"policies": upd(policy(nil))}), "policies")
@@ -564,7 +564,7 @@ func bkProjectPolicy(t *T, projID string) string {
 		t.Fatalf("backup.project_config_update = %v, want projectIds [%s] (blank and repeat dropped), one volume, stopContainers false", set, projID)
 	}
 	pid := Str(set[0], "id")
-	bkFail(t, "backup.project_config_update", map[string]any{"policies": upd(policy(map[string]any{"id": pid}), policy(map[string]any{"id": pid}))}, false, "duplicate")
+	vbFail(t, "backup.project_config_update", map[string]any{"policies": upd(policy(map[string]any{"id": pid}), policy(map[string]any{"id": pid}))}, false, 400, "duplicate")
 	if got := platformList(t.Must("backup.project_config_get", nil), "policies"); len(got) != 1 || Str(got[0], "id") != pid {
 		t.Fatalf("backup.project_config_get = %v", got)
 	}

@@ -2,13 +2,13 @@
   "schemaVersion": 2,
   "note": "What the live e2e suite exercised, per catalog action and tool surface, in one full run against the Docker-in-Docker Arcane estate. Folded from test/e2e/.ledger.json by `make e2e-coverage-record`; statuses and the pages site/src/content/docs/{,es/}testing/e2e-coverage.md are redrawn from it by `make gen-e2e-coverage-page`; `make check-e2e-coverage` checks it offline. See cmd/audit_e2e_coverage/doc.go.",
   "run": {
-    "date": "2026-12-23",
-    "started": "2026-12-23T08:54:14Z",
-    "finished": "2026-12-23T10:22:58Z",
-    "durationSeconds": 5324,
-    "commit": "5c053d31f63245aae19efcf97167053e8fef022a",
+    "date": "2026-12-25",
+    "started": "2026-12-25T09:53:23Z",
+    "finished": "2026-12-25T11:10:11Z",
+    "durationSeconds": 4608,
+    "commit": "a7e660893687169372a6ddba5c2a59c954639422",
     "dirty": false,
-    "arcaneVersion": "v3.4.2",
+    "arcaneVersion": "v3.5.0",
     "goVersion": "go1.27.5",
     "invocations": 1,
     "transport": "stdio",
@@ -21,23 +21,24 @@
     },
     "ci": {
       "repository": "jmrplens/arcane-mcp",
-      "runId": "51290723258",
+      "runId": "51765861233",
       "runAttempt": "1",
-      "workflow": ".github/workflows/e2e.yml"
+      "workflow": ".github/workflows/e2e.yml",
+      "public": true
     }
   },
   "tests": {
-    "subtests": 676,
-    "passed": 676,
+    "subtests": 709,
+    "passed": 709,
     "failed": 0,
     "skipped": 0
   },
   "summary": {
-    "actions": 536,
-    "domains": 53,
+    "actions": 549,
+    "domains": 55,
     "statuses": {
       "cleanup_only": 0,
-      "covered": 536,
+      "covered": 549,
       "environment": 0,
       "error_only": 0,
       "exercised": 0,
@@ -48,7 +49,7 @@
     },
     "surfaces": {
       "dynamic": {
-        "asserted": 536,
+        "asserted": 549,
         "call_only": 0,
         "cleanup_only": 0,
         "error_only": 0,
@@ -57,7 +58,7 @@
         "test_failed": 0
       },
       "individual": {
-        "asserted": 536,
+        "asserted": 549,
         "call_only": 0,
         "cleanup_only": 0,
         "error_only": 0,
@@ -66,7 +67,7 @@
         "test_failed": 0
       },
       "meta": {
-        "asserted": 536,
+        "asserted": 549,
         "call_only": 0,
         "cleanup_only": 0,
         "error_only": 0,
@@ -76,9 +77,9 @@
       }
     },
     "levels": {
-      "l1": 536,
-      "l2": 536,
-      "l3": 536
+      "l1": 549,
+      "l2": 549,
+      "l3": 549
     }
   },
   "actions": {
@@ -104,9 +105,9 @@
       "domain": "activity",
       "status": "covered",
       "surfaces": {
-        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestActivityV3_Cancel","TestActivityV3_ClearHistory","TestActivityV3_ListGet","TestActivityV3_Remote","TestBackupV3_Manager","TestPlatform_Activities","TestPlatform_EnvironmentAgent","TestPlatform_PrivateManager","TestPlatform_SystemBackupEnvironments","TestProjectBackupV3_Lifecycle","TestProjectV341_OwnAgent","TestProjectV3_Archives","TestProjectV3_JobRun","TestSystemV3_PrivateDaemon","TestUpdater_V3","TestWebhookV3","TestWebhookV3_GitOps","TestWebhookV3_Targets","TestZZGlobal_Prune"]},
-        "individual": {"state":"asserted","mustFail":true,"tests":["TestActivityV3_Cancel","TestActivityV3_ClearHistory","TestActivityV3_ListGet","TestActivityV3_Remote","TestBackupV3_Manager","TestPlatform_Activities","TestPlatform_EnvironmentAgent","TestPlatform_PrivateManager","TestPlatform_SystemBackupEnvironments","TestProjectBackupV3_Lifecycle","TestProjectV341_OwnAgent","TestProjectV3_Archives","TestProjectV3_JobRun","TestSystemV3_PrivateDaemon","TestUpdater_V3","TestWebhookV3","TestWebhookV3_GitOps","TestWebhookV3_Targets","TestZZGlobal_Prune"]},
-        "meta": {"state":"asserted","mustFail":true,"tests":["TestActivityV3_Cancel","TestActivityV3_ClearHistory","TestActivityV3_ListGet","TestActivityV3_Remote","TestBackupV3_Manager","TestPlatform_Activities","TestPlatform_EnvironmentAgent","TestPlatform_PrivateManager","TestPlatform_SystemBackupEnvironments","TestProjectBackupV3_Lifecycle","TestProjectV341_OwnAgent","TestProjectV3_Archives","TestProjectV3_JobRun","TestSystemV3_PrivateDaemon","TestUpdater_V3","TestWebhookV3","TestWebhookV3_GitOps","TestWebhookV3_Targets","TestZZGlobal_Prune"]}
+        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestActivityV3_Cancel","TestActivityV3_ClearHistory","TestActivityV3_ListGet","TestActivityV3_Remote","TestBackupV3_Manager","TestPlatform_Activities","TestPlatform_EnvironmentAgent","TestPlatform_PrivateManager","TestPlatform_SystemBackupEnvironments","TestPluginV350_Lifecycle","TestProjectBackupV3_Lifecycle","TestProjectV341_OwnAgent","TestProjectV3_Archives","TestProjectV3_JobRun","TestSystemV3_PrivateDaemon","TestUpdater_V3","TestWebhookV3","TestWebhookV3_GitOps","TestWebhookV3_Targets","TestZZGlobal_Prune"]},
+        "individual": {"state":"asserted","mustFail":true,"tests":["TestActivityV3_Cancel","TestActivityV3_ClearHistory","TestActivityV3_ListGet","TestActivityV3_Remote","TestBackupV3_Manager","TestPlatform_Activities","TestPlatform_EnvironmentAgent","TestPlatform_PrivateManager","TestPlatform_SystemBackupEnvironments","TestPluginV350_Lifecycle","TestProjectBackupV3_Lifecycle","TestProjectV341_OwnAgent","TestProjectV3_Archives","TestProjectV3_JobRun","TestSystemV3_PrivateDaemon","TestUpdater_V3","TestWebhookV3","TestWebhookV3_GitOps","TestWebhookV3_Targets","TestZZGlobal_Prune"]},
+        "meta": {"state":"asserted","mustFail":true,"tests":["TestActivityV3_Cancel","TestActivityV3_ClearHistory","TestActivityV3_ListGet","TestActivityV3_Remote","TestBackupV3_Manager","TestPlatform_Activities","TestPlatform_EnvironmentAgent","TestPlatform_PrivateManager","TestPlatform_SystemBackupEnvironments","TestPluginV350_Lifecycle","TestProjectBackupV3_Lifecycle","TestProjectV341_OwnAgent","TestProjectV3_Archives","TestProjectV3_JobRun","TestSystemV3_PrivateDaemon","TestUpdater_V3","TestWebhookV3","TestWebhookV3_GitOps","TestWebhookV3_Targets","TestZZGlobal_Prune"]}
       }
     },
     "activity.list": {
@@ -131,36 +132,36 @@
       "domain": "api_key",
       "status": "covered",
       "surfaces": {
-        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestAPIKeyV3_Lifecycle","TestAPIKeyV3_Personal","TestIdentity_APIKeys","TestWebhookV3_Targets"]},
-        "individual": {"state":"asserted","mustFail":true,"tests":["TestAPIKeyV3_Lifecycle","TestAPIKeyV3_Personal","TestIdentity_APIKeys","TestWebhookV3_Targets"]},
-        "meta": {"state":"asserted","mustFail":true,"tests":["TestAPIKeyV3_Lifecycle","TestAPIKeyV3_Personal","TestIdentity_APIKeys","TestWebhookV3_Targets"]}
+        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestAPIKeyV3_Lifecycle","TestAPIKeyV3_Personal","TestIdentity_APIKeys","TestSCIMV350","TestWebhookV3_Targets"]},
+        "individual": {"state":"asserted","mustFail":true,"tests":["TestAPIKeyV3_Lifecycle","TestAPIKeyV3_Personal","TestIdentity_APIKeys","TestSCIMV350","TestWebhookV3_Targets"]},
+        "meta": {"state":"asserted","mustFail":true,"tests":["TestAPIKeyV3_Lifecycle","TestAPIKeyV3_Personal","TestIdentity_APIKeys","TestSCIMV350","TestWebhookV3_Targets"]}
       }
     },
     "api_key.get": {
       "domain": "api_key",
       "status": "covered",
       "surfaces": {
-        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestAPIKeyV3_Lifecycle","TestAPIKeyV3_PairingKey","TestAPIKeyV3_Personal","TestIdentity_APIKeys"]},
-        "individual": {"state":"asserted","mustFail":true,"tests":["TestAPIKeyV3_Lifecycle","TestAPIKeyV3_PairingKey","TestAPIKeyV3_Personal","TestIdentity_APIKeys"]},
-        "meta": {"state":"asserted","mustFail":true,"tests":["TestAPIKeyV3_Lifecycle","TestAPIKeyV3_PairingKey","TestAPIKeyV3_Personal","TestIdentity_APIKeys"]}
+        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestAPIKeyV3_Lifecycle","TestAPIKeyV3_PairingKey","TestAPIKeyV3_Personal","TestIdentity_APIKeys","TestSCIMV350"]},
+        "individual": {"state":"asserted","mustFail":true,"tests":["TestAPIKeyV3_Lifecycle","TestAPIKeyV3_PairingKey","TestAPIKeyV3_Personal","TestIdentity_APIKeys","TestSCIMV350"]},
+        "meta": {"state":"asserted","mustFail":true,"tests":["TestAPIKeyV3_Lifecycle","TestAPIKeyV3_PairingKey","TestAPIKeyV3_Personal","TestIdentity_APIKeys","TestSCIMV350"]}
       }
     },
     "api_key.list": {
       "domain": "api_key",
       "status": "covered",
       "surfaces": {
-        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestAPIKeyV3_Lifecycle","TestAPIKeyV3_PairingKey","TestIdentity_APIKeys"]},
-        "individual": {"state":"asserted","mustFail":true,"tests":["TestAPIKeyV3_Lifecycle","TestIdentity_APIKeys"]},
-        "meta": {"state":"asserted","mustFail":true,"tests":["TestAPIKeyV3_Lifecycle","TestIdentity_APIKeys"]}
+        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestAPIKeyV3_Lifecycle","TestAPIKeyV3_PairingKey","TestIdentity_APIKeys","TestSCIMV350"]},
+        "individual": {"state":"asserted","mustFail":true,"tests":["TestAPIKeyV3_Lifecycle","TestIdentity_APIKeys","TestSCIMV350"]},
+        "meta": {"state":"asserted","mustFail":true,"tests":["TestAPIKeyV3_Lifecycle","TestIdentity_APIKeys","TestSCIMV350"]}
       }
     },
     "api_key.my_create": {
       "domain": "api_key",
       "status": "covered",
       "surfaces": {
-        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestAPIKeyV3_Personal","TestAuthV3_PasswordAndSessions","TestIdentity_APIKeys","TestUserV3_Lifecycle"]},
-        "individual": {"state":"asserted","mustFail":true,"tests":["TestAPIKeyV3_Personal","TestAuthV3_PasswordAndSessions","TestIdentity_APIKeys","TestUserV3_Lifecycle"]},
-        "meta": {"state":"asserted","mustFail":true,"tests":["TestAPIKeyV3_Personal","TestAuthV3_PasswordAndSessions","TestIdentity_APIKeys","TestUserV3_Lifecycle"]}
+        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestAPIKeyV3_Personal","TestAuthV3_PasswordAndSessions","TestIdentity_APIKeys","TestSCIMV350","TestUserV3_Lifecycle"]},
+        "individual": {"state":"asserted","mustFail":true,"tests":["TestAPIKeyV3_Personal","TestAuthV3_PasswordAndSessions","TestIdentity_APIKeys","TestSCIMV350","TestUserV3_Lifecycle"]},
+        "meta": {"state":"asserted","mustFail":true,"tests":["TestAPIKeyV3_Personal","TestAuthV3_PasswordAndSessions","TestIdentity_APIKeys","TestSCIMV350","TestUserV3_Lifecycle"]}
       }
     },
     "api_key.my_delete": {
@@ -185,9 +186,9 @@
       "domain": "api_key",
       "status": "covered",
       "surfaces": {
-        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestAPIKeyV3_Lifecycle","TestIdentity_APIKeys"]},
-        "individual": {"state":"asserted","mustFail":true,"tests":["TestAPIKeyV3_Lifecycle","TestIdentity_APIKeys"]},
-        "meta": {"state":"asserted","mustFail":true,"tests":["TestAPIKeyV3_Lifecycle","TestIdentity_APIKeys"]}
+        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestAPIKeyV3_Lifecycle","TestIdentity_APIKeys","TestSCIMV350"]},
+        "individual": {"state":"asserted","mustFail":true,"tests":["TestAPIKeyV3_Lifecycle","TestIdentity_APIKeys","TestSCIMV350"]},
+        "meta": {"state":"asserted","mustFail":true,"tests":["TestAPIKeyV3_Lifecycle","TestIdentity_APIKeys","TestSCIMV350"]}
       }
     },
     "app_image.delete_favicon": {
@@ -689,9 +690,9 @@
       "domain": "container",
       "status": "covered",
       "surfaces": {
-        "dynamic": {"state":"asserted","tests":["TestCore_ContainerOperations","TestProjectV341_OwnAgent","TestZZGlobal_Prune"]},
-        "individual": {"state":"asserted","tests":["TestCore_ContainerOperations","TestProjectV341_OwnAgent","TestZZGlobal_Prune"]},
-        "meta": {"state":"asserted","tests":["TestCore_ContainerOperations","TestProjectV341_OwnAgent","TestZZGlobal_Prune"]}
+        "dynamic": {"state":"asserted","tests":["TestCore_ContainerOperations","TestProjectV341_OwnAgent","TestSystemV3_PrivateDaemon","TestZZGlobal_Prune"]},
+        "individual": {"state":"asserted","tests":["TestCore_ContainerOperations","TestProjectV341_OwnAgent","TestSystemV3_PrivateDaemon","TestZZGlobal_Prune"]},
+        "meta": {"state":"asserted","tests":["TestCore_ContainerOperations","TestProjectV341_OwnAgent","TestSystemV3_PrivateDaemon","TestZZGlobal_Prune"]}
       }
     },
     "container.counts": {
@@ -707,7 +708,7 @@
       "domain": "container",
       "status": "covered",
       "surfaces": {
-        "dynamic": {"state":"asserted","tests":["TestActivityV3_Cancel","TestActivityV3_ClearHistory","TestActivityV3_ListGet","TestActivityV3_Remote","TestBackupV3_Manager","TestCapabilities_PromptsCompletionsTemplates","TestContainerAttach_V3","TestContainerMetrics_V3","TestContainerV3_AutoUpdateInclude","TestContainerV3_ExecKillDelete","TestContainerV3_SecretEnv","TestContainerV3_StopReadsFirst","TestContainerV3_SwarmTaskHostnames","TestContainer_Lifecycle","TestCore_ContainerOperations","TestCore_ImagePatch","TestCore_NetworkLifecycle","TestCore_RemoteEnvironments","TestCore_VolumeLifecycle","TestFederatedCredentialV3_Exchange","TestImageUpdate_V3","TestImageV3_Build","TestImageV3_Pull","TestMobilePushV3","TestNetwork_V3","TestNotificationV3","TestOIDCV3_Login","TestPlatform_Activities","TestPlatform_Backups","TestPlatform_PrivateManager","TestPlatform_PrivateManagerUpgrade","TestPlatform_Webhooks","TestPodmanQuadletV3Journal","TestPodmanQuadletV3KubeTemplateStop","TestPodmanQuadletV3Outside","TestPort_V3","TestPort_V3Podman","TestProjectBackupV3_Lifecycle","TestProjectV341_OwnAgent","TestProjectV341_PullRetries","TestProjects_Updater","TestRegistryV3_Registries","TestResources_Data","TestS3DestinationV3_Lifecycle","TestStreamEnds_V3UnknownContainer","TestStream_Snapshot","TestSystemV3_PrivateDaemon","TestUpdater_Node","TestUpdater_V3","TestUserV3_LdapSync","TestVariableProviderV3","TestVariableProviderV3_Agent","TestVariableProviderV3_AppRole","TestVolumeBackupV3_Lifecycle","TestVolumeBackupV3_Upload","TestVolumeV3_ListGetDelete","TestVolumeV3_Rename","TestWebhookV3","TestWebhookV3_Targets","TestZZGlobal_Prune","TestZZGlobal_StartStopAll","TestZZGlobal_UpdaterDryRun"]},
+        "dynamic": {"state":"asserted","tests":["TestActivityV3_Cancel","TestActivityV3_ClearHistory","TestActivityV3_ListGet","TestActivityV3_Remote","TestBackupV3_Manager","TestCapabilities_PromptsCompletionsTemplates","TestContainerAttach_V3","TestContainerMetrics_V3","TestContainerV3_AutoUpdateInclude","TestContainerV3_ExecKillDelete","TestContainerV3_SecretEnv","TestContainerV3_StopReadsFirst","TestContainerV3_SwarmTaskHostnames","TestContainer_Lifecycle","TestCore_ContainerOperations","TestCore_ImagePatch","TestCore_NetworkLifecycle","TestCore_RemoteEnvironments","TestCore_VolumeLifecycle","TestFederatedCredentialV3_Exchange","TestImageUpdate_V3","TestImageV3_Build","TestImageV3_Pull","TestMobilePushV3","TestNetwork_V3","TestNotificationV3","TestOIDCV3_Login","TestPlatform_Activities","TestPlatform_Backups","TestPlatform_PrivateManager","TestPlatform_PrivateManagerUpgrade","TestPlatform_Webhooks","TestPluginV350_Lifecycle","TestPluginV350_Registry","TestPodmanQuadletV3Journal","TestPodmanQuadletV3KubeTemplateStop","TestPodmanQuadletV3Outside","TestPort_V3","TestPort_V3Podman","TestProjectBackupV3_Lifecycle","TestProjectV341_OwnAgent","TestProjectV341_PullRetries","TestProjects_Updater","TestRegistryV3_Registries","TestResources_Data","TestS3DestinationV3_Lifecycle","TestStreamEnds_V3UnknownContainer","TestStream_Snapshot","TestSystemV3_PrivateDaemon","TestUpdater_Node","TestUpdater_V3","TestUserV3_LdapSync","TestVariableProviderV3","TestVariableProviderV3_Agent","TestVariableProviderV3_AppRole","TestVolumeBackupV3_Lifecycle","TestVolumeBackupV3_Upload","TestVolumeV3_ListGetDelete","TestVolumeV3_Rename","TestWebhookV3","TestWebhookV3_Targets","TestZZGlobal_Prune","TestZZGlobal_StartStopAll","TestZZGlobal_UpdaterDryRun"]},
         "individual": {"state":"asserted","tests":["TestActivityV3_Cancel","TestActivityV3_ClearHistory","TestActivityV3_ListGet","TestActivityV3_Remote","TestContainerAttach_V3","TestContainerV3_AutoUpdateInclude","TestContainerV3_ExecKillDelete","TestContainerV3_SecretEnv","TestContainerV3_StopReadsFirst","TestContainerV3_SwarmTaskHostnames","TestContainer_Lifecycle","TestCore_ContainerOperations","TestCore_NetworkLifecycle","TestCore_RemoteEnvironments","TestCore_VolumeLifecycle","TestImageUpdate_V3","TestImageV3_Build","TestImageV3_Pull","TestNetwork_V3","TestNotificationV3","TestOIDCV3_Login","TestPlatform_Activities","TestPlatform_Backups","TestPlatform_Webhooks","TestPodmanQuadletV3Journal","TestPodmanQuadletV3KubeTemplateStop","TestPodmanQuadletV3Outside","TestPort_V3","TestPort_V3Podman","TestProjectBackupV3_Lifecycle","TestProjectV341_OwnAgent","TestProjectV341_PullRetries","TestProjects_Updater","TestRegistryV3_Registries","TestResources_Data","TestStreamEnds_V3UnknownContainer","TestStream_Snapshot","TestSystemV3_PrivateDaemon","TestUpdater_Node","TestUpdater_V3","TestUserV3_LdapSync","TestVariableProviderV3","TestVariableProviderV3_Agent","TestVariableProviderV3_AppRole","TestVolumeBackupV3_Lifecycle","TestVolumeBackupV3_Upload","TestVolumeV3_ListGetDelete","TestVolumeV3_Rename","TestWebhookV3","TestWebhookV3_Targets","TestZZGlobal_Prune","TestZZGlobal_StartStopAll","TestZZGlobal_UpdaterDryRun"]},
         "meta": {"state":"asserted","tests":["TestActivityV3_Cancel","TestActivityV3_ClearHistory","TestActivityV3_ListGet","TestActivityV3_Remote","TestContainerAttach_V3","TestContainerV3_AutoUpdateInclude","TestContainerV3_ExecKillDelete","TestContainerV3_SecretEnv","TestContainerV3_StopReadsFirst","TestContainerV3_SwarmTaskHostnames","TestContainer_Lifecycle","TestCore_ContainerOperations","TestCore_NetworkLifecycle","TestCore_RemoteEnvironments","TestCore_VolumeLifecycle","TestImageUpdate_V3","TestImageV3_Build","TestImageV3_Pull","TestNetwork_V3","TestNotificationV3","TestOIDCV3_Login","TestPlatform_Activities","TestPlatform_Backups","TestPlatform_Webhooks","TestPodmanQuadletV3Journal","TestPodmanQuadletV3KubeTemplateStop","TestPodmanQuadletV3Outside","TestPort_V3","TestPort_V3Podman","TestProjectBackupV3_Lifecycle","TestProjectV341_OwnAgent","TestProjectV341_PullRetries","TestProjects_Updater","TestRegistryV3_Registries","TestResources_Data","TestStreamEnds_V3UnknownContainer","TestStream_Snapshot","TestSystemV3_PrivateDaemon","TestUpdater_Node","TestUpdater_V3","TestUserV3_LdapSync","TestVariableProviderV3","TestVariableProviderV3_Agent","TestVariableProviderV3_AppRole","TestVolumeBackupV3_Lifecycle","TestVolumeBackupV3_Upload","TestVolumeV3_ListGetDelete","TestVolumeV3_Rename","TestWebhookV3","TestWebhookV3_Targets","TestZZGlobal_Prune","TestZZGlobal_StartStopAll","TestZZGlobal_UpdaterDryRun"]}
       }
@@ -752,18 +753,18 @@
       "domain": "container",
       "status": "covered",
       "surfaces": {
-        "dynamic": {"state":"asserted","tests":["TestCore_ContainerOperations"]},
-        "individual": {"state":"asserted","tests":["TestCore_ContainerOperations"]},
-        "meta": {"state":"asserted","tests":["TestCore_ContainerOperations"]}
+        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestCore_ContainerOperations"]},
+        "individual": {"state":"asserted","mustFail":true,"tests":["TestCore_ContainerOperations"]},
+        "meta": {"state":"asserted","mustFail":true,"tests":["TestCore_ContainerOperations"]}
       }
     },
     "container.get": {
       "domain": "container",
       "status": "covered",
       "surfaces": {
-        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestBackupV3_Manager","TestContainerAttach_V3","TestContainerMetrics_V3","TestContainerV3_AutoUpdateInclude","TestContainerV3_ExecKillDelete","TestContainerV3_SecretEnv","TestContainerV3_StopReadsFirst","TestContainerV3_SwarmTaskHostnames","TestContainer_Lifecycle","TestCore_ContainerOperations","TestCore_NetworkLifecycle","TestCore_RemoteEnvironments","TestEnvironmentV3_MTLS","TestFederatedCredentialV3_Exchange","TestGitOps_V341","TestImageUpdate_V3","TestImageV3_Pull","TestNetwork_V3","TestPlatform_Backups","TestPlatform_PrivateManager","TestPlatform_PrivateManagerUpgrade","TestPlatform_Webhooks","TestPodmanQuadletV3","TestPodmanQuadletV3Journal","TestPodmanQuadletV3KubeContainerStop","TestPodmanQuadletV3KubePodStop","TestPodmanQuadletV3KubeTemplateStop","TestPodmanQuadletV3Outside","TestPort_V3","TestPort_V3Podman","TestProjectBackupV3_Lifecycle","TestProjectV341_OwnAgent","TestProjects_Updater","TestRegistryV3_Registries","TestResources_Data","TestS3DestinationV3_Lifecycle","TestStreamEnds_V3UnknownContainer","TestStream_Snapshot","TestSwarmServiceV3_Lifecycle","TestSystemV3_PrivateDaemon","TestUpdater_V3","TestVariableProviderV3","TestVolumeBackupV3_Lifecycle","TestVolumeBackupV3_Upload","TestVolumeV3_ListGetDelete","TestWebhookV3","TestZZGlobal_Prune","TestZZGlobal_StartStopAll","TestZZGlobal_UpdaterDryRun"]},
-        "individual": {"state":"asserted","mustFail":true,"tests":["TestContainerAttach_V3","TestContainerV3_AutoUpdateInclude","TestContainerV3_ExecKillDelete","TestContainerV3_SecretEnv","TestContainerV3_StopReadsFirst","TestContainerV3_SwarmTaskHostnames","TestContainer_Lifecycle","TestCore_ContainerOperations","TestCore_NetworkLifecycle","TestCore_RemoteEnvironments","TestImageUpdate_V3","TestImageV3_Pull","TestNetwork_V3","TestPlatform_Backups","TestPlatform_PrivateManagerUpgrade","TestPlatform_Webhooks","TestPodmanQuadletV3","TestPodmanQuadletV3Journal","TestPodmanQuadletV3KubeContainerStop","TestPodmanQuadletV3KubePodStop","TestPodmanQuadletV3KubeTemplateStop","TestPodmanQuadletV3Outside","TestPort_V3","TestPort_V3Podman","TestProjectBackupV3_Lifecycle","TestProjectV341_OwnAgent","TestProjects_Updater","TestRegistryV3_Registries","TestResources_Data","TestStreamEnds_V3UnknownContainer","TestStream_Snapshot","TestSwarmServiceV3_Lifecycle","TestSystemV3_PrivateDaemon","TestUpdater_V3","TestVariableProviderV3","TestVolumeBackupV3_Lifecycle","TestVolumeBackupV3_Upload","TestVolumeV3_ListGetDelete","TestWebhookV3","TestZZGlobal_Prune","TestZZGlobal_StartStopAll","TestZZGlobal_UpdaterDryRun"]},
-        "meta": {"state":"asserted","mustFail":true,"tests":["TestContainerAttach_V3","TestContainerV3_AutoUpdateInclude","TestContainerV3_ExecKillDelete","TestContainerV3_SecretEnv","TestContainerV3_StopReadsFirst","TestContainerV3_SwarmTaskHostnames","TestContainer_Lifecycle","TestCore_ContainerOperations","TestCore_NetworkLifecycle","TestCore_RemoteEnvironments","TestImageUpdate_V3","TestImageV3_Pull","TestNetwork_V3","TestPlatform_Backups","TestPlatform_PrivateManagerUpgrade","TestPlatform_Webhooks","TestPodmanQuadletV3","TestPodmanQuadletV3Journal","TestPodmanQuadletV3KubeContainerStop","TestPodmanQuadletV3KubePodStop","TestPodmanQuadletV3KubeTemplateStop","TestPodmanQuadletV3Outside","TestPort_V3","TestPort_V3Podman","TestProjectBackupV3_Lifecycle","TestProjectV341_OwnAgent","TestProjects_Updater","TestRegistryV3_Registries","TestResources_Data","TestStreamEnds_V3UnknownContainer","TestStream_Snapshot","TestSwarmServiceV3_Lifecycle","TestSystemV3_PrivateDaemon","TestUpdater_V3","TestVariableProviderV3","TestVolumeBackupV3_Lifecycle","TestVolumeBackupV3_Upload","TestVolumeV3_ListGetDelete","TestWebhookV3","TestZZGlobal_Prune","TestZZGlobal_StartStopAll","TestZZGlobal_UpdaterDryRun"]}
+        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestBackupV3_Manager","TestContainerAttach_V3","TestContainerMetrics_V3","TestContainerV3_AutoUpdateInclude","TestContainerV3_ExecKillDelete","TestContainerV3_SecretEnv","TestContainerV3_StopReadsFirst","TestContainerV3_SwarmTaskHostnames","TestContainer_Lifecycle","TestCore_ContainerOperations","TestCore_NetworkLifecycle","TestCore_RemoteEnvironments","TestEnvironmentV3_MTLS","TestFederatedCredentialV3_Exchange","TestGitOps_V341","TestImageUpdate_V3","TestImageV3_Pull","TestNetwork_V3","TestPlatform_Backups","TestPlatform_PrivateManager","TestPlatform_PrivateManagerUpgrade","TestPlatform_Webhooks","TestPluginV350_Lifecycle","TestPluginV350_Registry","TestPodmanQuadletV3","TestPodmanQuadletV3Journal","TestPodmanQuadletV3KubeContainerStop","TestPodmanQuadletV3KubePodStop","TestPodmanQuadletV3KubeTemplateStop","TestPodmanQuadletV3Outside","TestPort_V3","TestPort_V3Podman","TestProjectBackupV3_Lifecycle","TestProjectV341_OwnAgent","TestProjects_Updater","TestRegistryV3_Registries","TestResources_Data","TestS3DestinationV3_Lifecycle","TestSCIMV350","TestStreamEnds_V3UnknownContainer","TestStream_Snapshot","TestSwarmServiceV3_Lifecycle","TestSystemV3_PrivateDaemon","TestUpdater_V3","TestVariableProviderV3","TestVolumeBackupV3_Lifecycle","TestVolumeBackupV3_Upload","TestVolumeV3_ListGetDelete","TestWebhookV3","TestWebhookV3_Targets","TestZZGlobal_Prune","TestZZGlobal_StartStopAll","TestZZGlobal_UpdaterDryRun"]},
+        "individual": {"state":"asserted","mustFail":true,"tests":["TestContainerAttach_V3","TestContainerV3_AutoUpdateInclude","TestContainerV3_ExecKillDelete","TestContainerV3_SecretEnv","TestContainerV3_StopReadsFirst","TestContainerV3_SwarmTaskHostnames","TestContainer_Lifecycle","TestCore_ContainerOperations","TestCore_NetworkLifecycle","TestCore_RemoteEnvironments","TestImageUpdate_V3","TestImageV3_Pull","TestNetwork_V3","TestPlatform_Backups","TestPlatform_PrivateManagerUpgrade","TestPlatform_Webhooks","TestPodmanQuadletV3","TestPodmanQuadletV3Journal","TestPodmanQuadletV3KubeContainerStop","TestPodmanQuadletV3KubePodStop","TestPodmanQuadletV3KubeTemplateStop","TestPodmanQuadletV3Outside","TestPort_V3","TestPort_V3Podman","TestProjectBackupV3_Lifecycle","TestProjectV341_OwnAgent","TestProjects_Updater","TestRegistryV3_Registries","TestResources_Data","TestStreamEnds_V3UnknownContainer","TestStream_Snapshot","TestSwarmServiceV3_Lifecycle","TestSystemV3_PrivateDaemon","TestUpdater_V3","TestVariableProviderV3","TestVolumeBackupV3_Lifecycle","TestVolumeBackupV3_Upload","TestVolumeV3_ListGetDelete","TestWebhookV3","TestWebhookV3_Targets","TestZZGlobal_Prune","TestZZGlobal_StartStopAll","TestZZGlobal_UpdaterDryRun"]},
+        "meta": {"state":"asserted","mustFail":true,"tests":["TestContainerAttach_V3","TestContainerV3_AutoUpdateInclude","TestContainerV3_ExecKillDelete","TestContainerV3_SecretEnv","TestContainerV3_StopReadsFirst","TestContainerV3_SwarmTaskHostnames","TestContainer_Lifecycle","TestCore_ContainerOperations","TestCore_NetworkLifecycle","TestCore_RemoteEnvironments","TestImageUpdate_V3","TestImageV3_Pull","TestNetwork_V3","TestPlatform_Backups","TestPlatform_PrivateManagerUpgrade","TestPlatform_Webhooks","TestPodmanQuadletV3","TestPodmanQuadletV3Journal","TestPodmanQuadletV3KubeContainerStop","TestPodmanQuadletV3KubePodStop","TestPodmanQuadletV3KubeTemplateStop","TestPodmanQuadletV3Outside","TestPort_V3","TestPort_V3Podman","TestProjectBackupV3_Lifecycle","TestProjectV341_OwnAgent","TestProjects_Updater","TestRegistryV3_Registries","TestResources_Data","TestStreamEnds_V3UnknownContainer","TestStream_Snapshot","TestSwarmServiceV3_Lifecycle","TestSystemV3_PrivateDaemon","TestUpdater_V3","TestVariableProviderV3","TestVolumeBackupV3_Lifecycle","TestVolumeBackupV3_Upload","TestVolumeV3_ListGetDelete","TestWebhookV3","TestWebhookV3_Targets","TestZZGlobal_Prune","TestZZGlobal_StartStopAll","TestZZGlobal_UpdaterDryRun"]}
       }
     },
     "container.lifecycle": {
@@ -1049,9 +1050,9 @@
       "domain": "environment",
       "status": "covered",
       "surfaces": {
-        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestEnvironmentV3_Lifecycle","TestPlatform_EnvironmentAgent","TestPlatform_EnvironmentEdge","TestSwarm_MultiNode"]},
-        "individual": {"state":"asserted","mustFail":true,"tests":["TestEnvironmentV3_Lifecycle","TestPlatform_EnvironmentAgent","TestPlatform_EnvironmentEdge","TestSwarm_MultiNode"]},
-        "meta": {"state":"asserted","mustFail":true,"tests":["TestEnvironmentV3_Lifecycle","TestPlatform_EnvironmentAgent","TestPlatform_EnvironmentEdge","TestSwarm_MultiNode"]}
+        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestEnvironmentV3_Lifecycle","TestPlatform_EnvironmentAgent","TestPlatform_EnvironmentEdge","TestSwarm_MultiNode","TestVariableV350_Builtins"]},
+        "individual": {"state":"asserted","mustFail":true,"tests":["TestEnvironmentV3_Lifecycle","TestPlatform_EnvironmentAgent","TestPlatform_EnvironmentEdge","TestSwarm_MultiNode","TestVariableV350_Builtins"]},
+        "meta": {"state":"asserted","mustFail":true,"tests":["TestEnvironmentV3_Lifecycle","TestPlatform_EnvironmentAgent","TestPlatform_EnvironmentEdge","TestSwarm_MultiNode","TestVariableV350_Builtins"]}
       }
     },
     "environment.list": {
@@ -1283,9 +1284,9 @@
       "domain": "git_repository",
       "status": "covered",
       "surfaces": {
-        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestGitCredential_V3","TestGitOps_V3","TestGitOps_V341","TestGitRepository_V3","TestNotificationV3","TestProjects_Git","TestWebhookV3_GitOps"]},
-        "individual": {"state":"asserted","mustFail":true,"tests":["TestGitCredential_V3","TestGitOps_V3","TestGitOps_V341","TestGitRepository_V3","TestProjects_Git","TestWebhookV3_GitOps"]},
-        "meta": {"state":"asserted","mustFail":true,"tests":["TestGitCredential_V3","TestGitOps_V3","TestGitOps_V341","TestGitRepository_V3","TestProjects_Git","TestWebhookV3_GitOps"]}
+        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestGitCredential_V3","TestGitOps_V3","TestGitOps_V341","TestGitOps_V350","TestGitRepository_V3","TestNotificationV3","TestProjects_Git","TestWebhookV3_GitOps"]},
+        "individual": {"state":"asserted","mustFail":true,"tests":["TestGitCredential_V3","TestGitOps_V3","TestGitOps_V341","TestGitOps_V350","TestGitRepository_V3","TestProjects_Git","TestWebhookV3_GitOps"]},
+        "meta": {"state":"asserted","mustFail":true,"tests":["TestGitCredential_V3","TestGitOps_V3","TestGitOps_V341","TestGitOps_V350","TestGitRepository_V3","TestProjects_Git","TestWebhookV3_GitOps"]}
       }
     },
     "git_repository.credential_create": {
@@ -1313,6 +1314,15 @@
         "dynamic": {"state":"asserted","tests":["TestGitCredential_V3"]},
         "individual": {"state":"asserted","tests":["TestGitCredential_V3"]},
         "meta": {"state":"asserted","tests":["TestGitCredential_V3"]}
+      }
+    },
+    "git_repository.credential_public_key": {
+      "domain": "git_repository",
+      "status": "covered",
+      "surfaces": {
+        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestGitCredential_V3"]},
+        "individual": {"state":"asserted","mustFail":true,"tests":["TestGitCredential_V3"]},
+        "meta": {"state":"asserted","mustFail":true,"tests":["TestGitCredential_V3"]}
       }
     },
     "git_repository.credential_update": {
@@ -1427,27 +1437,27 @@
       "domain": "gitops",
       "status": "covered",
       "surfaces": {
-        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestGitCredential_V3","TestGitOps_V3","TestGitOps_V341","TestGitRepository_V3","TestNotificationV3","TestProjects_Git","TestWebhookV3_GitOps"]},
-        "individual": {"state":"asserted","mustFail":true,"tests":["TestGitCredential_V3","TestGitOps_V3","TestGitOps_V341","TestGitRepository_V3","TestNotificationV3","TestProjects_Git","TestWebhookV3_GitOps"]},
-        "meta": {"state":"asserted","mustFail":true,"tests":["TestGitCredential_V3","TestGitOps_V3","TestGitOps_V341","TestGitRepository_V3","TestNotificationV3","TestProjects_Git","TestWebhookV3_GitOps"]}
+        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestGitCredential_V3","TestGitOps_V3","TestGitOps_V341","TestGitOps_V350","TestGitRepository_V3","TestNotificationV3","TestProjects_Git","TestWebhookV3_GitOps"]},
+        "individual": {"state":"asserted","mustFail":true,"tests":["TestGitCredential_V3","TestGitOps_V3","TestGitOps_V341","TestGitOps_V350","TestGitRepository_V3","TestNotificationV3","TestProjects_Git","TestWebhookV3_GitOps"]},
+        "meta": {"state":"asserted","mustFail":true,"tests":["TestGitCredential_V3","TestGitOps_V3","TestGitOps_V341","TestGitOps_V350","TestGitRepository_V3","TestNotificationV3","TestProjects_Git","TestWebhookV3_GitOps"]}
       }
     },
     "gitops.delete": {
       "domain": "gitops",
       "status": "covered",
       "surfaces": {
-        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestGitCredential_V3","TestGitOps_V3","TestGitOps_V341","TestGitRepository_V3","TestProjects_Git","TestWebhookV3_GitOps"]},
-        "individual": {"state":"asserted","mustFail":true,"tests":["TestGitCredential_V3","TestGitOps_V3","TestGitOps_V341","TestGitRepository_V3","TestProjects_Git","TestWebhookV3_GitOps"]},
-        "meta": {"state":"asserted","mustFail":true,"tests":["TestGitCredential_V3","TestGitOps_V3","TestGitOps_V341","TestGitRepository_V3","TestProjects_Git","TestWebhookV3_GitOps"]}
+        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestGitCredential_V3","TestGitOps_V3","TestGitOps_V341","TestGitOps_V350","TestGitRepository_V3","TestProjects_Git","TestWebhookV3_GitOps"]},
+        "individual": {"state":"asserted","mustFail":true,"tests":["TestGitCredential_V3","TestGitOps_V3","TestGitOps_V341","TestGitOps_V350","TestGitRepository_V3","TestProjects_Git","TestWebhookV3_GitOps"]},
+        "meta": {"state":"asserted","mustFail":true,"tests":["TestGitCredential_V3","TestGitOps_V3","TestGitOps_V341","TestGitOps_V350","TestGitRepository_V3","TestProjects_Git","TestWebhookV3_GitOps"]}
       }
     },
     "gitops.get": {
       "domain": "gitops",
       "status": "covered",
       "surfaces": {
-        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestGitOps_V3","TestGitOps_V341","TestProjects_Git"]},
-        "individual": {"state":"asserted","mustFail":true,"tests":["TestGitOps_V3","TestGitOps_V341","TestProjects_Git"]},
-        "meta": {"state":"asserted","mustFail":true,"tests":["TestGitOps_V3","TestGitOps_V341","TestProjects_Git"]}
+        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestGitOps_V3","TestGitOps_V341","TestGitOps_V350","TestProjects_Git"]},
+        "individual": {"state":"asserted","mustFail":true,"tests":["TestGitOps_V3","TestGitOps_V341","TestGitOps_V350","TestProjects_Git"]},
+        "meta": {"state":"asserted","mustFail":true,"tests":["TestGitOps_V3","TestGitOps_V341","TestGitOps_V350","TestProjects_Git"]}
       }
     },
     "gitops.import": {
@@ -1481,9 +1491,9 @@
       "domain": "gitops",
       "status": "covered",
       "surfaces": {
-        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestGitCredential_V3","TestGitOps_V3","TestGitOps_V341","TestProjects_Git"]},
-        "individual": {"state":"asserted","mustFail":true,"tests":["TestGitCredential_V3","TestGitOps_V3","TestGitOps_V341","TestProjects_Git"]},
-        "meta": {"state":"asserted","mustFail":true,"tests":["TestGitCredential_V3","TestGitOps_V3","TestGitOps_V341","TestProjects_Git"]}
+        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestGitCredential_V3","TestGitOps_V3","TestGitOps_V341","TestGitOps_V350","TestProjects_Git"]},
+        "individual": {"state":"asserted","mustFail":true,"tests":["TestGitCredential_V3","TestGitOps_V3","TestGitOps_V341","TestGitOps_V350","TestProjects_Git"]},
+        "meta": {"state":"asserted","mustFail":true,"tests":["TestGitCredential_V3","TestGitOps_V3","TestGitOps_V341","TestGitOps_V350","TestProjects_Git"]}
       }
     },
     "gitops.update": {
@@ -1517,9 +1527,9 @@
       "domain": "group",
       "status": "covered",
       "surfaces": {
-        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestGroupV3"]},
-        "individual": {"state":"asserted","mustFail":true,"tests":["TestGroupV3"]},
-        "meta": {"state":"asserted","mustFail":true,"tests":["TestGroupV3"]}
+        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestGroupV3","TestSCIMV350"]},
+        "individual": {"state":"asserted","mustFail":true,"tests":["TestGroupV3","TestSCIMV350"]},
+        "meta": {"state":"asserted","mustFail":true,"tests":["TestGroupV3","TestSCIMV350"]}
       }
     },
     "group.idp_mapping_create": {
@@ -1562,18 +1572,18 @@
       "domain": "group",
       "status": "covered",
       "surfaces": {
-        "dynamic": {"state":"asserted","tests":["TestGroupV3"]},
-        "individual": {"state":"asserted","tests":["TestGroupV3"]},
-        "meta": {"state":"asserted","tests":["TestGroupV3"]}
+        "dynamic": {"state":"asserted","tests":["TestGroupV3","TestSCIMV350"]},
+        "individual": {"state":"asserted","tests":["TestGroupV3","TestSCIMV350"]},
+        "meta": {"state":"asserted","tests":["TestGroupV3","TestSCIMV350"]}
       }
     },
     "group.members_set": {
       "domain": "group",
       "status": "covered",
       "surfaces": {
-        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestGroupV3"]},
-        "individual": {"state":"asserted","mustFail":true,"tests":["TestGroupV3"]},
-        "meta": {"state":"asserted","mustFail":true,"tests":["TestGroupV3"]}
+        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestGroupV3","TestSCIMV350"]},
+        "individual": {"state":"asserted","mustFail":true,"tests":["TestGroupV3","TestSCIMV350"]},
+        "meta": {"state":"asserted","mustFail":true,"tests":["TestGroupV3","TestSCIMV350"]}
       }
     },
     "group.role_assignments_get": {
@@ -1670,9 +1680,9 @@
       "domain": "image",
       "status": "covered",
       "surfaces": {
-        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestCore_BuildWorkspaceAndImageRoundTrip","TestCore_ContainerOperations","TestCore_ImageInspectAndTag","TestCore_ImagePatch","TestImageUpdate_V3","TestImageV3_Build","TestImageV3_Pull","TestImageV3_Reads","TestUpdater_Node","TestZZGlobal_Prune"]},
-        "individual": {"state":"asserted","mustFail":true,"tests":["TestCore_BuildWorkspaceAndImageRoundTrip","TestCore_ContainerOperations","TestCore_ImageInspectAndTag","TestImageUpdate_V3","TestImageV3_Build","TestImageV3_Pull","TestImageV3_Reads","TestUpdater_Node","TestZZGlobal_Prune"]},
-        "meta": {"state":"asserted","mustFail":true,"tests":["TestCore_BuildWorkspaceAndImageRoundTrip","TestCore_ContainerOperations","TestCore_ImageInspectAndTag","TestImageUpdate_V3","TestImageV3_Build","TestImageV3_Pull","TestImageV3_Reads","TestUpdater_Node","TestZZGlobal_Prune"]}
+        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestCore_BuildWorkspaceAndImageRoundTrip","TestCore_ContainerOperations","TestCore_ImageInspectAndTag","TestCore_ImagePatch","TestImageUpdate_V3","TestImageV3_Build","TestImageV3_Pull","TestImageV3_Reads","TestSystemV3_PrivateDaemon","TestUpdater_Node","TestZZGlobal_Prune"]},
+        "individual": {"state":"asserted","mustFail":true,"tests":["TestCore_BuildWorkspaceAndImageRoundTrip","TestCore_ContainerOperations","TestCore_ImageInspectAndTag","TestImageUpdate_V3","TestImageV3_Build","TestImageV3_Pull","TestImageV3_Reads","TestSystemV3_PrivateDaemon","TestUpdater_Node","TestZZGlobal_Prune"]},
+        "meta": {"state":"asserted","mustFail":true,"tests":["TestCore_BuildWorkspaceAndImageRoundTrip","TestCore_ContainerOperations","TestCore_ImageInspectAndTag","TestImageUpdate_V3","TestImageV3_Build","TestImageV3_Pull","TestImageV3_Reads","TestSystemV3_PrivateDaemon","TestUpdater_Node","TestZZGlobal_Prune"]}
       }
     },
     "image.history": {
@@ -1724,18 +1734,18 @@
       "domain": "image",
       "status": "covered",
       "surfaces": {
-        "dynamic": {"state":"asserted","tests":["TestZZGlobal_Prune"]},
-        "individual": {"state":"asserted","tests":["TestZZGlobal_Prune"]},
-        "meta": {"state":"asserted","tests":["TestZZGlobal_Prune"]}
+        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestSystemV3_PrivateDaemon","TestZZGlobal_Prune"]},
+        "individual": {"state":"asserted","mustFail":true,"tests":["TestSystemV3_PrivateDaemon","TestZZGlobal_Prune"]},
+        "meta": {"state":"asserted","mustFail":true,"tests":["TestSystemV3_PrivateDaemon","TestZZGlobal_Prune"]}
       }
     },
     "image.pull": {
       "domain": "image",
       "status": "covered",
       "surfaces": {
-        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestActivityV3_ListGet","TestBackupV3_Manager","TestCapabilities_PromptsCompletionsTemplates","TestContainerAttach_V3","TestContainerMetrics_V3","TestContainerV3_AutoUpdateInclude","TestContainerV3_ExecKillDelete","TestContainerV3_SecretEnv","TestContainerV3_StopReadsFirst","TestContainerV3_SwarmTaskHostnames","TestContainer_Lifecycle","TestCore_ContainerOperations","TestCore_ImageInspectAndTag","TestCore_ImagePatch","TestCore_ImageUpdates","TestCore_RemoteEnvironments","TestGitCredential_V3","TestGitOps_V3","TestGitOps_V341","TestGitRepository_V3","TestImageUpdate_V3","TestImageV3_Pull","TestMobilePushV3","TestNotificationV3","TestOIDCV3_Login","TestPlatform_PrivateManager","TestPlatform_PrivateManagerUpgrade","TestPodmanQuadletV3Journal","TestPodmanQuadletV3KubeTemplateStop","TestPodmanQuadletV3Outside","TestPort_V3","TestPort_V3Podman","TestPort_V3Swarm","TestProjectV341_PullRetries","TestProjectV341_Revisions","TestProjectV3_JobRun","TestProjects_Build","TestProjects_Git","TestProjects_Lifecycle","TestProjects_Updater","TestProjects_Variables","TestRegistryV3_Registries","TestResources_Data","TestStreamEnds_V3UnknownContainer","TestSwarmServiceV3_Lifecycle","TestSwarmServiceV3_ModesAndRefusals","TestSwarmStackV3_Lifecycle","TestSwarmTaskV3_List","TestSwarm_ServicesConfigsSecrets","TestSwarm_Stacks","TestSystemV3_PrivateDaemon","TestUpdater_Node","TestUpdater_V3","TestUserV3_LdapSync","TestVariableProviderV3","TestVariableProviderV3_Agent","TestVariableProviderV3_AppRole","TestVariableProviderV3_Container","TestVariableProviderV3_Stack","TestVariableV3","TestVulnerabilityV3","TestWebhookV3","TestWebhookV3_GitOps","TestWebhookV3_Targets","TestZZGlobal_Prune","TestZZGlobal_StartStopAll","TestZZGlobal_UpdaterDryRun"]},
-        "individual": {"state":"asserted","mustFail":true,"tests":["TestContainerAttach_V3","TestContainerV3_AutoUpdateInclude","TestContainerV3_ExecKillDelete","TestContainerV3_SecretEnv","TestContainerV3_StopReadsFirst","TestContainerV3_SwarmTaskHostnames","TestContainer_Lifecycle","TestCore_ContainerOperations","TestCore_ImageInspectAndTag","TestCore_ImageUpdates","TestCore_RemoteEnvironments","TestGitOps_V3","TestGitOps_V341","TestImageUpdate_V3","TestImageV3_Pull","TestOIDCV3_Login","TestPodmanQuadletV3Journal","TestPodmanQuadletV3KubeTemplateStop","TestPodmanQuadletV3Outside","TestPort_V3","TestPort_V3Podman","TestPort_V3Swarm","TestProjectV341_PullRetries","TestProjectV341_Revisions","TestProjects_Build","TestProjects_Git","TestProjects_Lifecycle","TestProjects_Updater","TestProjects_Variables","TestRegistryV3_Registries","TestResources_Data","TestStreamEnds_V3UnknownContainer","TestSwarmServiceV3_Lifecycle","TestSwarmServiceV3_ModesAndRefusals","TestSwarmStackV3_Lifecycle","TestSwarmTaskV3_List","TestSwarm_ServicesConfigsSecrets","TestSwarm_Stacks","TestSystemV3_PrivateDaemon","TestUpdater_Node","TestUpdater_V3","TestUserV3_LdapSync","TestVariableProviderV3","TestVariableProviderV3_Agent","TestVariableProviderV3_AppRole","TestVariableProviderV3_Container","TestVariableProviderV3_Stack","TestVariableV3","TestWebhookV3_Targets","TestZZGlobal_Prune","TestZZGlobal_StartStopAll","TestZZGlobal_UpdaterDryRun"]},
-        "meta": {"state":"asserted","mustFail":true,"tests":["TestContainerAttach_V3","TestContainerV3_AutoUpdateInclude","TestContainerV3_ExecKillDelete","TestContainerV3_SecretEnv","TestContainerV3_StopReadsFirst","TestContainerV3_SwarmTaskHostnames","TestContainer_Lifecycle","TestCore_ContainerOperations","TestCore_ImageInspectAndTag","TestCore_ImageUpdates","TestCore_RemoteEnvironments","TestGitOps_V3","TestGitOps_V341","TestImageUpdate_V3","TestImageV3_Pull","TestOIDCV3_Login","TestPodmanQuadletV3Journal","TestPodmanQuadletV3KubeTemplateStop","TestPodmanQuadletV3Outside","TestPort_V3","TestPort_V3Podman","TestPort_V3Swarm","TestProjectV341_PullRetries","TestProjectV341_Revisions","TestProjects_Build","TestProjects_Git","TestProjects_Lifecycle","TestProjects_Updater","TestProjects_Variables","TestRegistryV3_Registries","TestResources_Data","TestStreamEnds_V3UnknownContainer","TestSwarmServiceV3_Lifecycle","TestSwarmServiceV3_ModesAndRefusals","TestSwarmStackV3_Lifecycle","TestSwarmTaskV3_List","TestSwarm_ServicesConfigsSecrets","TestSwarm_Stacks","TestSystemV3_PrivateDaemon","TestUpdater_Node","TestUpdater_V3","TestUserV3_LdapSync","TestVariableProviderV3","TestVariableProviderV3_Agent","TestVariableProviderV3_AppRole","TestVariableProviderV3_Container","TestVariableProviderV3_Stack","TestVariableV3","TestWebhookV3_Targets","TestZZGlobal_Prune","TestZZGlobal_StartStopAll","TestZZGlobal_UpdaterDryRun"]}
+        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestActivityV3_ListGet","TestBackupV3_Manager","TestCapabilities_PromptsCompletionsTemplates","TestContainerAttach_V3","TestContainerMetrics_V3","TestContainerV3_AutoUpdateInclude","TestContainerV3_ExecKillDelete","TestContainerV3_SecretEnv","TestContainerV3_StopReadsFirst","TestContainerV3_SwarmTaskHostnames","TestContainer_Lifecycle","TestCore_ContainerOperations","TestCore_ImageInspectAndTag","TestCore_ImagePatch","TestCore_ImageUpdates","TestCore_RemoteEnvironments","TestGitCredential_V3","TestGitOps_V3","TestGitOps_V341","TestGitOps_V350","TestGitRepository_V3","TestImageUpdate_V3","TestImageV3_Pull","TestMobilePushV3","TestNotificationV3","TestOIDCV3_Login","TestPlatform_PrivateManager","TestPlatform_PrivateManagerUpgrade","TestPodmanQuadletV3Journal","TestPodmanQuadletV3KubeTemplateStop","TestPodmanQuadletV3Outside","TestPort_V3","TestPort_V3Podman","TestPort_V3Swarm","TestProjectV341_PullRetries","TestProjectV341_Revisions","TestProjectV350_ServiceUpdates","TestProjectV3_JobRun","TestProjects_Build","TestProjects_Git","TestProjects_Lifecycle","TestProjects_Updater","TestProjects_Variables","TestRegistryV3_Registries","TestResources_Data","TestStreamEnds_V3UnknownContainer","TestSwarmServiceV3_Lifecycle","TestSwarmServiceV3_ModesAndRefusals","TestSwarmStackV3_Lifecycle","TestSwarmStackV3_SortKeys","TestSwarmTaskV3_List","TestSwarm_ServicesConfigsSecrets","TestSwarm_Stacks","TestSystemV3_PrivateDaemon","TestUpdater_Node","TestUpdater_V3","TestUserV3_LdapSync","TestVariableProviderV3","TestVariableProviderV3_Agent","TestVariableProviderV3_AppRole","TestVariableProviderV3_Container","TestVariableProviderV3_Stack","TestVariableV3","TestVariableV350_Builtins","TestVulnerabilityV3","TestWebhookV3","TestWebhookV3_GitOps","TestWebhookV3_Targets","TestZZGlobal_Prune","TestZZGlobal_StartStopAll","TestZZGlobal_UpdaterDryRun"]},
+        "individual": {"state":"asserted","mustFail":true,"tests":["TestContainerAttach_V3","TestContainerV3_AutoUpdateInclude","TestContainerV3_ExecKillDelete","TestContainerV3_SecretEnv","TestContainerV3_StopReadsFirst","TestContainerV3_SwarmTaskHostnames","TestContainer_Lifecycle","TestCore_ContainerOperations","TestCore_ImageInspectAndTag","TestCore_ImageUpdates","TestCore_RemoteEnvironments","TestGitOps_V3","TestGitOps_V341","TestImageUpdate_V3","TestImageV3_Pull","TestOIDCV3_Login","TestPodmanQuadletV3Journal","TestPodmanQuadletV3KubeTemplateStop","TestPodmanQuadletV3Outside","TestPort_V3","TestPort_V3Podman","TestPort_V3Swarm","TestProjectV341_PullRetries","TestProjectV341_Revisions","TestProjectV350_ServiceUpdates","TestProjects_Build","TestProjects_Git","TestProjects_Lifecycle","TestProjects_Updater","TestProjects_Variables","TestRegistryV3_Registries","TestResources_Data","TestStreamEnds_V3UnknownContainer","TestSwarmServiceV3_Lifecycle","TestSwarmServiceV3_ModesAndRefusals","TestSwarmStackV3_Lifecycle","TestSwarmStackV3_SortKeys","TestSwarmTaskV3_List","TestSwarm_ServicesConfigsSecrets","TestSwarm_Stacks","TestSystemV3_PrivateDaemon","TestUpdater_Node","TestUpdater_V3","TestUserV3_LdapSync","TestVariableProviderV3","TestVariableProviderV3_Agent","TestVariableProviderV3_AppRole","TestVariableProviderV3_Container","TestVariableProviderV3_Stack","TestVariableV3","TestVariableV350_Builtins","TestWebhookV3_Targets","TestZZGlobal_Prune","TestZZGlobal_StartStopAll","TestZZGlobal_UpdaterDryRun"]},
+        "meta": {"state":"asserted","mustFail":true,"tests":["TestContainerAttach_V3","TestContainerV3_AutoUpdateInclude","TestContainerV3_ExecKillDelete","TestContainerV3_SecretEnv","TestContainerV3_StopReadsFirst","TestContainerV3_SwarmTaskHostnames","TestContainer_Lifecycle","TestCore_ContainerOperations","TestCore_ImageInspectAndTag","TestCore_ImageUpdates","TestCore_RemoteEnvironments","TestGitOps_V3","TestGitOps_V341","TestImageUpdate_V3","TestImageV3_Pull","TestOIDCV3_Login","TestPodmanQuadletV3Journal","TestPodmanQuadletV3KubeTemplateStop","TestPodmanQuadletV3Outside","TestPort_V3","TestPort_V3Podman","TestPort_V3Swarm","TestProjectV341_PullRetries","TestProjectV341_Revisions","TestProjectV350_ServiceUpdates","TestProjects_Build","TestProjects_Git","TestProjects_Lifecycle","TestProjects_Updater","TestProjects_Variables","TestRegistryV3_Registries","TestResources_Data","TestStreamEnds_V3UnknownContainer","TestSwarmServiceV3_Lifecycle","TestSwarmServiceV3_ModesAndRefusals","TestSwarmStackV3_Lifecycle","TestSwarmStackV3_SortKeys","TestSwarmTaskV3_List","TestSwarm_ServicesConfigsSecrets","TestSwarm_Stacks","TestSystemV3_PrivateDaemon","TestUpdater_Node","TestUpdater_V3","TestUserV3_LdapSync","TestVariableProviderV3","TestVariableProviderV3_Agent","TestVariableProviderV3_AppRole","TestVariableProviderV3_Container","TestVariableProviderV3_Stack","TestVariableV3","TestVariableV350_Builtins","TestWebhookV3_Targets","TestZZGlobal_Prune","TestZZGlobal_StartStopAll","TestZZGlobal_UpdaterDryRun"]}
       }
     },
     "image.search": {
@@ -1751,9 +1761,9 @@
       "domain": "image",
       "status": "covered",
       "surfaces": {
-        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestCore_ImageInspectAndTag","TestImageUpdate_V3","TestImageV3_Build","TestImageV3_Reads","TestProjects_Updater","TestUpdater_Node","TestUpdater_V3"]},
-        "individual": {"state":"asserted","mustFail":true,"tests":["TestCore_ImageInspectAndTag","TestImageUpdate_V3","TestImageV3_Build","TestImageV3_Reads","TestProjects_Updater","TestUpdater_Node","TestUpdater_V3"]},
-        "meta": {"state":"asserted","mustFail":true,"tests":["TestCore_ImageInspectAndTag","TestImageUpdate_V3","TestImageV3_Build","TestImageV3_Reads","TestProjects_Updater","TestUpdater_Node","TestUpdater_V3"]}
+        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestCore_ImageInspectAndTag","TestImageUpdate_V3","TestImageV3_Build","TestImageV3_Reads","TestProjectV350_ServiceUpdates","TestProjects_Updater","TestSystemV3_PrivateDaemon","TestUpdater_Node","TestUpdater_V3"]},
+        "individual": {"state":"asserted","mustFail":true,"tests":["TestCore_ImageInspectAndTag","TestImageUpdate_V3","TestImageV3_Build","TestImageV3_Reads","TestProjectV350_ServiceUpdates","TestProjects_Updater","TestSystemV3_PrivateDaemon","TestUpdater_Node","TestUpdater_V3"]},
+        "meta": {"state":"asserted","mustFail":true,"tests":["TestCore_ImageInspectAndTag","TestImageUpdate_V3","TestImageV3_Build","TestImageV3_Reads","TestProjectV350_ServiceUpdates","TestProjects_Updater","TestSystemV3_PrivateDaemon","TestUpdater_Node","TestUpdater_V3"]}
       }
     },
     "image.upload": {
@@ -1832,36 +1842,36 @@
       "domain": "job",
       "status": "covered",
       "surfaces": {
-        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestGitOps_V341","TestJob_V3","TestPlatform_Backups","TestUpdater_Node"]},
-        "individual": {"state":"asserted","mustFail":true,"tests":["TestGitOps_V341","TestJob_V3","TestPlatform_Backups","TestUpdater_Node"]},
-        "meta": {"state":"asserted","mustFail":true,"tests":["TestGitOps_V341","TestJob_V3","TestPlatform_Backups","TestUpdater_Node"]}
+        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestGitOps_V341","TestJob_V3","TestPlatform_Backups","TestPluginV350_Lifecycle","TestUpdater_Node"]},
+        "individual": {"state":"asserted","mustFail":true,"tests":["TestGitOps_V341","TestJob_V3","TestPlatform_Backups","TestPluginV350_Lifecycle","TestUpdater_Node"]},
+        "meta": {"state":"asserted","mustFail":true,"tests":["TestGitOps_V341","TestJob_V3","TestPlatform_Backups","TestPluginV350_Lifecycle","TestUpdater_Node"]}
       }
     },
     "job.list": {
       "domain": "job",
       "status": "covered",
       "surfaces": {
-        "dynamic": {"state":"asserted","tests":["TestJob_V3"]},
-        "individual": {"state":"asserted","tests":["TestJob_V3"]},
-        "meta": {"state":"asserted","tests":["TestJob_V3"]}
+        "dynamic": {"state":"asserted","tests":["TestJob_V3","TestPluginV350_Lifecycle"]},
+        "individual": {"state":"asserted","tests":["TestJob_V3","TestPluginV350_Lifecycle"]},
+        "meta": {"state":"asserted","tests":["TestJob_V3","TestPluginV350_Lifecycle"]}
       }
     },
     "job.list_runs": {
       "domain": "job",
       "status": "covered",
       "surfaces": {
-        "dynamic": {"state":"asserted","tests":["TestJob_V3"]},
-        "individual": {"state":"asserted","tests":["TestJob_V3"]},
-        "meta": {"state":"asserted","tests":["TestJob_V3"]}
+        "dynamic": {"state":"asserted","tests":["TestJob_V3","TestPluginV350_Lifecycle"]},
+        "individual": {"state":"asserted","tests":["TestJob_V3","TestPluginV350_Lifecycle"]},
+        "meta": {"state":"asserted","tests":["TestJob_V3","TestPluginV350_Lifecycle"]}
       }
     },
     "job.run": {
       "domain": "job",
       "status": "covered",
       "surfaces": {
-        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestGitOps_V341","TestJob_V3","TestPlatform_Backups","TestUpdater_Node"]},
-        "individual": {"state":"asserted","mustFail":true,"tests":["TestGitOps_V341","TestJob_V3","TestPlatform_Backups","TestUpdater_Node"]},
-        "meta": {"state":"asserted","mustFail":true,"tests":["TestGitOps_V341","TestJob_V3","TestPlatform_Backups","TestUpdater_Node"]}
+        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestGitOps_V341","TestJob_V3","TestPlatform_Backups","TestPluginV350_Lifecycle","TestUpdater_Node"]},
+        "individual": {"state":"asserted","mustFail":true,"tests":["TestGitOps_V341","TestJob_V3","TestPlatform_Backups","TestPluginV350_Lifecycle","TestUpdater_Node"]},
+        "meta": {"state":"asserted","mustFail":true,"tests":["TestGitOps_V341","TestJob_V3","TestPlatform_Backups","TestPluginV350_Lifecycle","TestUpdater_Node"]}
       }
     },
     "job.run_lifecycle": {
@@ -1886,9 +1896,9 @@
       "domain": "job",
       "status": "covered",
       "surfaces": {
-        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestJob_V3"]},
-        "individual": {"state":"asserted","mustFail":true,"tests":["TestJob_V3"]},
-        "meta": {"state":"asserted","mustFail":true,"tests":["TestJob_V3"]}
+        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestJob_V3","TestSettingsV3_Environment"]},
+        "individual": {"state":"asserted","mustFail":true,"tests":["TestJob_V3","TestSettingsV3_Environment"]},
+        "meta": {"state":"asserted","mustFail":true,"tests":["TestJob_V3","TestSettingsV3_Environment"]}
       }
     },
     "mobile_push.device_delete": {
@@ -1976,9 +1986,9 @@
       "domain": "network",
       "status": "covered",
       "surfaces": {
-        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestCore_NetworkLifecycle","TestNetwork_V3"]},
-        "individual": {"state":"asserted","mustFail":true,"tests":["TestCore_NetworkLifecycle","TestNetwork_V3"]},
-        "meta": {"state":"asserted","mustFail":true,"tests":["TestCore_NetworkLifecycle","TestNetwork_V3"]}
+        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestCore_NetworkLifecycle","TestNetwork_V3","TestSwarmStackV3_FailedNewDeploy"]},
+        "individual": {"state":"asserted","mustFail":true,"tests":["TestCore_NetworkLifecycle","TestNetwork_V3","TestSwarmStackV3_FailedNewDeploy"]},
+        "meta": {"state":"asserted","mustFail":true,"tests":["TestCore_NetworkLifecycle","TestNetwork_V3","TestSwarmStackV3_FailedNewDeploy"]}
       }
     },
     "network.get": {
@@ -1994,9 +2004,9 @@
       "domain": "network",
       "status": "covered",
       "surfaces": {
-        "dynamic": {"state":"asserted","tests":["TestCore_NetworkLifecycle","TestNetwork_V3","TestNetwork_V3Prune","TestPodman_V3Kube","TestSwarmStackV3_Lifecycle"]},
-        "individual": {"state":"asserted","tests":["TestCore_NetworkLifecycle","TestNetwork_V3","TestNetwork_V3Prune","TestPodman_V3Kube","TestSwarmStackV3_Lifecycle"]},
-        "meta": {"state":"asserted","tests":["TestCore_NetworkLifecycle","TestNetwork_V3","TestNetwork_V3Prune","TestPodman_V3Kube","TestSwarmStackV3_Lifecycle"]}
+        "dynamic": {"state":"asserted","tests":["TestCore_NetworkLifecycle","TestNetwork_V3","TestNetwork_V3Prune","TestPodman_V3Kube","TestSwarmStackV3_FailedNewDeploy","TestSwarmStackV3_Lifecycle"]},
+        "individual": {"state":"asserted","tests":["TestCore_NetworkLifecycle","TestNetwork_V3","TestNetwork_V3Prune","TestPodman_V3Kube","TestSwarmStackV3_FailedNewDeploy","TestSwarmStackV3_Lifecycle"]},
+        "meta": {"state":"asserted","tests":["TestCore_NetworkLifecycle","TestNetwork_V3","TestNetwork_V3Prune","TestPodman_V3Kube","TestSwarmStackV3_FailedNewDeploy","TestSwarmStackV3_Lifecycle"]}
       }
     },
     "network.prune": {
@@ -2368,6 +2378,87 @@
         "meta": {"state":"asserted","mustFail":true,"tests":["TestIdentity_Passkeys","TestPasskeyV3_Lifecycle"]}
       }
     },
+    "plugin.call": {
+      "domain": "plugin",
+      "status": "covered",
+      "surfaces": {
+        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestPluginV350_Agents","TestPluginV350_Lifecycle"]},
+        "individual": {"state":"asserted","mustFail":true,"tests":["TestPluginV350_Agents","TestPluginV350_Lifecycle"]},
+        "meta": {"state":"asserted","mustFail":true,"tests":["TestPluginV350_Agents","TestPluginV350_Lifecycle"]}
+      }
+    },
+    "plugin.import": {
+      "domain": "plugin",
+      "status": "covered",
+      "surfaces": {
+        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestPluginV350_Agents","TestPluginV350_Lifecycle"]},
+        "individual": {"state":"asserted","mustFail":true,"tests":["TestPluginV350_Agents","TestPluginV350_Lifecycle"]},
+        "meta": {"state":"asserted","mustFail":true,"tests":["TestPluginV350_Agents","TestPluginV350_Lifecycle"]}
+      }
+    },
+    "plugin.install": {
+      "domain": "plugin",
+      "status": "covered",
+      "surfaces": {
+        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestPluginV350_Agents","TestPluginV350_Lifecycle","TestPluginV350_Registry"]},
+        "individual": {"state":"asserted","mustFail":true,"tests":["TestPluginV350_Agents","TestPluginV350_Lifecycle","TestPluginV350_Registry"]},
+        "meta": {"state":"asserted","mustFail":true,"tests":["TestPluginV350_Agents","TestPluginV350_Lifecycle","TestPluginV350_Registry"]}
+      }
+    },
+    "plugin.list": {
+      "domain": "plugin",
+      "status": "covered",
+      "surfaces": {
+        "dynamic": {"state":"asserted","tests":["TestPluginV350_Agents","TestPluginV350_Lifecycle","TestPluginV350_Registry"]},
+        "individual": {"state":"asserted","tests":["TestPluginV350_Agents","TestPluginV350_Lifecycle","TestPluginV350_Registry"]},
+        "meta": {"state":"asserted","tests":["TestPluginV350_Agents","TestPluginV350_Lifecycle","TestPluginV350_Registry"]}
+      }
+    },
+    "plugin.page_get": {
+      "domain": "plugin",
+      "status": "covered",
+      "surfaces": {
+        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestPluginV350_Lifecycle"]},
+        "individual": {"state":"asserted","mustFail":true,"tests":["TestPluginV350_Lifecycle"]},
+        "meta": {"state":"asserted","mustFail":true,"tests":["TestPluginV350_Lifecycle"]}
+      }
+    },
+    "plugin.registry_change": {
+      "domain": "plugin",
+      "status": "covered",
+      "surfaces": {
+        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestPluginV350_Registry"]},
+        "individual": {"state":"asserted","mustFail":true,"tests":["TestPluginV350_Registry"]},
+        "meta": {"state":"asserted","mustFail":true,"tests":["TestPluginV350_Registry"]}
+      }
+    },
+    "plugin.sign_in_provider_set": {
+      "domain": "plugin",
+      "status": "covered",
+      "surfaces": {
+        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestPluginV350_Lifecycle"]},
+        "individual": {"state":"asserted","mustFail":true,"tests":["TestPluginV350_Lifecycle"]},
+        "meta": {"state":"asserted","mustFail":true,"tests":["TestPluginV350_Lifecycle"]}
+      }
+    },
+    "plugin.store_list": {
+      "domain": "plugin",
+      "status": "covered",
+      "surfaces": {
+        "dynamic": {"state":"asserted","tests":["TestPluginV350_Lifecycle","TestPluginV350_Registry"]},
+        "individual": {"state":"asserted","tests":["TestPluginV350_Lifecycle","TestPluginV350_Registry"]},
+        "meta": {"state":"asserted","tests":["TestPluginV350_Lifecycle","TestPluginV350_Registry"]}
+      }
+    },
+    "plugin.uninstall": {
+      "domain": "plugin",
+      "status": "covered",
+      "surfaces": {
+        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestPluginV350_Agents","TestPluginV350_Lifecycle","TestPluginV350_Registry"]},
+        "individual": {"state":"asserted","mustFail":true,"tests":["TestPluginV350_Agents","TestPluginV350_Lifecycle","TestPluginV350_Registry"]},
+        "meta": {"state":"asserted","mustFail":true,"tests":["TestPluginV350_Agents","TestPluginV350_Lifecycle","TestPluginV350_Registry"]}
+      }
+    },
     "podman.auto_update_run": {
       "domain": "podman",
       "status": "covered",
@@ -2642,9 +2733,9 @@
       "domain": "project",
       "status": "covered",
       "surfaces": {
-        "dynamic": {"state":"asserted","tests":["TestGitOps_V3","TestGitOps_V341","TestProjectBackupV3_Lifecycle","TestProjectV341_Revisions","TestProjectV3_Archives","TestProjectV3_Jobs","TestProjects_ComposeFields","TestProjects_Lifecycle","TestUploadV3_Copy"]},
-        "individual": {"state":"asserted","tests":["TestGitOps_V3","TestGitOps_V341","TestProjectBackupV3_Lifecycle","TestProjectV341_Revisions","TestProjectV3_Archives","TestProjectV3_Jobs","TestProjects_ComposeFields","TestProjects_Lifecycle","TestUploadV3_Copy"]},
-        "meta": {"state":"asserted","tests":["TestGitOps_V3","TestGitOps_V341","TestProjectBackupV3_Lifecycle","TestProjectV341_Revisions","TestProjectV3_Archives","TestProjectV3_Jobs","TestProjects_ComposeFields","TestProjects_Lifecycle","TestUploadV3_Copy"]}
+        "dynamic": {"state":"asserted","tests":["TestGitOps_V3","TestGitOps_V341","TestGitOps_V350","TestProjectBackupV3_Lifecycle","TestProjectV341_Revisions","TestProjectV3_Archives","TestProjectV3_Jobs","TestProjects_ComposeFields","TestProjects_Lifecycle","TestUploadV3_Copy"]},
+        "individual": {"state":"asserted","tests":["TestGitOps_V3","TestGitOps_V341","TestGitOps_V350","TestProjectBackupV3_Lifecycle","TestProjectV341_Revisions","TestProjectV3_Archives","TestProjectV3_Jobs","TestProjects_ComposeFields","TestProjects_Lifecycle","TestUploadV3_Copy"]},
+        "meta": {"state":"asserted","tests":["TestGitOps_V3","TestGitOps_V341","TestGitOps_V350","TestProjectBackupV3_Lifecycle","TestProjectV341_Revisions","TestProjectV3_Archives","TestProjectV3_Jobs","TestProjects_ComposeFields","TestProjects_Lifecycle","TestUploadV3_Copy"]}
       }
     },
     "project.counts": {
@@ -2660,27 +2751,27 @@
       "domain": "project",
       "status": "covered",
       "surfaces": {
-        "dynamic": {"state":"asserted","tests":["TestBackupV3_Manager","TestCapabilities_PromptsCompletionsTemplates","TestGitOps_V3","TestGitOps_V341","TestNotificationV3","TestProjectBackupV3_Lifecycle","TestProjectV341_OwnAgent","TestProjectV341_PullRetries","TestProjectV341_Revisions","TestProjectV3_Archives","TestProjectV3_DirectoriesAndURLs","TestProjectV3_JobRun","TestProjectV3_Jobs","TestProjectV3_Transfer","TestProjects_Build","TestProjects_ComposeFields","TestProjects_Git","TestProjects_Lifecycle","TestProjects_Variables","TestResources_Data","TestUpdater_Node","TestUpdater_V3","TestUploadV3_Copy","TestVariableProviderV3","TestVariableProviderV3_Agent","TestVariableProviderV3_Container","TestVariableV3","TestWebhookV3","TestWebhookV3_Targets"]},
-        "individual": {"state":"asserted","tests":["TestBackupV3_Manager","TestGitOps_V3","TestGitOps_V341","TestNotificationV3","TestProjectBackupV3_Lifecycle","TestProjectV341_OwnAgent","TestProjectV341_PullRetries","TestProjectV341_Revisions","TestProjectV3_Archives","TestProjectV3_DirectoriesAndURLs","TestProjectV3_JobRun","TestProjectV3_Jobs","TestProjectV3_Transfer","TestProjects_Build","TestProjects_ComposeFields","TestProjects_Git","TestProjects_Lifecycle","TestProjects_Variables","TestResources_Data","TestUpdater_V3","TestUploadV3_Copy","TestVariableProviderV3","TestVariableProviderV3_Agent","TestVariableProviderV3_Container","TestVariableV3","TestWebhookV3","TestWebhookV3_Targets"]},
-        "meta": {"state":"asserted","tests":["TestBackupV3_Manager","TestGitOps_V3","TestGitOps_V341","TestNotificationV3","TestProjectBackupV3_Lifecycle","TestProjectV341_OwnAgent","TestProjectV341_PullRetries","TestProjectV341_Revisions","TestProjectV3_Archives","TestProjectV3_DirectoriesAndURLs","TestProjectV3_JobRun","TestProjectV3_Jobs","TestProjectV3_Transfer","TestProjects_Build","TestProjects_ComposeFields","TestProjects_Git","TestProjects_Lifecycle","TestProjects_Variables","TestResources_Data","TestUpdater_V3","TestUploadV3_Copy","TestVariableProviderV3","TestVariableProviderV3_Agent","TestVariableProviderV3_Container","TestVariableV3","TestWebhookV3","TestWebhookV3_Targets"]}
+        "dynamic": {"state":"asserted","tests":["TestBackupV3_Manager","TestCapabilities_PromptsCompletionsTemplates","TestGitOps_V3","TestGitOps_V341","TestNotificationV3","TestProjectBackupV3_Lifecycle","TestProjectV341_OwnAgent","TestProjectV341_PullRetries","TestProjectV341_Revisions","TestProjectV350_ServiceUpdates","TestProjectV3_Archives","TestProjectV3_DirectoriesAndURLs","TestProjectV3_JobRun","TestProjectV3_Jobs","TestProjectV3_Transfer","TestProjects_Build","TestProjects_ComposeFields","TestProjects_Git","TestProjects_Lifecycle","TestProjects_Variables","TestResources_Data","TestUpdater_Node","TestUpdater_V3","TestUploadV3_Copy","TestVariableProviderV3","TestVariableProviderV3_Agent","TestVariableProviderV3_Container","TestVariableV3","TestVariableV350_Builtins","TestWebhookV3","TestWebhookV3_Targets"]},
+        "individual": {"state":"asserted","tests":["TestBackupV3_Manager","TestGitOps_V3","TestGitOps_V341","TestNotificationV3","TestProjectBackupV3_Lifecycle","TestProjectV341_OwnAgent","TestProjectV341_PullRetries","TestProjectV341_Revisions","TestProjectV350_ServiceUpdates","TestProjectV3_Archives","TestProjectV3_DirectoriesAndURLs","TestProjectV3_JobRun","TestProjectV3_Jobs","TestProjectV3_Transfer","TestProjects_Build","TestProjects_ComposeFields","TestProjects_Git","TestProjects_Lifecycle","TestProjects_Variables","TestResources_Data","TestUpdater_V3","TestUploadV3_Copy","TestVariableProviderV3","TestVariableProviderV3_Agent","TestVariableProviderV3_Container","TestVariableV3","TestVariableV350_Builtins","TestWebhookV3","TestWebhookV3_Targets"]},
+        "meta": {"state":"asserted","tests":["TestBackupV3_Manager","TestGitOps_V3","TestGitOps_V341","TestNotificationV3","TestProjectBackupV3_Lifecycle","TestProjectV341_OwnAgent","TestProjectV341_PullRetries","TestProjectV341_Revisions","TestProjectV350_ServiceUpdates","TestProjectV3_Archives","TestProjectV3_DirectoriesAndURLs","TestProjectV3_JobRun","TestProjectV3_Jobs","TestProjectV3_Transfer","TestProjects_Build","TestProjects_ComposeFields","TestProjects_Git","TestProjects_Lifecycle","TestProjects_Variables","TestResources_Data","TestUpdater_V3","TestUploadV3_Copy","TestVariableProviderV3","TestVariableProviderV3_Agent","TestVariableProviderV3_Container","TestVariableV3","TestVariableV350_Builtins","TestWebhookV3","TestWebhookV3_Targets"]}
       }
     },
     "project.deploy": {
       "domain": "project",
       "status": "covered",
       "surfaces": {
-        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestBackupV3_Manager","TestCapabilities_PromptsCompletionsTemplates","TestGitOps_V341","TestNotificationV3","TestProjectBackupV3_Lifecycle","TestProjectV341_OwnAgent","TestProjectV341_PullRetries","TestProjectV341_Revisions","TestProjectV3_Archives","TestProjects_Git","TestProjects_Lifecycle","TestProjects_Variables","TestUpdater_Node","TestUpdater_V3","TestVariableProviderV3","TestVariableProviderV3_Agent","TestVariableProviderV3_Container","TestVariableV3","TestWebhookV3_Targets"]},
-        "individual": {"state":"asserted","mustFail":true,"tests":["TestBackupV3_Manager","TestGitOps_V341","TestNotificationV3","TestProjectBackupV3_Lifecycle","TestProjectV341_OwnAgent","TestProjectV341_PullRetries","TestProjectV341_Revisions","TestProjectV3_Archives","TestProjects_Git","TestProjects_Lifecycle","TestProjects_Variables","TestUpdater_V3","TestVariableProviderV3","TestVariableProviderV3_Agent","TestVariableProviderV3_Container","TestVariableV3","TestWebhookV3_Targets"]},
-        "meta": {"state":"asserted","mustFail":true,"tests":["TestBackupV3_Manager","TestGitOps_V341","TestNotificationV3","TestProjectBackupV3_Lifecycle","TestProjectV341_OwnAgent","TestProjectV341_PullRetries","TestProjectV341_Revisions","TestProjectV3_Archives","TestProjects_Git","TestProjects_Lifecycle","TestProjects_Variables","TestUpdater_V3","TestVariableProviderV3","TestVariableProviderV3_Agent","TestVariableProviderV3_Container","TestVariableV3","TestWebhookV3_Targets"]}
+        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestBackupV3_Manager","TestCapabilities_PromptsCompletionsTemplates","TestGitOps_V341","TestNotificationV3","TestProjectBackupV3_Lifecycle","TestProjectV341_OwnAgent","TestProjectV341_PullRetries","TestProjectV341_Revisions","TestProjectV350_ServiceUpdates","TestProjectV3_Archives","TestProjects_Git","TestProjects_Lifecycle","TestProjects_Variables","TestUpdater_Node","TestUpdater_V3","TestVariableProviderV3","TestVariableProviderV3_Agent","TestVariableProviderV3_Container","TestVariableV3","TestVariableV350_Builtins","TestWebhookV3_Targets"]},
+        "individual": {"state":"asserted","mustFail":true,"tests":["TestBackupV3_Manager","TestGitOps_V341","TestNotificationV3","TestProjectBackupV3_Lifecycle","TestProjectV341_OwnAgent","TestProjectV341_PullRetries","TestProjectV341_Revisions","TestProjectV350_ServiceUpdates","TestProjectV3_Archives","TestProjects_Git","TestProjects_Lifecycle","TestProjects_Variables","TestUpdater_V3","TestVariableProviderV3","TestVariableProviderV3_Agent","TestVariableProviderV3_Container","TestVariableV3","TestVariableV350_Builtins","TestWebhookV3_Targets"]},
+        "meta": {"state":"asserted","mustFail":true,"tests":["TestBackupV3_Manager","TestGitOps_V341","TestNotificationV3","TestProjectBackupV3_Lifecycle","TestProjectV341_OwnAgent","TestProjectV341_PullRetries","TestProjectV341_Revisions","TestProjectV350_ServiceUpdates","TestProjectV3_Archives","TestProjects_Git","TestProjects_Lifecycle","TestProjects_Variables","TestUpdater_V3","TestVariableProviderV3","TestVariableProviderV3_Agent","TestVariableProviderV3_Container","TestVariableV3","TestVariableV350_Builtins","TestWebhookV3_Targets"]}
       }
     },
     "project.destroy": {
       "domain": "project",
       "status": "covered",
       "surfaces": {
-        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestProjectV3_Archives","TestProjectV3_Jobs","TestProjects_Lifecycle"]},
-        "individual": {"state":"asserted","mustFail":true,"tests":["TestProjectV3_Archives","TestProjectV3_Jobs","TestProjects_Lifecycle"]},
-        "meta": {"state":"asserted","mustFail":true,"tests":["TestProjectV3_Archives","TestProjectV3_Jobs","TestProjects_Lifecycle"]}
+        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestProjectV350_SharedDirectory","TestProjectV3_Archives","TestProjectV3_Jobs","TestProjects_Lifecycle"]},
+        "individual": {"state":"asserted","mustFail":true,"tests":["TestProjectV350_SharedDirectory","TestProjectV3_Archives","TestProjectV3_Jobs","TestProjects_Lifecycle"]},
+        "meta": {"state":"asserted","mustFail":true,"tests":["TestProjectV350_SharedDirectory","TestProjectV3_Archives","TestProjectV3_Jobs","TestProjects_Lifecycle"]}
       }
     },
     "project.directories": {
@@ -2714,9 +2805,9 @@
       "domain": "project",
       "status": "covered",
       "surfaces": {
-        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestGitOps_V341","TestProjectBackupV3_Lifecycle","TestProjectV341_OwnAgent","TestProjectV341_Revisions","TestProjectV3_Archives","TestProjectV3_DirectoriesAndURLs","TestProjects_Build","TestProjects_Lifecycle"]},
-        "individual": {"state":"asserted","mustFail":true,"tests":["TestGitOps_V341","TestProjectBackupV3_Lifecycle","TestProjectV341_OwnAgent","TestProjectV341_Revisions","TestProjectV3_Archives","TestProjectV3_DirectoriesAndURLs","TestProjects_Build","TestProjects_Lifecycle"]},
-        "meta": {"state":"asserted","mustFail":true,"tests":["TestGitOps_V341","TestProjectBackupV3_Lifecycle","TestProjectV341_OwnAgent","TestProjectV341_Revisions","TestProjectV3_Archives","TestProjectV3_DirectoriesAndURLs","TestProjects_Build","TestProjects_Lifecycle"]}
+        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestGitOps_V341","TestGitOps_V350","TestProjectBackupV3_Lifecycle","TestProjectV341_OwnAgent","TestProjectV341_Revisions","TestProjectV350_SharedDirectory","TestProjectV3_Archives","TestProjectV3_DirectoriesAndURLs","TestProjects_Build","TestProjects_Lifecycle"]},
+        "individual": {"state":"asserted","mustFail":true,"tests":["TestGitOps_V341","TestGitOps_V350","TestProjectBackupV3_Lifecycle","TestProjectV341_OwnAgent","TestProjectV341_Revisions","TestProjectV350_SharedDirectory","TestProjectV3_Archives","TestProjectV3_DirectoriesAndURLs","TestProjects_Build","TestProjects_Lifecycle"]},
+        "meta": {"state":"asserted","mustFail":true,"tests":["TestGitOps_V341","TestGitOps_V350","TestProjectBackupV3_Lifecycle","TestProjectV341_OwnAgent","TestProjectV341_Revisions","TestProjectV350_SharedDirectory","TestProjectV3_Archives","TestProjectV3_DirectoriesAndURLs","TestProjects_Build","TestProjects_Lifecycle"]}
       }
     },
     "project.import": {
@@ -2741,27 +2832,27 @@
       "domain": "project",
       "status": "covered",
       "surfaces": {
-        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestGitOps_V341","TestProjectV341_OwnAgent","TestProjectV341_Revisions","TestProjects_Lifecycle","TestWebhookV3_Targets"]},
-        "individual": {"state":"asserted","mustFail":true,"tests":["TestGitOps_V341","TestProjectV341_OwnAgent","TestProjectV341_Revisions","TestProjects_Lifecycle","TestWebhookV3_Targets"]},
-        "meta": {"state":"asserted","mustFail":true,"tests":["TestGitOps_V341","TestProjectV341_OwnAgent","TestProjectV341_Revisions","TestProjects_Lifecycle","TestWebhookV3_Targets"]}
+        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestGitOps_V341","TestGitOps_V350","TestProjectV341_OwnAgent","TestProjectV341_Revisions","TestProjectV350_ServiceUpdates","TestProjects_Lifecycle","TestWebhookV3_Targets"]},
+        "individual": {"state":"asserted","mustFail":true,"tests":["TestGitOps_V341","TestGitOps_V350","TestProjectV341_OwnAgent","TestProjectV341_Revisions","TestProjectV350_ServiceUpdates","TestProjects_Lifecycle","TestWebhookV3_Targets"]},
+        "meta": {"state":"asserted","mustFail":true,"tests":["TestGitOps_V341","TestGitOps_V350","TestProjectV341_OwnAgent","TestProjectV341_Revisions","TestProjectV350_ServiceUpdates","TestProjects_Lifecycle","TestWebhookV3_Targets"]}
       }
     },
     "project.list": {
       "domain": "project",
       "status": "covered",
       "surfaces": {
-        "dynamic": {"state":"asserted","tests":["TestGitCredential_V3","TestGitOps_V3","TestGitOps_V341","TestGitRepository_V3","TestPlatform_PrivateManager","TestProjectBackupV3_Lifecycle","TestProjectV341_OwnAgent","TestProjectV3_Archives","TestProjects_Git","TestProjects_Lifecycle","TestWebhookV3_GitOps"]},
-        "individual": {"state":"asserted","tests":["TestGitCredential_V3","TestGitOps_V3","TestGitOps_V341","TestGitRepository_V3","TestPlatform_PrivateManager","TestProjectBackupV3_Lifecycle","TestProjectV341_OwnAgent","TestProjectV3_Archives","TestProjects_Git","TestProjects_Lifecycle","TestWebhookV3_GitOps"]},
-        "meta": {"state":"asserted","tests":["TestGitCredential_V3","TestGitOps_V3","TestGitOps_V341","TestGitRepository_V3","TestPlatform_PrivateManager","TestProjectBackupV3_Lifecycle","TestProjectV341_OwnAgent","TestProjectV3_Archives","TestProjects_Git","TestProjects_Lifecycle","TestWebhookV3_GitOps"]}
+        "dynamic": {"state":"asserted","tests":["TestGitCredential_V3","TestGitOps_V3","TestGitOps_V341","TestGitOps_V350","TestGitRepository_V3","TestPlatform_PrivateManager","TestProjectBackupV3_Lifecycle","TestProjectV341_OwnAgent","TestProjectV350_SharedDirectory","TestProjectV3_Archives","TestProjects_Git","TestProjects_Lifecycle","TestWebhookV3_GitOps"]},
+        "individual": {"state":"asserted","tests":["TestGitCredential_V3","TestGitOps_V3","TestGitOps_V341","TestGitOps_V350","TestGitRepository_V3","TestPlatform_PrivateManager","TestProjectBackupV3_Lifecycle","TestProjectV341_OwnAgent","TestProjectV350_SharedDirectory","TestProjectV3_Archives","TestProjects_Git","TestProjects_Lifecycle","TestWebhookV3_GitOps"]},
+        "meta": {"state":"asserted","tests":["TestGitCredential_V3","TestGitOps_V3","TestGitOps_V341","TestGitOps_V350","TestGitRepository_V3","TestPlatform_PrivateManager","TestProjectBackupV3_Lifecycle","TestProjectV341_OwnAgent","TestProjectV350_SharedDirectory","TestProjectV3_Archives","TestProjects_Git","TestProjects_Lifecycle","TestWebhookV3_GitOps"]}
       }
     },
     "project.logs": {
       "domain": "project",
       "status": "covered",
       "surfaces": {
-        "dynamic": {"state":"asserted","tests":["TestProjectV341_Revisions","TestProjectV3_Archives","TestProjects_Git","TestProjects_Lifecycle","TestProjects_Variables","TestVariableProviderV3","TestVariableProviderV3_Agent","TestVariableProviderV3_Container","TestVariableV3"]},
-        "individual": {"state":"asserted","tests":["TestProjectV341_Revisions","TestProjectV3_Archives","TestProjects_Git","TestProjects_Lifecycle","TestProjects_Variables","TestVariableProviderV3","TestVariableProviderV3_Agent","TestVariableProviderV3_Container","TestVariableV3"]},
-        "meta": {"state":"asserted","tests":["TestProjectV341_Revisions","TestProjectV3_Archives","TestProjects_Git","TestProjects_Lifecycle","TestProjects_Variables","TestVariableProviderV3","TestVariableProviderV3_Agent","TestVariableProviderV3_Container","TestVariableV3"]}
+        "dynamic": {"state":"asserted","tests":["TestProjectV341_Revisions","TestProjectV3_Archives","TestProjects_Git","TestProjects_Lifecycle","TestProjects_Variables","TestVariableProviderV3","TestVariableProviderV3_Agent","TestVariableProviderV3_Container","TestVariableV3","TestVariableV350_Builtins"]},
+        "individual": {"state":"asserted","tests":["TestProjectV341_Revisions","TestProjectV3_Archives","TestProjects_Git","TestProjects_Lifecycle","TestProjects_Variables","TestVariableProviderV3","TestVariableProviderV3_Agent","TestVariableProviderV3_Container","TestVariableV3","TestVariableV350_Builtins"]},
+        "meta": {"state":"asserted","tests":["TestProjectV341_Revisions","TestProjectV3_Archives","TestProjects_Git","TestProjects_Lifecycle","TestProjects_Variables","TestVariableProviderV3","TestVariableProviderV3_Agent","TestVariableProviderV3_Container","TestVariableV3","TestVariableV350_Builtins"]}
       }
     },
     "project.metrics": {
@@ -2804,9 +2895,9 @@
       "domain": "project",
       "status": "covered",
       "surfaces": {
-        "dynamic": {"state":"asserted","tests":["TestGitOps_V341","TestProjectV341_OwnAgent","TestProjectV3_Archives","TestProjects_Lifecycle","TestWebhookV3","TestWebhookV3_Targets"]},
-        "individual": {"state":"asserted","tests":["TestGitOps_V341","TestProjectV341_OwnAgent","TestProjectV3_Archives","TestProjects_Lifecycle","TestWebhookV3","TestWebhookV3_Targets"]},
-        "meta": {"state":"asserted","tests":["TestGitOps_V341","TestProjectV341_OwnAgent","TestProjectV3_Archives","TestProjects_Lifecycle","TestWebhookV3","TestWebhookV3_Targets"]}
+        "dynamic": {"state":"asserted","tests":["TestGitOps_V341","TestProjectV341_OwnAgent","TestProjectV350_ServiceUpdates","TestProjectV3_Archives","TestProjects_Lifecycle","TestWebhookV3","TestWebhookV3_Targets"]},
+        "individual": {"state":"asserted","tests":["TestGitOps_V341","TestProjectV341_OwnAgent","TestProjectV350_ServiceUpdates","TestProjectV3_Archives","TestProjects_Lifecycle","TestWebhookV3","TestWebhookV3_Targets"]},
+        "meta": {"state":"asserted","tests":["TestGitOps_V341","TestProjectV341_OwnAgent","TestProjectV350_ServiceUpdates","TestProjectV3_Archives","TestProjects_Lifecycle","TestWebhookV3","TestWebhookV3_Targets"]}
       }
     },
     "project.tags": {
@@ -2858,9 +2949,9 @@
       "domain": "project",
       "status": "covered",
       "surfaces": {
-        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestGitOps_V3","TestGitOps_V341","TestProjectBackupV3_Lifecycle","TestProjectV341_OwnAgent","TestProjectV341_Revisions","TestProjectV3_Archives","TestProjectV3_Jobs","TestProjects_Git","TestProjects_Lifecycle"]},
-        "individual": {"state":"asserted","mustFail":true,"tests":["TestGitOps_V3","TestGitOps_V341","TestProjectBackupV3_Lifecycle","TestProjectV341_OwnAgent","TestProjectV341_Revisions","TestProjectV3_Archives","TestProjectV3_Jobs","TestProjects_Git","TestProjects_Lifecycle"]},
-        "meta": {"state":"asserted","mustFail":true,"tests":["TestGitOps_V3","TestGitOps_V341","TestProjectBackupV3_Lifecycle","TestProjectV341_OwnAgent","TestProjectV341_Revisions","TestProjectV3_Archives","TestProjectV3_Jobs","TestProjects_Git","TestProjects_Lifecycle"]}
+        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestGitOps_V3","TestGitOps_V341","TestGitOps_V350","TestProjectBackupV3_Lifecycle","TestProjectV341_OwnAgent","TestProjectV341_Revisions","TestProjectV350_ServiceUpdates","TestProjectV3_Archives","TestProjectV3_Jobs","TestProjects_Git","TestProjects_Lifecycle"]},
+        "individual": {"state":"asserted","mustFail":true,"tests":["TestGitOps_V3","TestGitOps_V341","TestGitOps_V350","TestProjectBackupV3_Lifecycle","TestProjectV341_OwnAgent","TestProjectV341_Revisions","TestProjectV350_ServiceUpdates","TestProjectV3_Archives","TestProjectV3_Jobs","TestProjects_Git","TestProjects_Lifecycle"]},
+        "meta": {"state":"asserted","mustFail":true,"tests":["TestGitOps_V3","TestGitOps_V341","TestGitOps_V350","TestProjectBackupV3_Lifecycle","TestProjectV341_OwnAgent","TestProjectV341_Revisions","TestProjectV350_ServiceUpdates","TestProjectV3_Archives","TestProjectV3_Jobs","TestProjects_Git","TestProjects_Lifecycle"]}
       }
     },
     "project.updates": {
@@ -3128,9 +3219,9 @@
       "domain": "role",
       "status": "covered",
       "surfaces": {
-        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestAPIKeyV3_Lifecycle","TestIdentity_UsersAndRoles","TestRoleV3_Assignments","TestRoleV3_Roles"]},
-        "individual": {"state":"asserted","mustFail":true,"tests":["TestAPIKeyV3_Lifecycle","TestIdentity_UsersAndRoles","TestRoleV3_Assignments","TestRoleV3_Roles"]},
-        "meta": {"state":"asserted","mustFail":true,"tests":["TestAPIKeyV3_Lifecycle","TestIdentity_UsersAndRoles","TestRoleV3_Assignments","TestRoleV3_Roles"]}
+        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestAPIKeyV3_Lifecycle","TestIdentity_UsersAndRoles","TestPluginV350_Lifecycle","TestRoleV3_Assignments","TestRoleV3_Roles"]},
+        "individual": {"state":"asserted","mustFail":true,"tests":["TestAPIKeyV3_Lifecycle","TestIdentity_UsersAndRoles","TestPluginV350_Lifecycle","TestRoleV3_Assignments","TestRoleV3_Roles"]},
+        "meta": {"state":"asserted","mustFail":true,"tests":["TestAPIKeyV3_Lifecycle","TestIdentity_UsersAndRoles","TestPluginV350_Lifecycle","TestRoleV3_Assignments","TestRoleV3_Roles"]}
       }
     },
     "role.permissions": {
@@ -3259,6 +3350,33 @@
         "meta": {"state":"asserted","tests":["TestPlatform_Backups","TestS3DestinationV3_Lifecycle"]}
       }
     },
+    "scim.config": {
+      "domain": "scim",
+      "status": "covered",
+      "surfaces": {
+        "dynamic": {"state":"asserted","tests":["TestSCIMV350"]},
+        "individual": {"state":"asserted","tests":["TestSCIMV350"]},
+        "meta": {"state":"asserted","tests":["TestSCIMV350"]}
+      }
+    },
+    "scim.token_revoke": {
+      "domain": "scim",
+      "status": "covered",
+      "surfaces": {
+        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestSCIMV350"]},
+        "individual": {"state":"asserted","mustFail":true,"tests":["TestSCIMV350"]},
+        "meta": {"state":"asserted","mustFail":true,"tests":["TestSCIMV350"]}
+      }
+    },
+    "scim.token_rotate": {
+      "domain": "scim",
+      "status": "covered",
+      "surfaces": {
+        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestSCIMV350"]},
+        "individual": {"state":"asserted","mustFail":true,"tests":["TestSCIMV350"]},
+        "meta": {"state":"asserted","mustFail":true,"tests":["TestSCIMV350"]}
+      }
+    },
     "search.resources": {
       "domain": "search",
       "status": "covered",
@@ -3272,9 +3390,9 @@
       "domain": "server",
       "status": "covered",
       "surfaces": {
-        "dynamic": {"state":"asserted","tests":["TestServerV3_AgentDefault","TestServerV3_ManagerB","TestServerV3_PublicReads","TestStream_Snapshot"]},
-        "individual": {"state":"asserted","tests":["TestServerV3_AgentDefault","TestServerV3_ManagerB","TestServerV3_PublicReads","TestStream_Snapshot"]},
-        "meta": {"state":"asserted","tests":["TestServerV3_AgentDefault","TestServerV3_ManagerB","TestServerV3_PublicReads","TestStream_Snapshot"]}
+        "dynamic": {"state":"asserted","tests":["TestPluginV350_Lifecycle","TestServerV3_AgentDefault","TestServerV3_ManagerB","TestServerV3_PublicReads","TestStream_Snapshot"]},
+        "individual": {"state":"asserted","tests":["TestPluginV350_Lifecycle","TestServerV3_AgentDefault","TestServerV3_ManagerB","TestServerV3_PublicReads","TestStream_Snapshot"]},
+        "meta": {"state":"asserted","tests":["TestPluginV350_Lifecycle","TestServerV3_AgentDefault","TestServerV3_ManagerB","TestServerV3_PublicReads","TestStream_Snapshot"]}
       }
     },
     "server.health": {
@@ -3317,9 +3435,9 @@
       "domain": "settings",
       "status": "covered",
       "surfaces": {
-        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestOIDCV3_Login","TestSettingsV3_Authentication","TestUserV3_LdapSync"]},
-        "individual": {"state":"asserted","mustFail":true,"tests":["TestOIDCV3_Login","TestSettingsV3_Authentication","TestUserV3_LdapSync"]},
-        "meta": {"state":"asserted","mustFail":true,"tests":["TestOIDCV3_Login","TestSettingsV3_Authentication","TestUserV3_LdapSync"]}
+        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestOIDCV3_Login","TestSCIMV350","TestSettingsV3_Authentication","TestUserV3_LdapSync"]},
+        "individual": {"state":"asserted","mustFail":true,"tests":["TestOIDCV3_Login","TestSCIMV350","TestSettingsV3_Authentication","TestUserV3_LdapSync"]},
+        "meta": {"state":"asserted","mustFail":true,"tests":["TestOIDCV3_Login","TestSCIMV350","TestSettingsV3_Authentication","TestUserV3_LdapSync"]}
       }
     },
     "settings.categories": {
@@ -3623,9 +3741,9 @@
       "domain": "swarm_node",
       "status": "covered",
       "surfaces": {
-        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestSwarmConfigV3_InUse","TestSwarmNodeV3_EstateReads","TestSwarmSecretV3_Lifecycle","TestSwarmServiceV3_Lifecycle","TestSwarmServiceV3_ModesAndRefusals","TestSwarmTaskV3_List","TestSwarmV3_PrivateSwarm","TestSwarm_Cluster","TestSwarm_MultiNode","TestSwarm_ServicesConfigsSecrets"]},
-        "individual": {"state":"asserted","mustFail":true,"tests":["TestSwarmConfigV3_InUse","TestSwarmNodeV3_EstateReads","TestSwarmSecretV3_Lifecycle","TestSwarmServiceV3_Lifecycle","TestSwarmServiceV3_ModesAndRefusals","TestSwarmTaskV3_List","TestSwarmV3_PrivateSwarm","TestSwarm_Cluster","TestSwarm_MultiNode","TestSwarm_ServicesConfigsSecrets"]},
-        "meta": {"state":"asserted","mustFail":true,"tests":["TestSwarmConfigV3_InUse","TestSwarmNodeV3_EstateReads","TestSwarmSecretV3_Lifecycle","TestSwarmServiceV3_Lifecycle","TestSwarmServiceV3_ModesAndRefusals","TestSwarmTaskV3_List","TestSwarmV3_PrivateSwarm","TestSwarm_Cluster","TestSwarm_MultiNode","TestSwarm_ServicesConfigsSecrets"]}
+        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestSwarmConfigV3_InUse","TestSwarmNodeV3_EstateReads","TestSwarmSecretV3_Lifecycle","TestSwarmServiceV3_Lifecycle","TestSwarmServiceV3_ModesAndRefusals","TestSwarmStackV3_SortKeys","TestSwarmTaskV3_List","TestSwarmV3_PrivateSwarm","TestSwarm_Cluster","TestSwarm_MultiNode","TestSwarm_ServicesConfigsSecrets"]},
+        "individual": {"state":"asserted","mustFail":true,"tests":["TestSwarmConfigV3_InUse","TestSwarmNodeV3_EstateReads","TestSwarmSecretV3_Lifecycle","TestSwarmServiceV3_Lifecycle","TestSwarmServiceV3_ModesAndRefusals","TestSwarmStackV3_SortKeys","TestSwarmTaskV3_List","TestSwarmV3_PrivateSwarm","TestSwarm_Cluster","TestSwarm_MultiNode","TestSwarm_ServicesConfigsSecrets"]},
+        "meta": {"state":"asserted","mustFail":true,"tests":["TestSwarmConfigV3_InUse","TestSwarmNodeV3_EstateReads","TestSwarmSecretV3_Lifecycle","TestSwarmServiceV3_Lifecycle","TestSwarmServiceV3_ModesAndRefusals","TestSwarmStackV3_SortKeys","TestSwarmTaskV3_List","TestSwarmV3_PrivateSwarm","TestSwarm_Cluster","TestSwarm_MultiNode","TestSwarm_ServicesConfigsSecrets"]}
       }
     },
     "swarm_node.role_change": {
@@ -3641,9 +3759,9 @@
       "domain": "swarm_node",
       "status": "covered",
       "surfaces": {
-        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestSwarmNodeV3_EstateReads","TestSwarm_MultiNode","TestSwarm_ServicesConfigsSecrets"]},
-        "individual": {"state":"asserted","mustFail":true,"tests":["TestSwarmNodeV3_EstateReads","TestSwarm_MultiNode","TestSwarm_ServicesConfigsSecrets"]},
-        "meta": {"state":"asserted","mustFail":true,"tests":["TestSwarmNodeV3_EstateReads","TestSwarm_MultiNode","TestSwarm_ServicesConfigsSecrets"]}
+        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestSwarmNodeV3_EstateReads","TestSwarmStackV3_SortKeys","TestSwarm_MultiNode","TestSwarm_ServicesConfigsSecrets"]},
+        "individual": {"state":"asserted","mustFail":true,"tests":["TestSwarmNodeV3_EstateReads","TestSwarmStackV3_SortKeys","TestSwarm_MultiNode","TestSwarm_ServicesConfigsSecrets"]},
+        "meta": {"state":"asserted","mustFail":true,"tests":["TestSwarmNodeV3_EstateReads","TestSwarmStackV3_SortKeys","TestSwarm_MultiNode","TestSwarm_ServicesConfigsSecrets"]}
       }
     },
     "swarm_node.update": {
@@ -3704,18 +3822,18 @@
       "domain": "swarm_service",
       "status": "covered",
       "surfaces": {
-        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestCapabilities_PromptsCompletionsTemplates","TestContainerV3_SwarmTaskHostnames","TestPort_V3Swarm","TestSwarmConfigV3_InUse","TestSwarmSecretV3_Lifecycle","TestSwarmServiceV3_Lifecycle","TestSwarmServiceV3_ModesAndRefusals","TestSwarmTaskV3_List","TestSwarm_ServicesConfigsSecrets"]},
-        "individual": {"state":"asserted","mustFail":true,"tests":["TestContainerV3_SwarmTaskHostnames","TestPort_V3Swarm","TestSwarmConfigV3_InUse","TestSwarmSecretV3_Lifecycle","TestSwarmServiceV3_Lifecycle","TestSwarmServiceV3_ModesAndRefusals","TestSwarmTaskV3_List","TestSwarm_ServicesConfigsSecrets"]},
-        "meta": {"state":"asserted","mustFail":true,"tests":["TestContainerV3_SwarmTaskHostnames","TestPort_V3Swarm","TestSwarmConfigV3_InUse","TestSwarmSecretV3_Lifecycle","TestSwarmServiceV3_Lifecycle","TestSwarmServiceV3_ModesAndRefusals","TestSwarmTaskV3_List","TestSwarm_ServicesConfigsSecrets"]}
+        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestCapabilities_PromptsCompletionsTemplates","TestContainerV3_SwarmTaskHostnames","TestPort_V3Swarm","TestSwarmConfigV3_InUse","TestSwarmSecretV3_Lifecycle","TestSwarmServiceV3_Lifecycle","TestSwarmServiceV3_ModesAndRefusals","TestSwarmStackV3_SortKeys","TestSwarmTaskV3_List","TestSwarm_ServicesConfigsSecrets"]},
+        "individual": {"state":"asserted","mustFail":true,"tests":["TestContainerV3_SwarmTaskHostnames","TestPort_V3Swarm","TestSwarmConfigV3_InUse","TestSwarmSecretV3_Lifecycle","TestSwarmServiceV3_Lifecycle","TestSwarmServiceV3_ModesAndRefusals","TestSwarmStackV3_SortKeys","TestSwarmTaskV3_List","TestSwarm_ServicesConfigsSecrets"]},
+        "meta": {"state":"asserted","mustFail":true,"tests":["TestContainerV3_SwarmTaskHostnames","TestPort_V3Swarm","TestSwarmConfigV3_InUse","TestSwarmSecretV3_Lifecycle","TestSwarmServiceV3_Lifecycle","TestSwarmServiceV3_ModesAndRefusals","TestSwarmStackV3_SortKeys","TestSwarmTaskV3_List","TestSwarm_ServicesConfigsSecrets"]}
       }
     },
     "swarm_service.delete": {
       "domain": "swarm_service",
       "status": "covered",
       "surfaces": {
-        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestPort_V3Swarm","TestSwarmConfigV3_InUse","TestSwarmSecretV3_Lifecycle","TestSwarmServiceV3_Lifecycle","TestSwarmServiceV3_ModesAndRefusals","TestSwarmTaskV3_List","TestSwarm_ServicesConfigsSecrets"]},
-        "individual": {"state":"asserted","mustFail":true,"tests":["TestPort_V3Swarm","TestSwarmConfigV3_InUse","TestSwarmSecretV3_Lifecycle","TestSwarmServiceV3_Lifecycle","TestSwarmServiceV3_ModesAndRefusals","TestSwarmTaskV3_List","TestSwarm_ServicesConfigsSecrets"]},
-        "meta": {"state":"asserted","mustFail":true,"tests":["TestPort_V3Swarm","TestSwarmConfigV3_InUse","TestSwarmSecretV3_Lifecycle","TestSwarmServiceV3_Lifecycle","TestSwarmServiceV3_ModesAndRefusals","TestSwarmTaskV3_List","TestSwarm_ServicesConfigsSecrets"]}
+        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestPort_V3Swarm","TestSwarmConfigV3_InUse","TestSwarmSecretV3_Lifecycle","TestSwarmServiceV3_Lifecycle","TestSwarmServiceV3_ModesAndRefusals","TestSwarmStackV3_SortKeys","TestSwarmTaskV3_List","TestSwarm_ServicesConfigsSecrets"]},
+        "individual": {"state":"asserted","mustFail":true,"tests":["TestPort_V3Swarm","TestSwarmConfigV3_InUse","TestSwarmSecretV3_Lifecycle","TestSwarmServiceV3_Lifecycle","TestSwarmServiceV3_ModesAndRefusals","TestSwarmStackV3_SortKeys","TestSwarmTaskV3_List","TestSwarm_ServicesConfigsSecrets"]},
+        "meta": {"state":"asserted","mustFail":true,"tests":["TestPort_V3Swarm","TestSwarmConfigV3_InUse","TestSwarmSecretV3_Lifecycle","TestSwarmServiceV3_Lifecycle","TestSwarmServiceV3_ModesAndRefusals","TestSwarmStackV3_SortKeys","TestSwarmTaskV3_List","TestSwarm_ServicesConfigsSecrets"]}
       }
     },
     "swarm_service.get": {
@@ -3731,9 +3849,9 @@
       "domain": "swarm_service",
       "status": "covered",
       "surfaces": {
-        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestGitOps_V341","TestSwarmServiceV3_Lifecycle","TestSwarmServiceV3_ModesAndRefusals","TestSwarmStackV3_Lifecycle","TestSwarm_ServicesConfigsSecrets","TestSwarm_Stacks"]},
-        "individual": {"state":"asserted","mustFail":true,"tests":["TestGitOps_V341","TestSwarmServiceV3_Lifecycle","TestSwarmServiceV3_ModesAndRefusals","TestSwarmStackV3_Lifecycle","TestSwarm_ServicesConfigsSecrets","TestSwarm_Stacks"]},
-        "meta": {"state":"asserted","mustFail":true,"tests":["TestGitOps_V341","TestSwarmServiceV3_Lifecycle","TestSwarmServiceV3_ModesAndRefusals","TestSwarmStackV3_Lifecycle","TestSwarm_ServicesConfigsSecrets","TestSwarm_Stacks"]}
+        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestGitOps_V341","TestSwarmServiceV3_Lifecycle","TestSwarmServiceV3_ModesAndRefusals","TestSwarmStackV3_Lifecycle","TestSwarmStackV3_SortKeys","TestSwarm_ServicesConfigsSecrets","TestSwarm_Stacks"]},
+        "individual": {"state":"asserted","mustFail":true,"tests":["TestGitOps_V341","TestSwarmServiceV3_Lifecycle","TestSwarmServiceV3_ModesAndRefusals","TestSwarmStackV3_Lifecycle","TestSwarmStackV3_SortKeys","TestSwarm_ServicesConfigsSecrets","TestSwarm_Stacks"]},
+        "meta": {"state":"asserted","mustFail":true,"tests":["TestGitOps_V341","TestSwarmServiceV3_Lifecycle","TestSwarmServiceV3_ModesAndRefusals","TestSwarmStackV3_Lifecycle","TestSwarmStackV3_SortKeys","TestSwarm_ServicesConfigsSecrets","TestSwarm_Stacks"]}
       }
     },
     "swarm_service.logs": {
@@ -3767,36 +3885,36 @@
       "domain": "swarm_service",
       "status": "covered",
       "surfaces": {
-        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestContainerV3_SwarmTaskHostnames","TestPort_V3Swarm","TestSwarmServiceV3_Lifecycle","TestSwarmServiceV3_ModesAndRefusals","TestSwarmStackV3_Lifecycle","TestSwarm_ServicesConfigsSecrets","TestSwarm_Stacks"]},
-        "individual": {"state":"asserted","mustFail":true,"tests":["TestContainerV3_SwarmTaskHostnames","TestPort_V3Swarm","TestSwarmServiceV3_Lifecycle","TestSwarmServiceV3_ModesAndRefusals","TestSwarmStackV3_Lifecycle","TestSwarm_ServicesConfigsSecrets","TestSwarm_Stacks"]},
-        "meta": {"state":"asserted","mustFail":true,"tests":["TestContainerV3_SwarmTaskHostnames","TestPort_V3Swarm","TestSwarmServiceV3_Lifecycle","TestSwarmServiceV3_ModesAndRefusals","TestSwarmStackV3_Lifecycle","TestSwarm_ServicesConfigsSecrets","TestSwarm_Stacks"]}
+        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestContainerV3_SwarmTaskHostnames","TestPort_V3Swarm","TestSwarmServiceV3_Lifecycle","TestSwarmServiceV3_ModesAndRefusals","TestSwarmStackV3_Lifecycle","TestSwarmStackV3_SortKeys","TestSwarm_ServicesConfigsSecrets","TestSwarm_Stacks"]},
+        "individual": {"state":"asserted","mustFail":true,"tests":["TestContainerV3_SwarmTaskHostnames","TestPort_V3Swarm","TestSwarmServiceV3_Lifecycle","TestSwarmServiceV3_ModesAndRefusals","TestSwarmStackV3_Lifecycle","TestSwarmStackV3_SortKeys","TestSwarm_ServicesConfigsSecrets","TestSwarm_Stacks"]},
+        "meta": {"state":"asserted","mustFail":true,"tests":["TestContainerV3_SwarmTaskHostnames","TestPort_V3Swarm","TestSwarmServiceV3_Lifecycle","TestSwarmServiceV3_ModesAndRefusals","TestSwarmStackV3_Lifecycle","TestSwarmStackV3_SortKeys","TestSwarm_ServicesConfigsSecrets","TestSwarm_Stacks"]}
       }
     },
     "swarm_service.update": {
       "domain": "swarm_service",
       "status": "covered",
       "surfaces": {
-        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestSwarmServiceV3_Lifecycle","TestSwarm_ServicesConfigsSecrets"]},
-        "individual": {"state":"asserted","mustFail":true,"tests":["TestSwarmServiceV3_Lifecycle","TestSwarm_ServicesConfigsSecrets"]},
-        "meta": {"state":"asserted","mustFail":true,"tests":["TestSwarmServiceV3_Lifecycle","TestSwarm_ServicesConfigsSecrets"]}
+        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestSwarmServiceV3_Lifecycle","TestSwarmServiceV3_ModesAndRefusals","TestSwarm_ServicesConfigsSecrets"]},
+        "individual": {"state":"asserted","mustFail":true,"tests":["TestSwarmServiceV3_Lifecycle","TestSwarmServiceV3_ModesAndRefusals","TestSwarm_ServicesConfigsSecrets"]},
+        "meta": {"state":"asserted","mustFail":true,"tests":["TestSwarmServiceV3_Lifecycle","TestSwarmServiceV3_ModesAndRefusals","TestSwarm_ServicesConfigsSecrets"]}
       }
     },
     "swarm_stack.delete": {
       "domain": "swarm_stack",
       "status": "covered",
       "surfaces": {
-        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestSwarmStackV3_Lifecycle","TestSwarm_Stacks"]},
-        "individual": {"state":"asserted","mustFail":true,"tests":["TestSwarmStackV3_Lifecycle","TestSwarm_Stacks"]},
-        "meta": {"state":"asserted","mustFail":true,"tests":["TestSwarmStackV3_Lifecycle","TestSwarm_Stacks"]}
+        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestSwarmStackV3_Lifecycle","TestSwarmStackV3_SortKeys","TestSwarm_Stacks"]},
+        "individual": {"state":"asserted","mustFail":true,"tests":["TestSwarmStackV3_Lifecycle","TestSwarmStackV3_SortKeys","TestSwarm_Stacks"]},
+        "meta": {"state":"asserted","mustFail":true,"tests":["TestSwarmStackV3_Lifecycle","TestSwarmStackV3_SortKeys","TestSwarm_Stacks"]}
       }
     },
     "swarm_stack.deploy": {
       "domain": "swarm_stack",
       "status": "covered",
       "surfaces": {
-        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestSwarmStackV3_Lifecycle","TestSwarm_Stacks","TestVariableProviderV3_Stack"]},
-        "individual": {"state":"asserted","mustFail":true,"tests":["TestSwarmStackV3_Lifecycle","TestSwarm_Stacks","TestVariableProviderV3_Stack"]},
-        "meta": {"state":"asserted","mustFail":true,"tests":["TestSwarmStackV3_Lifecycle","TestSwarm_Stacks","TestVariableProviderV3_Stack"]}
+        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestSwarmStackV3_Lifecycle","TestSwarmStackV3_SortKeys","TestSwarm_Stacks","TestVariableProviderV3_Stack"]},
+        "individual": {"state":"asserted","mustFail":true,"tests":["TestSwarmStackV3_Lifecycle","TestSwarmStackV3_SortKeys","TestSwarm_Stacks","TestVariableProviderV3_Stack"]},
+        "meta": {"state":"asserted","mustFail":true,"tests":["TestSwarmStackV3_Lifecycle","TestSwarmStackV3_SortKeys","TestSwarm_Stacks","TestVariableProviderV3_Stack"]}
       }
     },
     "swarm_stack.down": {
@@ -3830,9 +3948,9 @@
       "domain": "swarm_stack",
       "status": "covered",
       "surfaces": {
-        "dynamic": {"state":"asserted","tests":["TestSwarmStackV3_InvalidName","TestSwarmStackV3_Lifecycle","TestSwarm_Stacks"]},
-        "individual": {"state":"asserted","tests":["TestSwarmStackV3_InvalidName","TestSwarmStackV3_Lifecycle","TestSwarm_Stacks"]},
-        "meta": {"state":"asserted","tests":["TestSwarmStackV3_InvalidName","TestSwarmStackV3_Lifecycle","TestSwarm_Stacks"]}
+        "dynamic": {"state":"asserted","tests":["TestSwarmStackV3_FailedNewDeploy","TestSwarmStackV3_InvalidName","TestSwarmStackV3_Lifecycle","TestSwarmStackV3_SortKeys","TestSwarm_Stacks"]},
+        "individual": {"state":"asserted","tests":["TestSwarmStackV3_FailedNewDeploy","TestSwarmStackV3_InvalidName","TestSwarmStackV3_Lifecycle","TestSwarmStackV3_SortKeys","TestSwarm_Stacks"]},
+        "meta": {"state":"asserted","tests":["TestSwarmStackV3_FailedNewDeploy","TestSwarmStackV3_InvalidName","TestSwarmStackV3_Lifecycle","TestSwarmStackV3_SortKeys","TestSwarm_Stacks"]}
       }
     },
     "swarm_stack.render_config": {
@@ -3848,9 +3966,9 @@
       "domain": "swarm_stack",
       "status": "covered",
       "surfaces": {
-        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestSwarmStackV3_Lifecycle","TestSwarm_Stacks"]},
-        "individual": {"state":"asserted","mustFail":true,"tests":["TestSwarmStackV3_Lifecycle","TestSwarm_Stacks"]},
-        "meta": {"state":"asserted","mustFail":true,"tests":["TestSwarmStackV3_Lifecycle","TestSwarm_Stacks"]}
+        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestSwarmStackV3_Lifecycle","TestSwarmStackV3_SortKeys","TestSwarm_Stacks"]},
+        "individual": {"state":"asserted","mustFail":true,"tests":["TestSwarmStackV3_Lifecycle","TestSwarmStackV3_SortKeys","TestSwarm_Stacks"]},
+        "meta": {"state":"asserted","mustFail":true,"tests":["TestSwarmStackV3_Lifecycle","TestSwarmStackV3_SortKeys","TestSwarm_Stacks"]}
       }
     },
     "swarm_stack.source_get": {
@@ -3875,9 +3993,9 @@
       "domain": "swarm_stack",
       "status": "covered",
       "surfaces": {
-        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestSwarmStackV3_Lifecycle","TestSwarm_Stacks"]},
-        "individual": {"state":"asserted","mustFail":true,"tests":["TestSwarmStackV3_Lifecycle","TestSwarm_Stacks"]},
-        "meta": {"state":"asserted","mustFail":true,"tests":["TestSwarmStackV3_Lifecycle","TestSwarm_Stacks"]}
+        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestSwarmStackV3_Lifecycle","TestSwarmStackV3_SortKeys","TestSwarm_Stacks"]},
+        "individual": {"state":"asserted","mustFail":true,"tests":["TestSwarmStackV3_Lifecycle","TestSwarmStackV3_SortKeys","TestSwarm_Stacks"]},
+        "meta": {"state":"asserted","mustFail":true,"tests":["TestSwarmStackV3_Lifecycle","TestSwarmStackV3_SortKeys","TestSwarm_Stacks"]}
       }
     },
     "swarm_stack.up": {
@@ -3893,9 +4011,9 @@
       "domain": "swarm_task",
       "status": "covered",
       "surfaces": {
-        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestSwarmTaskV3_List","TestSwarm_Cluster","TestSwarm_ServicesConfigsSecrets"]},
-        "individual": {"state":"asserted","mustFail":true,"tests":["TestSwarmTaskV3_List","TestSwarm_Cluster","TestSwarm_ServicesConfigsSecrets"]},
-        "meta": {"state":"asserted","mustFail":true,"tests":["TestSwarmTaskV3_List","TestSwarm_Cluster","TestSwarm_ServicesConfigsSecrets"]}
+        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestSwarmStackV3_SortKeys","TestSwarmTaskV3_List","TestSwarm_Cluster","TestSwarm_ServicesConfigsSecrets"]},
+        "individual": {"state":"asserted","mustFail":true,"tests":["TestSwarmStackV3_SortKeys","TestSwarmTaskV3_List","TestSwarm_Cluster","TestSwarm_ServicesConfigsSecrets"]},
+        "meta": {"state":"asserted","mustFail":true,"tests":["TestSwarmStackV3_SortKeys","TestSwarmTaskV3_List","TestSwarm_Cluster","TestSwarm_ServicesConfigsSecrets"]}
       }
     },
     "system.containers_lifecycle": {
@@ -4316,9 +4434,9 @@
       "domain": "user",
       "status": "covered",
       "surfaces": {
-        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestIdentity_UsersAndRoles","TestUserV3_LdapSync","TestUserV3_Lifecycle"]},
-        "individual": {"state":"asserted","mustFail":true,"tests":["TestIdentity_UsersAndRoles","TestUserV3_LdapSync","TestUserV3_Lifecycle"]},
-        "meta": {"state":"asserted","mustFail":true,"tests":["TestIdentity_UsersAndRoles","TestUserV3_LdapSync","TestUserV3_Lifecycle"]}
+        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestIdentity_UsersAndRoles","TestSCIMV350","TestUserV3_LdapSync","TestUserV3_Lifecycle"]},
+        "individual": {"state":"asserted","mustFail":true,"tests":["TestIdentity_UsersAndRoles","TestSCIMV350","TestUserV3_LdapSync","TestUserV3_Lifecycle"]},
+        "meta": {"state":"asserted","mustFail":true,"tests":["TestIdentity_UsersAndRoles","TestSCIMV350","TestUserV3_LdapSync","TestUserV3_Lifecycle"]}
       }
     },
     "user.ldap_sync": {
@@ -4352,36 +4470,36 @@
       "domain": "variable",
       "status": "covered",
       "surfaces": {
-        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestContainerV3_SecretEnv","TestProjects_Variables","TestVariableProviderV3","TestVariableProviderV3_Agent","TestVariableV3"]},
-        "individual": {"state":"asserted","mustFail":true,"tests":["TestContainerV3_SecretEnv","TestProjects_Variables","TestVariableProviderV3","TestVariableProviderV3_Agent","TestVariableV3"]},
-        "meta": {"state":"asserted","mustFail":true,"tests":["TestContainerV3_SecretEnv","TestProjects_Variables","TestVariableProviderV3","TestVariableProviderV3_Agent","TestVariableV3"]}
+        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestContainerV3_SecretEnv","TestProjects_Variables","TestVariableProviderV3","TestVariableProviderV3_Agent","TestVariableV3","TestVariableV350_Builtins"]},
+        "individual": {"state":"asserted","mustFail":true,"tests":["TestContainerV3_SecretEnv","TestProjects_Variables","TestVariableProviderV3","TestVariableProviderV3_Agent","TestVariableV3","TestVariableV350_Builtins"]},
+        "meta": {"state":"asserted","mustFail":true,"tests":["TestContainerV3_SecretEnv","TestProjects_Variables","TestVariableProviderV3","TestVariableProviderV3_Agent","TestVariableV3","TestVariableV350_Builtins"]}
       }
     },
     "variable.delete": {
       "domain": "variable",
       "status": "covered",
       "surfaces": {
-        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestProjects_Variables","TestVariableProviderV3","TestVariableProviderV3_Agent","TestVariableV3"]},
-        "individual": {"state":"asserted","mustFail":true,"tests":["TestProjects_Variables","TestVariableProviderV3","TestVariableProviderV3_Agent","TestVariableV3"]},
-        "meta": {"state":"asserted","mustFail":true,"tests":["TestProjects_Variables","TestVariableProviderV3","TestVariableProviderV3_Agent","TestVariableV3"]}
+        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestProjects_Variables","TestVariableProviderV3","TestVariableProviderV3_Agent","TestVariableV3","TestVariableV350_Builtins"]},
+        "individual": {"state":"asserted","mustFail":true,"tests":["TestProjects_Variables","TestVariableProviderV3","TestVariableProviderV3_Agent","TestVariableV3","TestVariableV350_Builtins"]},
+        "meta": {"state":"asserted","mustFail":true,"tests":["TestProjects_Variables","TestVariableProviderV3","TestVariableProviderV3_Agent","TestVariableV3","TestVariableV350_Builtins"]}
       }
     },
     "variable.list": {
       "domain": "variable",
       "status": "covered",
       "surfaces": {
-        "dynamic": {"state":"asserted","tests":["TestProjects_Variables","TestVariableProviderV3","TestVariableV3"]},
-        "individual": {"state":"asserted","tests":["TestProjects_Variables","TestVariableProviderV3","TestVariableV3"]},
-        "meta": {"state":"asserted","tests":["TestProjects_Variables","TestVariableProviderV3","TestVariableV3"]}
+        "dynamic": {"state":"asserted","tests":["TestProjects_Variables","TestVariableProviderV3","TestVariableV3","TestVariableV350_Builtins"]},
+        "individual": {"state":"asserted","tests":["TestProjects_Variables","TestVariableProviderV3","TestVariableV3","TestVariableV350_Builtins"]},
+        "meta": {"state":"asserted","tests":["TestProjects_Variables","TestVariableProviderV3","TestVariableV3","TestVariableV350_Builtins"]}
       }
     },
     "variable.provider_create": {
       "domain": "variable",
       "status": "covered",
       "surfaces": {
-        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestVariableProviderV3","TestVariableProviderV3_Agent","TestVariableProviderV3_AppRole","TestVariableProviderV3_Container","TestVariableProviderV3_Stack","TestWebhookV3_Targets"]},
-        "individual": {"state":"asserted","mustFail":true,"tests":["TestVariableProviderV3","TestVariableProviderV3_Agent","TestVariableProviderV3_AppRole","TestVariableProviderV3_Container","TestVariableProviderV3_Stack","TestWebhookV3_Targets"]},
-        "meta": {"state":"asserted","mustFail":true,"tests":["TestVariableProviderV3","TestVariableProviderV3_Agent","TestVariableProviderV3_AppRole","TestVariableProviderV3_Container","TestVariableProviderV3_Stack","TestWebhookV3_Targets"]}
+        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestEnvironmentV3_Lifecycle","TestVariableProviderV3","TestVariableProviderV3_Agent","TestVariableProviderV3_AppRole","TestVariableProviderV3_Container","TestVariableProviderV3_Stack","TestWebhookV3_Targets"]},
+        "individual": {"state":"asserted","mustFail":true,"tests":["TestEnvironmentV3_Lifecycle","TestVariableProviderV3","TestVariableProviderV3_Agent","TestVariableProviderV3_AppRole","TestVariableProviderV3_Container","TestVariableProviderV3_Stack","TestWebhookV3_Targets"]},
+        "meta": {"state":"asserted","mustFail":true,"tests":["TestEnvironmentV3_Lifecycle","TestVariableProviderV3","TestVariableProviderV3_Agent","TestVariableProviderV3_AppRole","TestVariableProviderV3_Container","TestVariableProviderV3_Stack","TestWebhookV3_Targets"]}
       }
     },
     "variable.provider_delete": {
@@ -4397,9 +4515,9 @@
       "domain": "variable",
       "status": "covered",
       "surfaces": {
-        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestVariableProviderV3","TestVariableProviderV3_AppRole","TestWebhookV3_Targets"]},
-        "individual": {"state":"asserted","mustFail":true,"tests":["TestVariableProviderV3","TestVariableProviderV3_AppRole","TestWebhookV3_Targets"]},
-        "meta": {"state":"asserted","mustFail":true,"tests":["TestVariableProviderV3","TestVariableProviderV3_AppRole","TestWebhookV3_Targets"]}
+        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestEnvironmentV3_Lifecycle","TestVariableProviderV3","TestVariableProviderV3_AppRole","TestWebhookV3_Targets"]},
+        "individual": {"state":"asserted","mustFail":true,"tests":["TestEnvironmentV3_Lifecycle","TestVariableProviderV3","TestVariableProviderV3_AppRole","TestWebhookV3_Targets"]},
+        "meta": {"state":"asserted","mustFail":true,"tests":["TestEnvironmentV3_Lifecycle","TestVariableProviderV3","TestVariableProviderV3_AppRole","TestWebhookV3_Targets"]}
       }
     },
     "variable.provider_list": {
@@ -4685,18 +4803,18 @@
       "domain": "volume_backup",
       "status": "covered",
       "surfaces": {
-        "dynamic": {"state":"asserted","tests":["TestPlatform_Backups","TestVolumeBackupV3_Lifecycle","TestVolumeBackupV3_RemotePolicy"]},
-        "individual": {"state":"asserted","tests":["TestPlatform_Backups","TestVolumeBackupV3_Lifecycle","TestVolumeBackupV3_RemotePolicy"]},
-        "meta": {"state":"asserted","tests":["TestPlatform_Backups","TestVolumeBackupV3_Lifecycle","TestVolumeBackupV3_RemotePolicy"]}
+        "dynamic": {"state":"asserted","tests":["TestContainerV3_ExecKillDelete","TestPlatform_Backups","TestVolumeBackupV3_Lifecycle","TestVolumeBackupV3_RemotePolicy"]},
+        "individual": {"state":"asserted","tests":["TestContainerV3_ExecKillDelete","TestPlatform_Backups","TestVolumeBackupV3_Lifecycle","TestVolumeBackupV3_RemotePolicy"]},
+        "meta": {"state":"asserted","tests":["TestContainerV3_ExecKillDelete","TestPlatform_Backups","TestVolumeBackupV3_Lifecycle","TestVolumeBackupV3_RemotePolicy"]}
       }
     },
     "volume_backup.policy_update": {
       "domain": "volume_backup",
       "status": "covered",
       "surfaces": {
-        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestPlatform_Backups","TestS3DestinationV3_Lifecycle","TestVolumeBackupV3_Lifecycle","TestVolumeBackupV3_RemotePolicy"]},
-        "individual": {"state":"asserted","mustFail":true,"tests":["TestPlatform_Backups","TestS3DestinationV3_Lifecycle","TestVolumeBackupV3_Lifecycle","TestVolumeBackupV3_RemotePolicy"]},
-        "meta": {"state":"asserted","mustFail":true,"tests":["TestPlatform_Backups","TestS3DestinationV3_Lifecycle","TestVolumeBackupV3_Lifecycle","TestVolumeBackupV3_RemotePolicy"]}
+        "dynamic": {"state":"asserted","mustFail":true,"tests":["TestContainerV3_ExecKillDelete","TestPlatform_Backups","TestS3DestinationV3_Lifecycle","TestVolumeBackupV3_Lifecycle","TestVolumeBackupV3_RemotePolicy"]},
+        "individual": {"state":"asserted","mustFail":true,"tests":["TestContainerV3_ExecKillDelete","TestPlatform_Backups","TestS3DestinationV3_Lifecycle","TestVolumeBackupV3_Lifecycle","TestVolumeBackupV3_RemotePolicy"]},
+        "meta": {"state":"asserted","mustFail":true,"tests":["TestContainerV3_ExecKillDelete","TestPlatform_Backups","TestS3DestinationV3_Lifecycle","TestVolumeBackupV3_Lifecycle","TestVolumeBackupV3_RemotePolicy"]}
       }
     },
     "volume_backup.restore": {

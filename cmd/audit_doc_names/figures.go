@@ -106,11 +106,19 @@ func (f figureFinding) String() string {
 	return fmt.Sprintf("%s:%d: figure %q: the catalog has %s %s", f.source, f.line, f.phrase, strings.Join(want, " or "), f.kind)
 }
 
+// releasedSection opens the section of a release in the changelog, whose
+// figures are those of that release's catalog. The Unreleased section above
+// it describes this one.
+var releasedSection = regexp.MustCompile(`^## v\d`)
+
 // scanFigures returns the figures in t that disagree with c.
 func scanFigures(t text, c counts, allow func(source, phrase string) bool) []figureFinding {
 	page := strings.HasSuffix(t.source, ".md") || strings.HasSuffix(t.source, ".mdx")
 	var out []figureFinding
 	for i, line := range strings.Split(t.body, "\n") {
+		if strings.HasSuffix(t.source, "/changelog.md") && releasedSection.MatchString(line) {
+			break // releases are listed newest first: only history follows
+		}
 		for _, r := range figureRules {
 			if r.pages && !page {
 				continue

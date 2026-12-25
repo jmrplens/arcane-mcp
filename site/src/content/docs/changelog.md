@@ -7,6 +7,42 @@ This page is for the people who install and run arcane-mcp. It describes each re
 
 ## Unreleased
 
+### Arcane version
+
+- Made for **Arcane v3.5.0** (v3.4.2 before). An older Arcane 3.x still works: the new actions are refused there with the release that added them, and the help names the main differences of an older release.
+- **549 actions in 55 domains**: 13 new ones, and none removed or renamed.
+
+### New actions
+
+- **Plugins** (`plugin`, a preview in Arcane): list the plugins of an environment (`plugin.list`), read a plugin's page (`plugin.page_get`), run one of its commands (`plugin.call`), browse and change the registries (`plugin.store_list`, `plugin.registry_change`), import, install and uninstall (`plugin.import`, `plugin.install`, `plugin.uninstall`), and choose the plugin that signs visitors in (`plugin.sign_in_provider_set`). To leave these actions out, set `ARCANE_MCP_EXCLUDE_TOOLS=plugin` ([Safety](/arcane-mcp/safety/#confirmation-of-destructive-actions) names the other actions that reach a plugin).
+- **SCIM** (`scim`): show the address and the token an identity provider needs (`scim.config`), and make or revoke that token (`scim.token_rotate`, which needs `ARCANE_USERNAME` and `ARCANE_PASSWORD`, and `scim.token_revoke`). The setting that turns SCIM on is `scimEnabled` of `settings.authentication_update`. The token is also in `api_key.list`: deleting it there with `api_key.delete` cuts the identity provider off, and the question says so.
+- **`git_repository.credential_public_key`** gives the public key of a saved SSH credential, to register on the Git host.
+
+### Confirmation
+
+- Installing a plugin and running a plugin's command always ask, a first install included, because both run code written by a third party. `job.run` and `job.run_lifecycle` ask for a plugin's schedule too (a `jobId` that starts with `plugin-`). See [Safety](/arcane-mcp/safety/#confirmation-of-destructive-actions).
+- The question now always shows the values that decide what is approved, however many arguments the call has: the registry and SHA-256 of a plugin, the command of `plugin.call`, the image of `container.edit`, the URL of a Git repository or a registry, and [a few more](/arcane-mcp/safety/#notes-that-come-with-a-confirmation).
+
+### What Arcane v3.5.0 changes
+
+- **Settings**: `settings.environment_update` refuses an environment's job intervals (`autoUpdateInterval`, `pollingInterval` and eight more). Change them with `job.schedules_update`.
+- **Projects**: Arcane refuses to deploy or update the project it runs in (use `system.upgrade`), and to destroy or rename a project whose directory holds another one. `project.lifecycle` with `updateservices` leaves a service whose `pull_policy` is `never` on its local image. Compose files can use `${ARCANE_AGENT_NAME}`, the environment's name, and `${ARCANE_AGENT_IP}`, which for a remote environment is the address its agent's connection comes from.
+- **GitOps**: a variable that a sync wrote and you delete stays deleted. `project.update` takes it out of the sync at once, and after an edit outside Arcane the next run does. An archived project is no longer written when its sync has `syncDirectory`.
+- **Build workspace**: when a change of `build.workspace_update` fails, the ones before it are undone. It refuses to edit a file larger than the `projectWorkspaceMaxFileSizeMb` setting.
+- **Images and containers**: `image.prune` removes images one by one, skips those Docker refuses and keeps Arcane's own helper images. The help now says what `until` compares (on Docker's classic image store the date the image was built, not when it was pulled) and that a base image with several tags can lose them all. `container.delete` with `volumes=true` also removes the backup policies of the named volumes it deletes.
+- **Swarm**: a failed `swarm_stack.deploy` keeps the previous source, or none for a new stack. `swarm_stack.down` and `swarm_stack.force_update` on a stack with nothing to act on, and a change of a service's name or mode, are refused with 400 and the reason. `Labels` is optional when creating a config or a secret, and the lists take new sort keys.
+- **Environments**: `environment.sync` also sends the plugins the manager distributes, and answers 503 with the reason when the agent cannot be reached. `environment.delete` also removes the variable providers scoped to that environment alone.
+- **Notifications**: new keys `autoPriority` for ntfy, Gotify and Pushover and `insecureSkipVerify` for Matrix. For ntfy, `password: null` clears the stored password and a blank host means `ntfy.sh`.
+- **Backups**: while S3 is off, retention keeps the S3 copies. The activity of a system backup that includes the manager also ends as failed when an agent could not be asked, although the manager's own backup succeeded, and that of a selection that matches no environment says so.
+- **Clearer refusals**: an unknown repository ID in `git_repository.test`, `branches` and `browse_files` answers 404. A backup policy ID that is unknown or sent twice and an uploaded backup that is not a valid archive answer 400.
+- **Your profile**: `auth.profile_update` takes the layout of the web interface's sidebar (`sidebarLayout`) and dashboard widgets that show a plugin.
+
+### Better help and hints
+
+- The help says whose permissions a webhook runs with: the current ones of the user or API key that created it, or that last changed the targets of a project or GitOps webhook. When that key is deleted or expires, or that user is deleted, disabled or left without the permission, `webhook.trigger` still answers accepted but the action does not run. Then set the targets of a project or GitOps webhook again with `webhook.update`, and delete any other webhook and create it again, with a key that lasts.
+- A 403 that comes from Docker or a socket proxy, not from Arcane, says so instead of pointing to your Arcane permissions, with or without a reason in the answer.
+- A 503 from a plugin that checks actions before they run names the plugin.
+
 ## v3.0.0 (2026-12-24)
 
 The first release: an MCP server that gives an assistant every capability of [Arcane](https://github.com/getarcaneapp/arcane), the Docker management platform. The major version follows Arcane's, so there is no arcane-mcp 1.x or 2.x, nothing to upgrade from and nothing to migrate.

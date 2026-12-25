@@ -54,7 +54,7 @@ const (
 // (swarm/service.go:527-558), answered by mapSwarmServiceError
 // (swarm/handler.go:264-273) with 409 or 403.
 const (
-	timeoutNote = " Each Docker call is bounded by the swarmOperationTimeout setting (seconds, default 30, see `settings.update`)."
+	timeoutNote = " Each Docker call is bounded by the swarmOperationTimeout setting (seconds, default 30, see `settings.environment_update`)."
 	managerNote = " The environment must be a Swarm manager: Arcane answers 409 Swarm mode is not enabled elsewhere, and 403 Swarm manager access required on a worker."
 	// tasksGoNote: a task Docker removes takes its container and that
 	// container's anonymous volumes with it (checked live on Arcane
@@ -110,10 +110,10 @@ var updateParams = map[string]toolutil.ParamNote{
 	"options.rollback":            {Description: "previous makes Docker roll back to the previous spec and ignore the spec sent. Empty or none is a normal update. `swarm_service.redeploy` with action rollback does the same without a spec to send."},
 
 	"spec":        {Description: "The whole Docker ServiceSpec that replaces the current one, in Docker's field names: start from spec in the answer of `swarm_service.get` and change only what you need. A field left out is dropped from the service, not kept. Durations are integer nanoseconds, as `swarm_service.get` returns them, and a duration written as a string such as 10s is refused."},
-	"spec.Name":   {Description: "Name of the service, as spec.Name in `swarm_service.get`. Keep it: Docker cannot rename a service and Arcane answers 500 with renaming services is not supported. A stack's services are named stack_service.", Example: exampleServiceName},
+	"spec.Name":   {Description: "Name of the service, as spec.Name in `swarm_service.get`. Keep it: Docker cannot rename a service and Arcane answers 400 with renaming services is not supported (500 before Arcane v3.5.0). A stack's services are named stack_service.", Example: exampleServiceName},
 	"spec.Labels": {Description: "Labels of the service itself (its containers' labels are TaskTemplate.ContainerSpec.Labels). The schema requires it: send {} for none. Arcane reads a service's stack from com.docker.stack.namespace here.", Example: map[string]any{"com.docker.stack.namespace": "shop"}},
 
-	"spec.Mode":                                {Description: "Scheduling mode: set one of Replicated, Global, ReplicatedJob or GlobalJob."},
+	"spec.Mode":                                {Description: "Scheduling mode: set one of Replicated, Global, ReplicatedJob or GlobalJob. Keep the one `swarm_service.get` shows: Docker cannot change the mode of a service and Arcane answers 400 with service mode change is not allowed (500 before Arcane v3.5.0). The counts inside it can change."},
 	"spec.Mode.Global":                         {Description: "Set to {} to run one task on every node that matches the placement constraints."},
 	"spec.Mode.GlobalJob":                      {Description: "Set to {} for a job that runs one task to completion on every node that matches the placement constraints."},
 	"spec.Mode.Replicated":                     {Description: "Holds Replicas, for a service that keeps a fixed number of tasks running. `swarm_service.scale` changes the count without sending the spec."},
@@ -330,7 +330,7 @@ var overlay = toolutil.Overlay{
 	ActionUpdate: {
 		Usage: "Replaces the whole spec of a service, as docker service update does on the spec it read: pass spec from swarm_service.get with your changes and its version.Index as version (left out or 0, Arcane reads the current version and skips Docker's check). " +
 			"A field left out of spec is dropped, not kept. Durations are integer nanoseconds as swarm_service.get returns them (every duration field round-trips, and a string such as 10s is refused as invalid params before the call, the input schema wanting an integer). " +
-			"A stale version fails with 500 update out of sequence, a changed spec.Name with 500 renaming services is not supported. The replaced spec becomes the one swarm_service.redeploy with action rollback returns to. " +
+			"A stale version fails with 500 update out of sequence, a changed spec.Name with 400 renaming services is not supported and another kind of spec.Mode with 400 service mode change is not allowed (both 500 before Arcane v3.5.0). The replaced spec becomes the one swarm_service.redeploy with action rollback returns to. " +
 			"When the task template changes Docker replaces the tasks in the background, following UpdateConfig, and " + replacedNote + ". options.rollback previous rolls back instead and ignores spec. Returns only Docker's warnings. Needs swarm-services:update." + managerNote + timeoutNote,
 		Aliases:        []string{"docker service update"},
 		RelatedActions: []string{ActionGet, ActionRedeploy, ActionScale, ActionTasks},
@@ -381,13 +381,13 @@ var overlay = toolutil.Overlay{
 	ActionList: {
 		Usage: "The starting point for every serviceId: returns a page of service summaries (id, name, image, mode, replicas, runningReplicas, ports, stackName, nodes, networks, mounts, labels, createdAt, updatedAt). " +
 			"mode is replicated, global, replicated-job or global-job. replicas is the desired count (for a global service the tasks Docker wants, for a replicated job its TotalCompletions), nodes the hostnames of the nodes running one of its tasks now, and stackName (absent outside a stack) comes from the com.docker.stack.namespace label. " +
-			"search matches name, image, ID, stack name, mode, network names or node hostnames. Sort by name, image, mode, replicas, created or updated. Paginate with start and limit (default 20). " +
+			"search matches name, image, ID, stack name, mode, network names or node hostnames. Sort by name, image, mode, replicas, created, updated or (since Arcane v3.5.0) stackName. Paginate with start and limit (default 20). " +
 			"Needs swarm-services:list." + managerNote + " Use swarm_stack.services for one stack's services." + timeoutNote,
 		Aliases:        []string{"docker service ls"},
 		RelatedActions: []string{ActionGet, ActionTasks, ActionCreate, "swarm_stack.services", "swarm.status"},
 		Params: map[string]toolutil.ParamNote{
 			"search": {Description: "Case-insensitive text matched within each service's name, image, ID, stack name, mode, network names or node hostnames.", Example: "shop_"},
-			"sort":   {Description: "Field to sort by: name, image, mode, replicas, created or updated. Any other value sorts by name.", Example: "replicas"},
+			"sort":   {Description: "Field to sort by: name, image, mode, replicas, created, updated or, since Arcane v3.5.0, stackName (services outside a stack first). Any other value sorts by name.", Example: "replicas"},
 			"limit":  {Description: "Services per page, 20 when left out. 0 or -1 returns every service.", Example: 50},
 		},
 		Example:   map[string]any{"search": "shop_", "limit": 50},
@@ -408,13 +408,13 @@ var overlay = toolutil.Overlay{
 	ActionTasks: {
 		Usage: "serviceId (ID or name) from swarm_service.list. Returns a page of the service's tasks, including shut down and failed ones from the task history: id, name, slot, nodeId/nodeName, desiredState, currentState, error, image, containerId, serviceId, serviceName, createdAt and updatedAt. " +
 			"Since Arcane v3.4.2 error holds only Docker's error, empty for a task that has not failed, and name is <service>.<slot> (or <service>.<nodeId> for a global service), shared by the past tasks of that slot. " +
-			"Use it to see where replicas run and why they fail. search matches task name, service name, node hostname, ID or current state. Sort by service, node, state, created or updated. limit defaults to 20. An unknown service gives 404. Needs swarm-services:read." + managerNote + timeoutNote,
+			"Use it to see where replicas run and why they fail. search matches task name, service name, node hostname, ID or current state. Sort by service, node, state, created or updated, and since Arcane v3.5.0 by name or desiredState. limit defaults to 20. An unknown service gives 404. Needs swarm-services:read." + managerNote + timeoutNote,
 		Aliases:        []string{"docker service ps"},
 		RelatedActions: []string{ActionList, ActionLogs, "swarm_node.get", "swarm_task.list", "swarm_node.tasks"},
 		Params: map[string]toolutil.ParamNote{
 			"serviceId": {Description: serviceIDNote, Example: exampleServiceID},
 			"search":    {Description: "Case-insensitive text matched within each task's name, service name, node hostname, ID or current state.", Example: "failed"},
-			"sort":      {Description: "Field to sort by: service, node, state (the current state), created or updated. Any other value sorts by service name.", Example: "state"},
+			"sort":      {Description: "Field to sort by: service, node, state (the current state), created or updated. Since Arcane v3.5.0 also name, desiredState, and nodeName and currentState, which sort as node and state do. Any other value sorts by service name.", Example: "state"},
 			"limit":     {Description: "Tasks per page, 20 when left out. 0 or -1 returns every task.", Example: 100},
 		},
 		Example:   map[string]any{"serviceId": exampleServiceID, "limit": 100},

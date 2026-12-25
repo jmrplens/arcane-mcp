@@ -42,13 +42,15 @@ Every name that contains `arcane` (for an image, `arcane-mcp`) must be one this 
 
 `npx --no-install` runs what is installed beside it and fetches nothing, so it is not judged. `server.json`'s own names must sit in a namespace the owner holds: the npm scope `@jmrp.io/`, the `jmrplens` namespace of the image registries and, on PyPI and NuGet, which have no namespaces, the prefix `jmrplens-`.
 
-The README's directory badges (Glama, LobeHub, MCP Toplist, Cursor Directory) and the SonarCloud badge are written in an HTML comment until what each one shows exists: a badge for a listing that does not exist renders as an error. There is no SonarCloud project for this repository yet (`sonar.yml` skips the scan until `SONAR_TOKEN` exists).
+The README shows the badges of Glama, LobeHub and Grok Build Directory. Those of MCP Toplist, which does not list the server yet, and SonarCloud are written in an HTML comment until what each one shows exists: a badge for a listing that does not exist renders as an error. There is no SonarCloud project for this repository yet (`sonar.yml` skips the scan until `SONAR_TOKEN` exists).
 
 ## Listings the owner submits
 
+The text of a listing on a website (its description, with the counts it quotes) is refreshed by hand from time to time, not at each release.
+
 1. **MCP Registry:** nothing to do; `publish-registry.yml` publishes every newest release.
-2. **Glama:** find the server on glama.ai (or add it with its repository URL) and claim it while signed in to GitHub as `jmrplens`; Glama checks the claim against `glama.json`. Glama then scores the server; add its badge to the README.
-3. **LobeHub Marketplace:** from a machine with Node.js 22 or later, once: `npx -y @lobehub/market-cli@0.0.50 login` and `npx -y @lobehub/market-cli@0.0.50 github connect` (both interactive), then the first listing with `npx -y @lobehub/market-cli@0.0.50 plugin publish https://github.com/jmrplens/arcane-mcp`. After each later release, `make publish-lobehub` (it checks the manifest and runs `plugin update`). The listing is `jmrplens-arcane-mcp`.
-4. **Cursor Directory:** submit the repository on cursor.directory, signed in with GitHub; the listing links the Cursor install button.
+2. **[Glama](https://glama.ai/mcp/servers/jmrplens/arcane-mcp):** Glama created the listing by itself. It was then claimed, signed in to GitHub as `jmrplens` (Glama checks the claim against `glama.json`), and given a build configuration, with which Glama starts the server and scores it.
+3. **[LobeHub Marketplace](https://lobehub.com/mcp/jmrplens-arcane-mcp):** the first listing was made from a machine with Node.js 22 or later, with `npx -y @lobehub/market-cli@0.3.0 login`, `npx -y @lobehub/market-cli@0.3.0 github connect` (both interactive) and `npx -y @lobehub/market-cli@0.3.0 plugin publish https://github.com/jmrplens/arcane-mcp`. It needs that version: the GitHub connection 0.0.50 asks for no longer publishes. After each later release, `make publish-lobehub` (it checks the manifest and runs `plugin update`). The listing is `jmrplens-arcane-mcp`.
+4. **[Grok Build Directory](https://grok-build.directory/plugins/arcane-mcp):** the new home of Cursor Directory. The repository was submitted there, signed in with GitHub.
 5. **MCP Toplist:** it lists servers from the MCP Registry, so the first registry publish should be enough; add its badge once the server appears.
 6. **Claude Desktop's extension directory:** a separate submission form for the `.mcpb` extension. It asks for a privacy policy ([Privacy](/arcane-mcp/privacy/)) and for test credentials: a reachable Arcane and an API key the reviewers can use. Whether to run such an Arcane, and what that key may do (a read-only key on a throwaway instance), is the owner's decision; until then, the extension is offered from the releases only.

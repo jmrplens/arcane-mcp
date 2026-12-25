@@ -64,9 +64,8 @@ func parseExport(data []byte) (map[string]exportEndpoint, error) {
 }
 
 // exportClass is the scan's class for an export's access: Arcane's
-// agent, webhook and subject tokens, and the SCIM bearer token of Arcane
-// main's SCIM protocol routes (backend/internal/scim, after v3.4.2), are
-// no user credential, and their routes opt out of user authentication
+// agent, webhook and subject tokens, and the SCIM bearer token of its SCIM
+// protocol routes (backend/internal/scim, since v3.5.0), are no user credential, and their routes opt out of user authentication
 // (Security: []), which the scan reads as public.
 func exportClass(ep exportEndpoint) string {
 	switch ep.Access {

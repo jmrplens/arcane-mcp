@@ -556,3 +556,17 @@ routes:
   ws-container-attach: v3.4.0
   # --- v3.4.1 ---
   listToolsImageVersions: v3.4.1
+  # --- v3.5.0 ---
+  call-plugin: v3.5.0
+  change-plugin-registry: v3.5.0
+  get-plugin-page: v3.5.0
+  get-scim-config: v3.5.0
+  getGitCredentialPublicKey: v3.5.0
+  import-plugin: v3.5.0
+  install-plugin: v3.5.0
+  list-plugins: v3.5.0
+  plugin-store: v3.5.0
+  revoke-scim-token: v3.5.0
+  rotate-scim-token: v3.5.0
+  select-sign-in-provider: v3.5.0
+  uninstall-plugin: v3.5.0

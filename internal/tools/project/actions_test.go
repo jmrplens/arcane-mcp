@@ -110,6 +110,45 @@ func TestUsage_ArcaneV341(t *testing.T) {
 	}
 }
 
+// TestTexts_ArcaneV350 holds the help to what Arcane v3.5.0 changed for
+// projects: the shared-directory refusal of a destroy that keeps the files
+// and of a rename (#5646), its own project refused by up and updateservices
+// (#5617), pull_policy never (#5626), a sync's variable left out of the .env
+// (#5837), the statuses of restart and
+// updateservices (#5855) and the size limit on a replaced file (#5869).
+func TestTexts_ArcaneV350(t *testing.T) {
+	for _, c := range []struct {
+		id, param string // param "" is the usage
+		want      []string
+		not       []string
+	}{
+		{project.ActionDestroy, "", []string{"since Arcane v3.5.0 it is refused in the same way when that directory holds another project", "destroy the projects inside it first", "lies outside all of them, removeFiles=false renames nothing"}, []string{"pass removeFiles=false for it"}},
+		{project.ActionDestroy, "removeFiles", []string{"Since Arcane v3.5.0 false is refused too (400, nothing removed)"}, nil},
+		{project.ActionUpdate, "", []string{"Since Arcane v3.5.0 a rename that would move a directory that is a projects directory or holds another project is refused"}, nil},
+		{project.ActionUpdate, "name", []string{"Since Arcane v3.5.0 the rename is refused"}, nil},
+		{project.ActionUpdate, "envContent", []string{"since Arcane v3.5.0 leaving out a variable that the sync wrote also removes it from the envContent of the sync"}, nil},
+		{project.ActionDeploy, "", []string{"since Arcane v3.5.0 up refuses it too (arcane cannot redeploy itself): update it with system.upgrade"}, nil},
+		{project.ActionLifecycle, "", []string{"leaves a service whose pull_policy is never on its local image", "an image Arcane built from a Git ref that has moved on since is rebuilt first", "refuses to recreate Arcane's own service", "404 for an unknown project and 409 for one another operation holds (400 for both on an Arcane older than v3.5.0)"}, nil},
+		{project.ActionWorkspaceUpdate, "", []string{"since Arcane v3.5.0 it refuses a file whose current content is over the projectWorkspaceMaxFileSizeMb setting", "as is a project whose directory is itself a projects directory"}, nil},
+	} {
+		s := spec(t, c.id)
+		text := s.Usage
+		if c.param != "" {
+			text = s.ParamNotes[c.param].Description
+		}
+		for _, w := range c.want {
+			if !strings.Contains(text, w) {
+				t.Errorf("%s %s lacks %q: %s", c.id, c.param, w, text)
+			}
+		}
+		for _, n := range c.not {
+			if strings.Contains(text, n) {
+				t.Errorf("%s %s still says %q", c.id, c.param, n)
+			}
+		}
+	}
+}
+
 // Only project.compose and the answer of project.update carry composeHash
 // (Arcane v3.4.1 project/service.go GetProjectDetails), so the restore names
 // project.compose as its source, never project.get.

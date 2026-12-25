@@ -45,9 +45,13 @@ const (
 
 // untilNote describes the until of every prune option that takes one: a
 // manual prune passes it to Docker as its until filter
-// (system/children/prune/service.go pruneContainers, pruneImages,
-// pruneNetworks, pruneBuildCache at v3.2.1).
+// (system/children/prune/service.go pruneContainers, pruneNetworks,
+// pruneBuildCache, and image/service.go PruneImages, at v3.5.0).
 const untilNote = "Cutoff for mode olderThan, passed to Docker as its until filter: a Go duration relative to the daemon's clock such as 24h, a Unix timestamp or an RFC 3339 date. Required with olderThan (refused before Arcane is called without it) and ignored by every other mode."
+
+// imagesUntilNote adds what the cutoff is compared with for images, which
+// depends on Docker's image store and API version (see image.prune).
+const imagesUntilNote = untilNote + " Docker's classic image store compares the date the image was built, so an old image pulled a moment ago goes too, and its containerd store when each tag was stored on the host. With a Docker API older than 1.44, Arcane v3.5.0 or later compares the build date itself and reads a date without a time zone in its own."
 
 // overlay refines the generated declarations of the system domain:
 // discovery hints, narrative, and handlers for actions with behavior of
@@ -71,11 +75,11 @@ var overlay = toolutil.Overlay{
 		ConfirmNote:    &toolutil.ConfirmNote{Text: "Everything the options select goes on the whole environment, not only what this conversation created, and pruned volumes lose their data."},
 		Params: map[string]toolutil.ParamNote{
 			"containers":       {Description: "How to prune stopped containers. Left out (or mode none), containers are kept. Containers go first, before the other resource types, so what they used can go too."},
-			"containers.mode":  {Description: "none keeps containers, stopped removes every stopped container (Docker's container prune), olderThan only the stopped ones created before until.", Example: "stopped"},
+			"containers.mode":  {Description: "none keeps containers, stopped removes every stopped container (Docker's container prune), olderThan only the stopped ones created before until. Since Arcane v3.5.0 a stopped container that a Podman quadlet manages is kept.", Example: "stopped"},
 			"containers.until": {Description: untilNote, Example: "24h"},
-			"images":           {Description: "How to prune images. Left out (or mode none), images are kept. Arcane's volume tools image is never pruned."},
-			"images.mode":      {Description: "none keeps images, dangling removes untagged images no container uses, all every image no container uses, olderThan the unused images created before until.", Example: "dangling"},
-			"images.until":     {Description: untilNote, Example: "168h"},
+			"images":           {Description: "How to prune images. Left out (or mode none), images are kept. An image that a container left on the host uses, a stopped one included, is kept. Arcane's volume tools image is never pruned, and since Arcane v3.5.0 neither is its backup image. Since then the images go one by one, and a failure stops the rest and shows in the activity although the ones before it are gone. On Docker's classic image store the base of an image that stays is not removed, but with two or more tags it loses them all."},
+			"images.mode":      {Description: "none keeps images, dangling removes untagged images no container uses, all every image no container uses, olderThan the unused images older than until.", Example: "dangling"},
+			"images.until":     {Description: imagesUntilNote, Example: "168h"},
 			"volumes":          {Description: "How to prune volumes, with all their data. Left out (or mode none), volumes are kept. Arcane first removes its idle volume browser helpers. Volumes a remaining container references, Arcane's internal volumes and its backup volume are never pruned."},
 			"volumes.mode":     {Description: "none keeps volumes, anonymous removes unused anonymous volumes only, all also removes unused named volumes.", Example: "anonymous"},
 			"networks":         {Description: "How to prune networks. Left out (or mode none), networks are kept."},
@@ -151,7 +155,7 @@ var overlay = toolutil.Overlay{
 	ActionUpgradeCheck: {
 		Usage: "Only checks whether the Arcane instance serving environmentId can upgrade itself: canUpgrade true means it found its own container on the Docker it manages, not that a newer version exists. " +
 			"Use server.app_version (updateAvailable, newestVersion) for that, or environment.version for an agent. A failed check comes back as canUpgrade false with error true and the reason in message, not as an HTTP error: " +
-			"Arcane not running in a container on that Docker (arcane is not running in a Docker container), local Docker disabled, or Arcane run from a Podman Quadlet unit (update it with podman auto-update instead). Needs system:read.",
+			"Arcane not running in a container on that Docker (arcane is not running in a Docker container), local Docker disabled, Arcane run from a Podman Quadlet unit (update it with podman auto-update instead), or, since Arcane v3.5.0, Arcane run as a Docker Swarm service (redeploy its stack or update the service's image instead). An older Arcane or agent run as a Swarm service answers canUpgrade true: do not call system.upgrade there. Needs system:read.",
 		RelatedActions: []string{"server.app_version", "environment.version", ActionUpgrade},
 		Example:        map[string]any{"environmentId": exampleEnvironmentID},
 		NextSteps:      []string{"When canUpgrade is true and a newer release exists (updateAvailable of `server.app_version`, or of `environment.version` for an agent), `system.upgrade` performs the upgrade."},
@@ -162,7 +166,7 @@ var overlay = toolutil.Overlay{
 			"When Arcane reaches Docker over TCP (a socket proxy), the upgrader joins a network that reaches it, and since Arcane v3.2.1 a user-defined one gives it the alias arcane-upgrader. Since v3.2.1 too, on an SELinux host the upgrader runs with label=disable unless Arcane is privileged or sets a label option. " +
 			"The target is the newest version of the version check, or targetVersion. When Arcane's container belongs to a Compose project Arcane manages, that project's compose image is set to the target after the pull, before the upgrader starts. " +
 			"upToDate true means the instance's own version check finds it on the newest image (targetVersion does not change it): the image is pulled again and the container stays. One upgrade at a time: another call answers 409 while an upgrade or an upgrader container runs, " +
-			"and so does an Arcane run from a Podman Quadlet unit. Arcane not running in a container answers 500 (system.upgrade_check tells beforehand). Needs system:upgrade.",
+			"and so does an Arcane run from a Podman Quadlet unit or, since Arcane v3.5.0, as a Docker Swarm service. An older Arcane or agent does not refuse as a Swarm service and would replace the container of its task, so do not call it there: redeploy the stack instead. Arcane not running in a container answers 500 (system.upgrade_check tells beforehand). Needs system:upgrade.",
 		Aliases:        []string{"update arcane", "self update"},
 		RelatedActions: []string{ActionUpgradeCheck, "server.app_version", ActionUpgradeProgress, ActionUpgradeJobStart},
 		ConfirmNote:    &toolutil.ConfirmNote{Text: "Arcane's container on that environment is replaced by one from the target image, so the instance and every call through it drop until the new one is up."},
@@ -185,7 +189,7 @@ var overlay = toolutil.Overlay{
 			"Follow it with system.upgrade_job_get, or watch the manager's own progress with system.upgrade_progress.",
 		Aliases:        []string{"upgrade all environments", "update fleet", "update all"},
 		RelatedActions: []string{ActionUpgradeJobGet, ActionUpgradeProgress, ActionUpgrade, "environment.list"},
-		ConfirmNote:    &toolutil.ConfirmNote{Text: "This upgrades Arcane on every environment environmentIds lists, and when it lists 0 the manager itself last, which restarts.", Lists: "environmentIds"},
+		ConfirmNote:    &toolutil.ConfirmNote{Text: "This upgrades Arcane on every environment environmentIds lists, and when it lists 0 the manager itself last, which restarts.", Lists: []string{"environmentIds"}},
 		Params: map[string]toolutil.ParamNote{
 			"environmentIds": {Description: "IDs of the environments to upgrade, from `environment.list`, at least one: 0 is the manager. Each must be an ID of its own (no comma), and a repeated one counts once.", Example: []any{"259558cc-cab6-4c04-9844-cec1354aa172", "0"}},
 		},

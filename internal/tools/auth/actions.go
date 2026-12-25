@@ -104,7 +104,7 @@ func profileParams() map[string]toolutil.ParamNote {
 		"fontSize":    {Description: "Root font size of the web UI for this account, in CSS pixels. The web UI uses 14 while it was never set, and once set it can be changed but not cleared.", Example: 16},
 		"username":    {Description: "Ignored here: Arcane keeps the account's username whatever is sent, though it still refuses an empty value, one with @ or one over 255 characters. An administrator renames an account with `user.update`."},
 		"password":    {Description: "Ignored here: the password does not change, though a value under 8 characters still fails validation. Change your own password with `auth.change_password`."},
-		"preferences": {Description: "Web UI preferences of this account, merged into the stored ones: each field sent replaces its stored value and fields left out keep theirs, so a field once set never returns to unset (send the wanted value instead). Fields never set use the web UI's defaults. The map and list fields (environmentColors, terminalShells, terminalUsers, dashboardLayout, customThemes) are each replaced whole."},
+		"preferences": {Description: "Web UI preferences of this account, merged into the stored ones: each field sent replaces its stored value and fields left out keep theirs, so a field once set never returns to unset (send the wanted value instead). Fields never set use the web UI's defaults. The map and list fields (environmentColors, terminalShells, terminalUsers, dashboardLayout, sidebarLayout, customThemes) are each replaced whole."},
 		"preferences.accentColor": {
 			Description: "Accent color of the web UI: default or an empty string for the theme's own, else a CSS color as hex, a named color, or rgb(), rgba(), hsl(), hsla(), oklch() or oklab() with up to 64 characters inside the parentheses. Anything else fails with 400.",
 			Example:     "#4f46e5",
@@ -141,11 +141,33 @@ func profileParams() map[string]toolutil.ParamNote {
 		"preferences.customThemes[].light": {Description: "The 33 color tokens of the theme in light mode, " + themeColorRule},
 		"preferences.customThemes[].dark":  {Description: "The 33 color tokens of the theme in dark mode, " + themeColorRule},
 		"preferences.dashboardLayout": {
-			Description: "Widgets of the web UI's dashboard, replaced as a whole list when sent. Arcane keeps the first 50 it knows and silently drops unknown types and repeated ids. The built-in widgets (healthy, attentionCount, updates, risk, reclaimableTotal, environments, attention, activity, jobs, reclaimable, memory) appear once each, and resourceQuery, resource, containerStats, containerLogs and environment may repeat with a config. Positions and sizes are clamped to the 12-column grid.",
+			Description: "Widgets of the web UI's dashboard, replaced as a whole list when sent. Arcane keeps the first 50 it knows and silently drops unknown types and repeated ids. The built-in widgets (healthy, attentionCount, updates, risk, reclaimableTotal, environments, attention, activity, jobs, reclaimable, memory, network) appear once each, resourceQuery, resource, containerStats, containerLogs and environment may repeat with different ids and a config, and plugin takes one widget per plugin. Positions and sizes are clamped to the 12-column grid.",
 		},
 		"preferences.dashboardLayout[].id": {
-			Description: "ID of the widget: its type for a built-in widget (healthy, updates, jobs and the like), any ID unique in the list for a repeatable one (resourceQuery, resource, containerStats, containerLogs, environment), which Arcane fills with a new UUID when it is empty. The saved layout is preferences.dashboardLayout in the answer of `auth.me`.",
+			Description: "ID of the widget: its type for a built-in widget (healthy, updates, jobs and the like), any ID unique in the list for a repeatable one (resourceQuery, resource, containerStats, containerLogs, environment), which Arcane fills with a new UUID when it is empty. For a plugin widget send plugin:<plugin id>, with the id from `plugin.list`: Arcane stores any other ID, or a UUID for an empty one, but the web UI does not show that widget. The saved layout is preferences.dashboardLayout in the answer of `auth.me`.",
 			Example:     "healthy",
+		},
+		// Arcane stores the sidebar layout as sent (user/helpers.go:201).
+		// What the web UI makes of it is sidebar-layout.ts
+		// (getSidebarSections), which maps every section's items: null there
+		// fails, null for sections or hidden does not.
+		"preferences.sidebarLayout": {
+			Description: "Order and visibility of the web UI's navigation sidebar, replaced as a whole when sent, so send sections and hidden together. Arcane checks only the lengths and stores it as sent. Empty lists for both bring the default sidebar back.",
+		},
+		"preferences.sidebarLayout.sections": {
+			Description: "The sidebar's sections in display order, at most 20. A section left out is not hidden: the web UI adds it after the listed ones, in its default order.",
+		},
+		"preferences.sidebarLayout.sections[].id": {
+			Description: "Section of the web UI's sidebar: overview, deploy, resources, swarm, podman, plugins or administration, at most 64 characters. The web UI ignores any other. The saved layout is preferences.sidebarLayout in the answer of `auth.me`.",
+			Example:     "resources",
+		},
+		"preferences.sidebarLayout.sections[].items": {
+			Description: "Web UI routes of the section in display order, such as /containers or /images, at most 100. A route listed under another section moves there, and the section's routes left out follow the listed ones. Send an empty list, not null, to keep the default order: the web UI cannot read null here.",
+			Example:     []any{"/containers", "/images"},
+		},
+		"preferences.sidebarLayout.hidden": {
+			Description: "Web UI routes left out of the sidebar, such as /events, at most 100. It hides only the link: the page still opens and no permission changes.",
+			Example:     []any{"/events"},
 		},
 		"preferences.dashboardLayout[].config.environmentIds": {
 			Description: "IDs of the environments the widget reads, from `environment.list` (the local one is 0). Empty reads every environment the account may reach, and a resource, containerStats or containerLogs widget uses only the first. Arcane drops blank and repeated IDs and keeps 50.",
@@ -288,7 +310,7 @@ var overlay = toolutil.Overlay{
 		NoNextSteps: "The answer is only a confirmation message. The follow-up that matters, updating ARCANE_PASSWORD when it is this server's account, happens outside the catalog and the Usage says so.",
 	},
 	ActionProfileUpdate: {
-		Usage:          "Edits the caller's own profile. Only the fields sent change: displayName, email, locale, timeFormat (auto, 12h, 24h), fontSize (12-20) and preferences (merged field by field, e.g. themeMode, applicationTheme, accentColor, backdrop, defaultLandingPage, while each map or list field such as environmentColors, customThemes or dashboardLayout replaces its whole stored value, but tablePreferences and splitPaneSizes merge key by key). Since Arcane v3.3.0 the web UI keeps its other settings there too (tablePreferences, logPreferences, deployOptions, sidebarPinned, splitPaneSizes and more), so they follow the account to every browser: at most 200 tablePreferences entries with keys of 1 to 128 characters and 256 KiB of preferences in all, beyond which the update is refused with 400. username and password are accepted but ignored. OIDC accounts get 403 for displayName or email, and accounts synced from LDAP for changing them while LDAP is on. Returns the updated user. To edit another user (or a username) use user.update.",
+		Usage:          "Edits the caller's own profile. Only the fields sent change: displayName, email, locale, timeFormat (auto, 12h, 24h), fontSize (12-20) and preferences (merged field by field, e.g. themeMode, applicationTheme, accentColor, backdrop, defaultLandingPage, while each map or list field such as environmentColors, customThemes, dashboardLayout or sidebarLayout replaces its whole stored value, but tablePreferences and splitPaneSizes merge key by key). Since Arcane v3.3.0 the web UI keeps its other settings there too (tablePreferences, logPreferences, deployOptions, sidebarPinned, splitPaneSizes and more), so they follow the account to every browser: at most 200 tablePreferences entries with keys of 1 to 128 characters and 256 KiB of preferences in all, beyond which the update is refused with 400. username and password are accepted but ignored. OIDC accounts get 403 for displayName or email, and accounts synced from LDAP for changing them while LDAP is on. Returns the updated user. To edit another user (or a username) use user.update.",
 		Aliases:        []string{"edit my profile", "change my display name", "change my email"},
 		RelatedActions: []string{ActionMe, "user.update", ActionBackdropUpload},
 		Params:         profileParams(),

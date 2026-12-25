@@ -42,11 +42,18 @@ export function reduce(source, { locale, mdx, name }) {
 		quoted = true;
 		push("");
 	};
+	// Whether the code block being read is indented by a tab, as an .mdx page
+	// writes what is inside a component; null outside a block.
+	let tabbed = null;
 	for (const { line, code, text } of lines(mdx ? source : withoutComments(source), mdx)) {
 		if (code) {
-			push(line);
+			tabbed ??= mdx && line.startsWith("\t");
+			// In a quote a code line only gets the prefix: its spaces are content.
+			if (quoted) out.push(line ? `> ${tabbed ? line.replace(/^\t/, "") : line}` : ">");
+			else out.push(line);
 			continue;
 		}
+		tabbed = null;
 		if (!quoted && !line.trim()) {
 			// Blank lines left side by side by what was dropped are one.
 			if (out.at(-1) !== "") push("");

@@ -7,6 +7,42 @@ Esta página es para quien instala y ejecuta arcane-mcp. Describe cada versión 
 
 ## Sin publicar
 
+### Versión de Arcane
+
+- Hecha para **Arcane v3.5.0** (antes, v3.4.2). Un Arcane 3.x anterior sigue funcionando: las acciones nuevas se rechazan allí indicando la versión que las añadió, y la ayuda indica las principales diferencias de una versión anterior.
+- **549 acciones en 55 dominios**: 13 nuevas, y ninguna eliminada ni renombrada.
+
+### Acciones nuevas
+
+- **Plugins** (`plugin`, una versión preliminar en Arcane): lista los plugins de un entorno (`plugin.list`), lee la página de un plugin (`plugin.page_get`), ejecuta uno de sus comandos (`plugin.call`), consulta y cambia los registros (`plugin.store_list`, `plugin.registry_change`), importa, instala y desinstala (`plugin.import`, `plugin.install`, `plugin.uninstall`) y elige el plugin que inicia la sesión de los visitantes (`plugin.sign_in_provider_set`). Para prescindir de estas acciones, usa `ARCANE_MCP_EXCLUDE_TOOLS=plugin` ([Seguridad](/arcane-mcp/es/safety/#confirmación-de-las-acciones-destructivas) nombra las demás acciones que alcanzan un plugin).
+- **SCIM** (`scim`): muestra la dirección y el token que necesita un proveedor de identidad (`scim.config`), y crea o revoca ese token (`scim.token_rotate`, que necesita `ARCANE_USERNAME` y `ARCANE_PASSWORD`, y `scim.token_revoke`). El ajuste que activa SCIM es `scimEnabled` de `settings.authentication_update`. El token también aparece en `api_key.list`: borrarlo allí con `api_key.delete` deja fuera al proveedor de identidad, y la pregunta lo dice.
+- **`git_repository.credential_public_key`** da la clave pública de una credencial SSH guardada, para registrarla en el servidor Git.
+
+### Confirmación
+
+- Instalar un plugin y ejecutar un comando de un plugin preguntan siempre, también en la primera instalación, porque las dos cosas ejecutan código de un tercero. `job.run` y `job.run_lifecycle` preguntan también con la programación de un plugin (un `jobId` que empieza por `plugin-`). Consulta [Seguridad](/arcane-mcp/es/safety/#confirmación-de-las-acciones-destructivas).
+- La pregunta muestra ahora siempre los valores que deciden qué se aprueba, por muchos argumentos que tenga la llamada: el registro y el SHA-256 de un plugin, el comando de `plugin.call`, la imagen de `container.edit`, la URL de un repositorio Git o de un registro, y [alguno más](/arcane-mcp/es/safety/#notas-que-acompañan-a-una-confirmación).
+
+### Lo que cambia en Arcane v3.5.0
+
+- **Ajustes**: `settings.environment_update` rechaza los intervalos de los trabajos de un entorno (`autoUpdateInterval`, `pollingInterval` y ocho más). Cámbialos con `job.schedules_update`.
+- **Proyectos**: Arcane se niega a desplegar o actualizar el proyecto en el que se ejecuta (usa `system.upgrade`), y a destruir o renombrar un proyecto cuyo directorio contiene otro. `project.lifecycle` con `updateservices` deja en su imagen local un servicio cuyo `pull_policy` es `never`. Los ficheros Compose pueden usar `${ARCANE_AGENT_NAME}`, el nombre del entorno, y `${ARCANE_AGENT_IP}`, que en un entorno remoto es la dirección desde la que llega la conexión de su agente.
+- **GitOps**: una variable que escribió una sincronización y que borras sigue borrada. `project.update` la quita de la sincronización en el momento, y tras una edición fuera de Arcane lo hace la siguiente ejecución. Un proyecto archivado ya no se escribe cuando su sincronización tiene `syncDirectory`.
+- **Espacio de trabajo de compilación**: cuando falla un cambio de `build.workspace_update`, se deshacen los anteriores. No edita un fichero mayor que el ajuste `projectWorkspaceMaxFileSizeMb`.
+- **Imágenes y contenedores**: `image.prune` elimina las imágenes una a una, omite las que Docker no deja eliminar y conserva las imágenes auxiliares de Arcane. La ayuda dice ahora qué compara `until` (en el almacén clásico de Docker, la fecha en que se construyó la imagen, no la de su descarga) y que una imagen base con varias etiquetas puede perderlas todas. `container.delete` con `volumes=true` elimina también las políticas de copia de los volúmenes con nombre que borra.
+- **Swarm**: un `swarm_stack.deploy` fallido conserva la fuente anterior, o ninguna si el stack es nuevo. `swarm_stack.down` y `swarm_stack.force_update` sobre un stack sin nada que tocar, y el cambio de nombre o de modo de un servicio, se rechazan con 400 y el motivo. `Labels` es opcional al crear una config o un secret, y las listas admiten nuevas claves de orden.
+- **Entornos**: `environment.sync` envía también los plugins que distribuye el gestor, y responde 503 con el motivo cuando no se llega al agente. `environment.delete` elimina también los proveedores de variables limitados a ese entorno.
+- **Notificaciones**: claves nuevas `autoPriority` para ntfy, Gotify y Pushover e `insecureSkipVerify` para Matrix. En ntfy, `password: null` borra la contraseña guardada y un host en blanco significa `ntfy.sh`.
+- **Copias de seguridad**: mientras S3 está desactivado, la retención conserva las copias en S3. La actividad de una copia del sistema que incluye el gestor también termina como fallida si no se pudo preguntar a un agente, aunque la copia del propio gestor haya terminado bien, y la de una selección que no coincide con ningún entorno lo dice.
+- **Rechazos más claros**: un ID de repositorio desconocido en `git_repository.test`, `branches` y `browse_files` responde 404. Un ID de política de copia desconocido o repetido y una copia subida que no es un archivo comprimido válido responden 400.
+- **Tu perfil**: `auth.profile_update` admite la disposición de la barra lateral de la interfaz web (`sidebarLayout`) y los widgets del panel que muestran un plugin.
+
+### Mejor ayuda y mejores pistas
+
+- La ayuda dice con qué permisos se ejecuta un webhook: los actuales del usuario o de la clave de API que lo creó, o que cambió por última vez los objetivos de un webhook de proyectos o de GitOps. Cuando esa clave se borra o caduca, o ese usuario se borra, se desactiva o se queda sin el permiso, `webhook.trigger` sigue respondiendo que lo acepta, pero la acción no se ejecuta. En ese caso, vuelve a fijar los objetivos de un webhook de proyectos o de GitOps con `webhook.update`, y borra cualquier otro webhook y créalo de nuevo, con una clave que dure.
+- Un 403 que viene de Docker o de un proxy de su socket, y no de Arcane, lo dice en lugar de señalar tus permisos de Arcane, con o sin motivo en la respuesta.
+- Un 503 de un plugin que comprueba las acciones antes de ejecutarlas nombra ese plugin.
+
 ## v3.0.0 (2026-12-24)
 
 La primera versión: un servidor MCP que pone al alcance de un asistente todas las capacidades de [Arcane](https://github.com/getarcaneapp/arcane), la plataforma de gestión de Docker. La versión mayor sigue a la de Arcane, así que no hay ninguna arcane-mcp 1.x ni 2.x, nada desde lo que actualizar ni nada que migrar.

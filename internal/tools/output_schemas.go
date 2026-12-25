@@ -41,6 +41,10 @@ var builtOutputs = map[string]func() map[string]any{
 	// The HEAD health check: a status.
 	"system.health": toolutil.StatusOutputSchema,
 
+	// A 204 with no body: the executor's own status.
+	"plugin.registry_change":      toolutil.StatusOutputSchema,
+	"plugin.sign_in_provider_set": toolutil.StatusOutputSchema,
+
 	// Downloads.
 	"build.workspace_file_download":       toolutil.DownloadOutputSchema,
 	"container.logs_download":             toolutil.DownloadOutputSchema,

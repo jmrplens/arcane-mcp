@@ -99,18 +99,32 @@ var overlay = toolutil.Overlay{
 	ActionPrune: {
 		// Arcane's summary offers a comma-separated environment list, which
 		// this server refuses (one environment per call).
+		//
+		// image/service.go PruneImages and removeImageRefs at Arcane v3.5.0:
+		// it lists the images and removes them one by one. From Docker API
+		// 1.44 on the until filter of Docker's image list decides what is
+		// old: the classic store compares the image's Created date
+		// (daemon/images/image_list.go at moby v28.5.2), the containerd one
+		// the CreatedAt of each reference it holds
+		// (daemon/containerd/image_list.go). On an older API Arcane compares
+		// Created itself (docker/service.go PruneCutoff).
+		//
+		// An image with one tag is removed by ID, one with more tag by tag.
+		// The classic store refuses an ID that has child images, but a tag
+		// goes first and the conflict is then ignored
+		// (daemon/images/image_delete.go ImageDelete, imageDeleteHelper).
 		Description:    "Remove unused Docker images",
-		Usage:          "Removes images no container uses and returns imagesDeleted and spaceReclaimed (bytes). Pass dangling=true to remove only untagged (dangling) images: without it, and without body.mode, body.dangling or body.filters.dangling, Arcane removes every unused image, tagged ones included. body.mode (dangling, all, or olderThan with body.until such as 24h) wins, then body.dangling, then body.filters.dangling (body.filters.until stands in for body.until), then dangling, and olderThan removes every unused image, tagged ones included, created before until. Use system.prune_all to prune containers, networks, volumes and build cache too.",
+		Usage:          "Removes images no container uses, not even a stopped one, and returns imagesDeleted and spaceReclaimed (bytes). Pass dangling=true to remove only untagged (dangling) images: without it, and without body.mode, body.dangling or body.filters.dangling, Arcane removes every unused image, tagged ones included. body.mode (dangling, all, or olderThan with body.until such as 24h) wins, then body.dangling, then body.filters.dangling (body.filters.until stands in for body.until), then dangling, and olderThan removes every unused image, tagged ones included, that is older than until (body.until says what counts as its age). Since Arcane v3.5.0 the images go one by one: Arcane's own helper images (volume tools, backups) are kept, an image Docker refuses to remove is skipped, and any other failure ends the call with an error although the images before it are gone. On Docker's classic image store the base of an image that stays is not removed either, but with two or more tags it loses them all and is left untagged. Use system.prune_all to prune containers, networks, volumes and build cache too.",
 		Aliases:        []string{"docker image prune", "clean images"},
 		RelatedActions: []string{ActionCounts, ActionDelete, "system.prune_all"},
 		ConfirmNote: &toolutil.ConfirmNote{
-			Text: "Unless dangling=true, body.dangling=true, body.filters.dangling=true or body.mode dangling limits it to untagged images, every image no container uses is removed, tagged ones included (with body.mode olderThan, only those created before body.until).",
+			Text: "Unless dangling=true, body.dangling=true, body.filters.dangling=true or body.mode dangling limits it to untagged images, every image no container uses is removed, tagged ones included (with body.mode olderThan, only those older than body.until, and one pulled a moment ago can count as old by its build date).",
 		},
 		Params: map[string]toolutil.ParamNote{
 			"dangling":      {Description: "true removes only untagged (dangling) images, false or left out every unused image, tagged ones included. Any of body.mode, body.dangling or body.filters.dangling overrides it."},
 			"body":          {Description: "Optional prune options, read in this order: body.mode, then body.dangling, then body.filters.dangling, then the top-level dangling flag."},
-			"body.mode":     {Description: "dangling (untagged images only), all (every unused image) or olderThan (every unused image created before body.until, which it requires). Other values, none included, fail.", Example: "olderThan"},
-			"body.until":    {Description: "Cut-off for mode olderThan, as Docker's until filter takes it: a duration before now such as 24h or 30m, an RFC 3339 date or a Unix timestamp. Ignored by the other modes.", Example: "168h"},
+			"body.mode":     {Description: "dangling (untagged images only), all (every unused image) or olderThan (every unused image older than body.until, which it requires). Other values, none included, fail.", Example: "olderThan"},
+			"body.until":    {Description: "Cut-off for mode olderThan, as Docker's until filter takes it: a duration before now such as 24h or 30m, an RFC 3339 date or a Unix timestamp. Docker's classic image store compares the date the image was built, so an old image pulled a moment ago goes too. Its containerd store compares when each tag was stored on the host, and only the older tags of an image go. A Docker with an API older than 1.44 compares the build date, and there Arcane v3.5.0 or later reads a date without a time zone in its own. Ignored by the other modes.", Example: "168h"},
 			"body.dangling": {Description: "Used when body.mode is empty: true acts as mode dangling, false as mode all. Overrides the top-level dangling flag."},
 			"body.filters":  {Description: "Docker-style filters, filter name to values. Only dangling (true or false, when body.mode and body.dangling are unset) and until (its first value, when body.until is unset) are read, other names are ignored.", Example: map[string]any{"until": []any{"24h"}}},
 		},

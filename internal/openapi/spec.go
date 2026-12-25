@@ -34,7 +34,7 @@ const (
 	InBodyWhole = "body-whole"
 	// InForm marks one field of a multipart/form-data body.
 	InForm = "form"
-	// InRaw marks the content of an application/octet-stream body.
+	// InRaw marks the content of a body sent as it is (IsRawBody).
 	InRaw = "raw"
 )
 
@@ -455,8 +455,15 @@ func sessionOnly(reqs []map[string][]string) bool {
 	return true
 }
 
+// IsRawBody reports whether a request body of this media type is the
+// caller's bytes sent as they are, passed as content or contentBase64: a
+// stream of bytes, or a ZIP archive (import-plugin since Arcane v3.5.0).
+func IsRawBody(contentType string) bool {
+	return contentType == "application/octet-stream" || contentType == "application/zip"
+}
+
 func pickContent(content map[string]rawMedia) (string, rawMedia, bool) {
-	for _, ct := range []string{"application/json", "multipart/form-data", "application/octet-stream"} {
+	for _, ct := range []string{"application/json", "multipart/form-data", "application/octet-stream", "application/zip"} {
 		if m, ok := content[ct]; ok {
 			return ct, m, true
 		}

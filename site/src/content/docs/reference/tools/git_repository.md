@@ -1,6 +1,6 @@
 ---
 title: "git_repository"
-description: "The 13 arcane-mcp actions of the git_repository domain."
+description: "The 14 arcane-mcp actions of the git_repository domain."
 editUrl: false
 sidebar:
   label: "git_repository"
@@ -11,11 +11,11 @@ sidebar:
 
 The Git repositories Arcane knows, kept once per Arcane instance rather than per environment: a clone URL with the credentials to reach it (none, an HTTP token or an SSH key) and the author and OpenPGP signing key of the commits Arcane pushes. GitOps syncs and Git build contexts use them. `git_repository.list` gives the id every other action takes, `git_repository.create` registers a repository without contacting it, `git_repository.test` checks the URL and credentials with a shallow clone, and `git_repository.branches` and `git_repository.browse_files` read the remote live to pick the branch and compose file a sync needs. Tokens and keys are stored encrypted and never returned. Since Arcane v3.2.1 a URL that embeds a password is refused (send it as the token), and a repository disabled with `git_repository.update` is refused by GitOps.
 
-Since Arcane v3.4.0 several repositories can share one saved credential instead of each keeping its own token or key. `git_repository.credential_create` saves an HTTPS token or an SSH key for one exact host, a repository takes it with credentialId, and `git_repository.credential_update` then rotates the secret for all of them in one call. `git_repository.credential_list` shows each credential's host and how many repositories use it, never its secret. An HTTPS credential works only with https:// URLs, and the URL's host and port must be the credential's.
+Since Arcane v3.4.0 several repositories can share one saved credential instead of each keeping its own token or key. `git_repository.credential_create` saves an HTTPS token or an SSH key for one exact host, a repository takes it with credentialId, and `git_repository.credential_update` then rotates the secret for all of them in one call. `git_repository.credential_list` shows each credential's host and how many repositories use it, never its secret, and since Arcane v3.5.0 `git_repository.credential_public_key` gives the public key of an SSH one, to register as a deploy key on the Git host. An HTTPS credential works only with https:// URLs, and the URL's host and port must be the credential's.
 
 `git_repository.delete` is destructive: the credentials stored in the repository go with the configuration, and Arcane refuses while a GitOps sync of this instance or of a remote environment still uses it. `git_repository.credential_delete` is destructive as well and refused while a repository uses the credential. `git_repository.sync` is destructive too: it is the push a manager makes to its agents, which replaces the whole set of the instance it runs on and deletes every repository it does not list, except those a GitOps sync there uses, which since Arcane v3.3.0 are kept and reported as a conflict. `git_repository.credential_update` asks for confirmation when it sends a new secret, and `git_repository.update` only when it sends a token, a key or a saved credential, since the stored secret it replaces or erases cannot be read back. A manager pushes every change to its agents in the background. To push to one of them again and wait, run `environment.sync` on [Environments](/arcane-mcp/reference/tools/environment/). The syncs that deploy or back up projects from a repository are on [GitOps](/arcane-mcp/reference/tools/gitops/).
 
-The `git_repository` domain has 13 actions. On the meta surface they are all reached through `arcane_git_repository`; on the individual surface each one is its own tool; on the dynamic surface run them with `arcane_execute_action` and the canonical ID.
+The `git_repository` domain has 14 actions. On the meta surface they are all reached through `arcane_git_repository`; on the individual surface each one is its own tool; on the dynamic surface run them with `arcane_execute_action` and the canonical ID.
 
 A destructive action runs only once confirmed: with `confirm: true` in the call (top level on `arcane_execute_action` and the meta tool, a parameter of the individual tool), or, on a call without it, with the user's answer to the question the server asks through MCP elicitation when the client supports it (`ARCANE_MCP_ELICITATION`, on by default, never in safe mode). Read-only mode hides every action that writes, and safe mode answers it with a preview instead of sending it (a destructive call without `confirm: true` is refused first, as everywhere when the user cannot be asked). See [Confirmation of destructive actions](/arcane-mcp/safety/#confirmation-of-destructive-actions).
 
@@ -23,9 +23,9 @@ A destructive action runs only once confirmed: with `confirm: true` in the call 
 
 - "Which Git repositories are registered, and which of them have a token stored?"
 - "Add our GitLab repository https://gitlab.example.com/ops/stacks.git with a deploy token"
-- "Can Arcane still reach the infra repository with its saved credentials?"
-- "Which branches does the stacks repository have, and where is the compose file on main?"
+- "Can Arcane still reach the stacks repository, which branches does it have, and where is the compose file on main?"
 - "Save one GitLab token, share it with all our gitlab.example.com repositories, and rotate it later in one go"
+- "Give me the public key of our saved SSH credential so that I can add it as a deploy key"
 - "Disable the old repository so that no GitOps sync uses it, then delete it"
 
 ## Summary
@@ -38,6 +38,7 @@ A destructive action runs only once confirmed: with `confirm: true` in the call 
 | [`git_repository.credential_create`](#git_repositorycredential_create) | Create Git credential | write |
 | [`git_repository.credential_delete`](#git_repositorycredential_delete) | Delete Git credential | destructive |
 | [`git_repository.credential_list`](#git_repositorycredential_list) | List Git credentials | read |
+| [`git_repository.credential_public_key`](#git_repositorycredential_public_key) | Get SSH public key | read |
 | [`git_repository.credential_update`](#git_repositorycredential_update) | Update Git credential | destructive |
 | [`git_repository.delete`](#git_repositorydelete) | Delete a git repository | destructive |
 | [`git_repository.get`](#git_repositoryget) | Get a git repository | read |
@@ -61,7 +62,7 @@ Get all branches from a git repository with default branch detection
 - **Operation ID:** `listGitRepositoryBranches`
 - **Access:** permission `git-repositories:read` granted globally. Built-in roles that hold it: `role_admin`, `role_editor`, `role_no_shell_editor`, `role_viewer`
 - **Credentials:** user API key, logged-in session
-- **Usage:** Lists the remote's branches live (a remote ref listing, like git ls-remote, with the stored credentials, no clone, cut after 60 s) for the repository id from git_repository.list. branches[] holds name and isDefault, the default branch (the one the remote HEAD points to) first, then the others by name. Use a name as branch for git_repository.browse_files, git_repository.test or gitops.create. Fails with 400 when the remote is unreachable, the credentials are wrong or the id is unknown.
+- **Usage:** Lists the remote's branches live (a remote ref listing, like git ls-remote, with the stored credentials, no clone, cut after 60 s) for the repository id from git_repository.list. branches[] holds name and isDefault, the default branch (the one the remote HEAD points to) first, then the others by name. Use a name as branch for git_repository.browse_files, git_repository.test or gitops.create. Fails with 400 when the remote is unreachable or the credentials are wrong, and with 404 when the id is unknown (400 on an Arcane older than v3.5.0).
 - **Related actions:** `git_repository.list`, `git_repository.browse_files`, `gitops.create`
 - **Example:** `{"id":"3f6c2a8e-9b1d-4e57-a2c4-7d8e5f1b9a03"}`
 - **Next steps:**
@@ -86,7 +87,7 @@ Browse files and directories in a git repository
 - **Operation ID:** `browseGitRepositoryFiles`
 - **Access:** permission `git-repositories:read` granted globally. Built-in roles that hold it: `role_admin`, `role_editor`, `role_no_shell_editor`, `role_viewer`
 - **Credentials:** user API key, logged-in session
-- **Usage:** Lists the files of one branch at a path: Arcane makes a shallow clone of branch with the stored credentials (within gitOperationTimeout, 300 s by default), lists the direct entries of path (the root when empty) and discards the clone. Each entry has name, path, type (file or directory) and size in bytes, .git left out. Pass branch (Arcane answers 400 without it), names come from git_repository.branches. A path that is a file or does not exist, an unknown id, an unreachable remote or wrong credentials fail with 400. Works on a disabled repository too.
+- **Usage:** Lists the files of one branch at a path: Arcane makes a shallow clone of branch with the stored credentials (within gitOperationTimeout, 300 s by default), lists the direct entries of path (the root when empty) and discards the clone. Each entry has name, path, type (file or directory) and size in bytes, .git left out. Pass branch (Arcane answers 400 without it), names come from git_repository.branches. A path that is a file or does not exist, an unreachable remote or wrong credentials fail with 400, and an unknown id with 404 (400 on an Arcane older than v3.5.0). Works on a disabled repository too.
 - **Related actions:** `git_repository.branches`, `gitops.create`
 - **Example:** `{"branch":"main","id":"3f6c2a8e-9b1d-4e57-a2c4-7d8e5f1b9a03","path":"stacks/web"}`
 - **Next steps:**
@@ -156,9 +157,10 @@ Save a host-bound Git credential
 - **Access:** permission `git-repositories:create` granted globally. Built-in roles that hold it: `role_admin`
 - **Credentials:** user API key, logged-in session
 - **Usage:** Saves a Git credential that several repositories can share, bound to one host. name, host and authType are required: with http a token (and a username when the forge asks for one), with ssh an unencrypted or passphrase-protected private key in sshKey. A field of the other method, a host with a scheme or a path, or a key that does not parse or unlock fails with 400 naming the field, and a name already used with 409. Nothing is contacted: bind the returned id to a repository with credentialId and run git_repository.test. An http credential is only ever sent over https://, so a forge reached over plain http needs the token in the repository itself. A remote environment receives the credential with the first repository that uses it. The secrets are stored encrypted and never returned. Needs Arcane v3.4.0 or later.
-- **Related actions:** `git_repository.credential_list`, `git_repository.update`, `git_repository.create`, `git_repository.test`
+- **Related actions:** `git_repository.credential_list`, `git_repository.credential_public_key`, `git_repository.update`, `git_repository.create`, `git_repository.test`
 - **Example:** `{"authType":"http","host":"git.example.com","name":"acme-forge","token":"made-up-access-token-7f3a9c41e2","username":"deploy-bot"}`
 - **Next steps:**
+  - For an ssh credential, `git_repository.credential_public_key` with the returned id gives the public key to register on the git host (Arcane v3.5.0 or later).
   - Pass the returned id as credentialId to `git_repository.create` or `git_repository.update`, then check it with `git_repository.test`.
 
 **Parameters:**
@@ -212,10 +214,36 @@ List saved credentials without secrets
 - **Access:** permission `git-repositories:read` granted globally. Built-in roles that hold it: `role_admin`, `role_editor`, `role_no_shell_editor`, `role_viewer`
 - **Credentials:** user API key, logged-in session
 - **Usage:** Lists the Git credentials saved on this Arcane instance (manager-wide, by name, not paged), which repositories share by sending their id as credentialId to git_repository.create or git_repository.update: id, name, host, authType (http or ssh), repositoryCount (how many repositories use it) and updatedAt. The username, token and SSH key are never returned. A credential a manager pushed to this instance is listed too, with the id it has on the manager, but cannot be changed or deleted here (404 and 409). Needs Arcane v3.4.0 or later.
-- **Related actions:** `git_repository.credential_create`, `git_repository.credential_update`, `git_repository.credential_delete`, `git_repository.list`
+- **Related actions:** `git_repository.credential_create`, `git_repository.credential_update`, `git_repository.credential_delete`, `git_repository.credential_public_key`, `git_repository.list`
 - **Next steps:**
   - Bind one to a repository on its host by passing its id as credentialId to `git_repository.create` or `git_repository.update`.
   - To see which repositories use one, look for its id as credentialId in `git_repository.list`.
+
+### `git_repository.credential_public_key`
+
+**Get SSH public key**
+
+Export a saved SSH credential's public key in OpenSSH format
+
+- **Behavior:** read-only, idempotent; access: git-repositories:read (global)
+- **Meta tool:** `arcane_git_repository` with `"action": "credential_public_key"`
+- **Individual tool:** `arcane_git_repository_credential_public_key`
+- **Arcane route:** `GET /api/gitops/credentials/{id}/public-key`
+- **Operation ID:** `getGitCredentialPublicKey`
+- **Since:** Arcane v3.5.0
+- **Access:** permission `git-repositories:read` granted globally. Built-in roles that hold it: `role_admin`, `role_editor`, `role_no_shell_editor`, `role_viewer`
+- **Credentials:** user API key, logged-in session
+- **Usage:** Reads the public half of a saved SSH credential by id (from git_repository.credential_list, an item whose authType is ssh), to register it as a deploy key on the git host. The answer is one line in OpenSSH authorized_keys format, the key type and the base64 key without a comment. Arcane derives it from the stored private key, which is never returned, so after git_repository.credential_update sends another sshKey the answer is the new key's. An unknown id and an http credential both fail with 404 SSH credential not found, and an sshKey kept in a repository itself has no such action. Needs Arcane v3.5.0 or later.
+- **Related actions:** `git_repository.credential_list`, `git_repository.credential_create`, `git_repository.credential_update`, `git_repository.test`
+- **Example:** `{"id":"8d05b7e1-42fa-4c96-b3d8-1a6e90c7f254"}`
+- **Next steps:**
+  - Add the line as a deploy key of the repository, or as an SSH key of the account, on the git host, with write access when a GitOps sync pushes there. Then check it with `git_repository.test` on a repository that uses the credential.
+
+**Parameters:**
+
+| Parameter | Type | Required | Default or values | Description |
+| --- | --- | --- | --- | --- |
+| `id` | string | yes |  | ID of a saved credential whose authType is ssh, from `git_repository.credential_list` or `git_repository.credential_create`. An http credential fails with 404, as an unknown ID does. |
 
 ### `git_repository.credential_update`
 
@@ -387,7 +415,7 @@ Test connectivity and authentication to a git repository
 - **Operation ID:** `gitRepositoryAction`
 - **Access:** permission `git-repositories:test` granted globally. Built-in roles that hold it: `role_admin`
 - **Credentials:** user API key, logged-in session
-- **Usage:** Checks that Arcane can reach and authenticate to the repository (optionally a branch) with the stored credentials. It does a shallow clone of branch (the remote default when omitted) and discards it, within gitOperationTimeout (300 s by default). Success returns 'Connection successful', failure a 400 carrying the git error (e.g. authentication required). Each run on a known id records a success or error event (event.list). With authType ssh and accept_new, the key of a host seen for the first time is added to Arcane's known_hosts. Works on a disabled repository too. id from git_repository.list.
+- **Usage:** Checks that Arcane can reach and authenticate to the repository (optionally a branch) with the stored credentials. It does a shallow clone of branch (the remote default when omitted) and discards it, within gitOperationTimeout (300 s by default). Success returns 'Connection successful', failure a 400 carrying the git error (e.g. authentication required), and an unknown id a 404 (400 on an Arcane older than v3.5.0). Each run on a known id records a success or error event (event.list). With authType ssh and accept_new, the key of a host seen for the first time is added to Arcane's known_hosts. Works on a disabled repository too. id from git_repository.list.
 - **Related actions:** `git_repository.branches`, `git_repository.update`, `event.list`
 - **Example:** `{"branch":"main","id":"3f6c2a8e-9b1d-4e57-a2c4-7d8e5f1b9a03"}`
 - **Next steps:**
@@ -398,7 +426,7 @@ Test connectivity and authentication to a git repository
 | Parameter | Type | Required | Default or values | Description |
 | --- | --- | --- | --- | --- |
 | `branch` | string | no |  | Branch name to clone, from `git_repository.branches` (a branch, not a tag or commit). Left out, the remote's default branch is cloned. |
-| `id` | string | yes |  | ID of the repository configuration to test, from `git_repository.list` or `git_repository.create`. An unknown id also fails with 400. |
+| `id` | string | yes |  | ID of the repository configuration to test, from `git_repository.list` or `git_repository.create`. An unknown id fails with 404 (400 on an Arcane older than v3.5.0). |
 
 ### `git_repository.update`
 

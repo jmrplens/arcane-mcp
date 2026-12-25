@@ -8,6 +8,7 @@ package suite
 import (
 	"context"
 	"fmt"
+	"net"
 	"slices"
 	"strconv"
 	"strings"
@@ -283,6 +284,57 @@ func TestVariableV3(t *testing.T) {
 			t.Fatalf("variables still listed after delete: %s", coreRaw(left))
 		}
 	})
+}
+
+// TestVariableV350_Builtins deploys a project that uses the two variables
+// Arcane v3.5.0 gives every Compose file (#5475), on manager b and on an
+// agent: the environment's name, and an address or nothing (on the agent the
+// one its connection comes from), substituted and not injected, with no row
+// in variable.list. On manager b a variable of the same key replaces the name
+// while it exists.
+func TestVariableV350_Builtins(t *testing.T) {
+	const nameKey, ipKey = "ARCANE_AGENT_NAME", "ARCANE_AGENT_IP"
+	for _, env := range []Env{BLocal, Agent} {
+		t.Run(env.Role, func(t *testing.T) {
+			EachSurfaceWith(t, Options{Env: env}, func(t *T) {
+				list := Items(t.Must("variable.list", nil))
+				if FindItem(list, "key", nameKey) != nil || FindItem(list, "key", ipKey) != nil {
+					t.Fatalf("variable.list shows a built-in variable: %s", coreRaw(list))
+				}
+				environment := t.Must("environment.get", map[string]any{"environmentId": t.EnvID()})
+				envName := Str(environment, "name")
+				if envName == "" {
+					t.Fatal("environment.get gives no name")
+				}
+				p := vpNewProject(t, "builtin", nameKey)
+				p.deploy(envName, "")
+
+				ip := vpNewProject(t, "builtin-ip", ipKey)
+				t.Must("project.deploy", map[string]any{"action": "up", "projectId": ip.id})
+				projWaitLogs(t, ip.id, "sub-", "inj-[]")
+				lines := Str(t.Must("project.logs", map[string]any{"projectId": ip.id, "tail": "50", "seconds": 1}), "lines")
+				_, rest, _ := strings.Cut(lines, "sub-")
+				value, _, _ := strings.Cut(rest, " ")
+				if value != "unset" && net.ParseIP(value) == nil {
+					t.Fatalf("%s = %q, want an address or nothing", ipKey, value)
+				}
+				t.Logf("%s on %s = %s", ipKey, env.Role, value)
+
+				if env != BLocal {
+					// The address the manager sees the agent's connection come from.
+					if public := Str(environment, "agentHost.publicIp"); public == "" || value != public {
+						t.Fatalf("%s = %q, want the publicIp %q of environment.get", ipKey, value, public)
+					}
+					return
+				}
+				vpCheckEnvFile(t, "arcane-b", false, nil, []string{nameKey, ipKey})
+				id := vrCreate(t, map[string]any{"key": nameKey, "value": "own-" + t.Surface, "environmentIds": []any{"0"}}, "own-"+t.Surface, false, `["0"]`, false)
+				p.deploy("own-"+t.Surface, "")
+				t.MustConfirm("variable.delete", map[string]any{"id": id})
+				p.deploy(envName, "")
+			})
+		})
+	}
 }
 
 // vrCheckCreateRefusals checks the refusals of a create: an invalid key,

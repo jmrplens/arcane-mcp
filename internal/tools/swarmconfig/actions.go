@@ -33,7 +33,7 @@ const (
 	// timeoutNote: each Docker call runs under dockerInternal.TimeoutSwarm
 	// (configs/service.go:56, :76, :95, :111, :135), the
 	// swarmOperationTimeout setting of v3.2.1.
-	timeoutNote = " Each Docker call is bounded by the swarmOperationTimeout setting (seconds, default 30, see `settings.update`)."
+	timeoutNote = " Each Docker call is bounded by the swarmOperationTimeout setting (seconds, default 30, see `settings.environment_update`)."
 )
 
 // configIDNote describes the configId path parameter of get, update and
@@ -42,16 +42,17 @@ const (
 // ambiguous prefix with InvalidParameter, which Arcane maps to a 400.
 const configIDNote = "ID of the swarm config, from `swarm_config.list` (the id of an item) or the id `swarm_config.create` returns. Docker also takes the exact name (spec.Name) or a unique prefix of the ID. Unknown answers 404 Swarm config not found."
 
-// specNote describes the body of swarm_config.create. Arcane v3.2.1 binds
-// the body as types.Create[types.SwarmConfig] (configs/handler.go:35-38):
-// huma validates it against ConfigSpec, whose Labels is required (moby's
-// Annotations.Labels has no omitempty) and which refuses unknown keys, then
-// encoding/json/v2 decodes it case-sensitively (pkg/jsonx/jsonx.go:31), so
-// Data must be padded standard base64. CreateConfig (configs/service.go:91)
-// refuses an empty Name before Docker sees the spec. This server checks
-// the call against the same schema first (toolutil.ValidateArgs, case-
-// sensitive), so a missing Labels or an unknown key never reaches Arcane.
-const specNote = "Docker's ConfigSpec as a JSON object, its keys spelled as written: Name and Data are needed, Labels is required by the schema ({} for none), Templating is optional. A missing Labels or any other key, name in lower case included, is refused before the call is sent. A missing or blank Name answers 400 config spec name is required, and Data that is not padded standard base64 answers 422."
+// specNote describes the body of swarm_config.create. Arcane binds the body
+// as types.Create[types.SwarmConfig] (configs/handler.go:35-38): huma
+// validates it against ConfigSpec, which refuses unknown keys and whose
+// Labels is optional since v3.5.0 (backend/api/schemas.go:26-29, required
+// before), then encoding/json/v2 decodes it case-sensitively
+// (pkg/jsonx/jsonx.go:31), so Data must be padded standard base64.
+// CreateConfig (configs/service.go:91) refuses an empty Name before Docker
+// sees the spec. This server checks the call against the same schema first
+// (toolutil.ValidateArgs, case-sensitive), so an unknown key never reaches
+// Arcane.
+const specNote = "Docker's ConfigSpec as a JSON object, its keys spelled as written: Name and Data are needed, Labels and Templating are optional. Any other key, name in lower case included, is refused before the call is sent. A missing or blank Name answers 400 config spec name is required, and Data that is not padded standard base64 answers 422."
 
 // overlay refines the generated declarations of the swarm_config domain: discovery
 // hints, narrative, and handlers for actions with behavior of their own.
@@ -92,14 +93,14 @@ var overlay = toolutil.Overlay{
 		NextSteps: []string{"To change only the labels, pass version.Index from this answer to `swarm_config.update`, starting from spec.Labels. To change the content, which is immutable, create a new config with `swarm_config.create` and switch the services to it."},
 	},
 	ActionCreate: {
-		Usage:          "spec uses Docker's field names: {Name, Data (the content in standard padded base64), Labels ({} for none, required), Templating}. Docker refuses a name it already has (409), a name outside 64 characters of [a-zA-Z0-9-_.] that starts and ends with a letter or digit (400), and empty data or data of 1024000 bytes or more once decoded (400). Returns the created config with its id. Configs are immutable apart from their labels: to change the content, create a new config and reference it in the service's spec.TaskTemplate.ContainerSpec.Configs with swarm_service.create or swarm_service.update. For sensitive data use swarm_secret.create." + managerNote + timeoutNote,
+		Usage:          "spec uses Docker's field names: {Name, Data (the content in standard padded base64), Labels, Templating}, the last two optional (an Arcane older than v3.5.0 requires Labels, {} for none). Docker refuses a name it already has (409), a name outside 64 characters of [a-zA-Z0-9-_.] that starts and ends with a letter or digit (400), and empty data or data of 1024000 bytes or more once decoded (400). Returns the created config with its id. Configs are immutable apart from their labels: to change the content, create a new config and reference it in the service's spec.TaskTemplate.ContainerSpec.Configs with swarm_service.create or swarm_service.update. For sensitive data use swarm_secret.create." + managerNote + timeoutNote,
 		Aliases:        []string{"docker config create"},
 		RelatedActions: []string{ActionList, "swarm_service.create", "swarm_service.update", "swarm_secret.create"},
 		Params: map[string]toolutil.ParamNote{
 			"spec":                    {Description: specNote, Example: map[string]any{"Name": exampleConfigName, "Data": exampleConfigData, "Labels": exampleLabels}},
 			"spec.Name":               {Description: "Name of the config, unique in the swarm: up to 64 characters of [a-zA-Z0-9-_.], starting and ending with a letter or digit. A service refers to it as ConfigName.", Example: exampleConfigName},
 			"spec.Data":               {Description: "The content in standard base64 with padding and no line breaks (unpadded or URL-safe base64 is refused with 422). Docker refuses it empty or 1024000 bytes or larger once decoded.", Example: exampleConfigData},
-			"spec.Labels":             {Description: "Labels of the config, string to string. Required by Arcane's schema: send {} for none. `swarm_config.update` can replace them later.", Example: exampleLabels},
+			"spec.Labels":             {Description: "Labels of the config, string to string. Leave it out for none, or send {} to an Arcane older than v3.5.0, which refuses a spec without it (422). `swarm_config.update` can replace them later.", Example: exampleLabels},
 			"spec.Templating":         {Description: "Set {Name: golang} to have Docker render the content as a Go template each time a task mounting it starts (placeholders such as {{.Service.Name}} or {{env \"VAR\"}}). Leave it out for plain content."},
 			"spec.Templating.Name":    {Description: "Templating driver: golang is the only one Docker renders. Docker accepts any other name at create, but a task that mounts such a config fails with unrecognized template type.", Example: "golang"},
 			"spec.Templating.Options": {Description: "Options of the templating driver, string to string. The golang driver reads none, so leave it out."},

@@ -24,7 +24,10 @@ All three call `toolutil.Dispatch`, which applies the same rules in the same
 order: refuse an action newer than the instance's known Arcane release (`ActionSpec.Since`, D49; an unknown version is never refused, and a 404 then gets a hint); validate arguments against the action's input schema (a refusal leaves out a
 value that may be a credential, judged by what the argument's schema can
 hold, `toolutil/refused_value.go`), then refuse a path
-argument with a `.` or `..` segment (D51) and, for a mutating action, an
+argument with a `.` or `..` segment (D51), arguments the action's own
+`ArgsCheck` refuses (`plugin.call` never sends the method `$api`, which runs
+any Arcane operation past that operation's own confirmation) and, for a
+mutating action, an
 argument that holds one of the markers this server writes in place of a
 hidden value (`toolutil/hidden.go`, so that copying an answer back cannot
 overwrite the value; all of these refusals are `invalid_args`); for a
@@ -201,8 +204,8 @@ actioncatalog.Catalog  (validated, filtered by read-only / exclusions)
 
 Most actions run through `toolutil.ExecuteREST`: arguments are bound back to
 the path template, query string, headers, cookies and body (JSON,
-multipart with file objects, or raw octet-stream) using the bindings the
-schema was built from. `toolutil.ReadResponse` then shapes the answer:
+multipart with file objects, or the raw bytes of an octet-stream or a ZIP,
+sent under the declared type) using the bindings the schema was built from. `toolutil.ReadResponse` then shapes the answer:
 
 | Arcane answers | The action returns |
 | --- | --- |
@@ -378,7 +381,7 @@ and the checklist for adding a limit or a refusal.
   convenience registrars, and an Echo method call with a route path on a
   receiver it cannot follow to a group (the shapes it reads are in its
   `doc.go`). It follows an operation built by a function literal a local
-  holds (Arcane main's SCIM operations, after v3.4.2), with the literal's
+  holds (the SCIM operations of Arcane v3.5.0), with the literal's
   parameters bound to the call's arguments, and a registration in a range
   over a slice of plain values (a `[]string` of methods), the range
   variable read as the element only where Go's scopes read that variable

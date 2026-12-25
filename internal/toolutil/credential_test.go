@@ -59,6 +59,28 @@ var publicOperations = map[string]toolutil.CredentialRule{
 	// the operator's key would travel for nothing, and a 401 is about the
 	// token the caller passed, which the public-route hint says.
 	"enroll-agent": toolutil.PublicRoute,
+	// The SCIM 2.0 protocol (Arcane v3.5.0), allowlisted (no action): Arcane
+	// takes only the SCIM token there and refuses every user credential, so
+	// were one served, the operator's key would travel for nothing.
+	"scim-get-service-provider-config": toolutil.PublicRoute,
+	"scim-list-resource-types":         toolutil.PublicRoute,
+	"scim-get-resource-type":           toolutil.PublicRoute,
+	"scim-list-schemas":                toolutil.PublicRoute,
+	"scim-get-schema":                  toolutil.PublicRoute,
+	"scim-list-users":                  toolutil.PublicRoute,
+	"scim-search-users":                toolutil.PublicRoute,
+	"scim-search":                      toolutil.PublicRoute,
+	"scim-create-user":                 toolutil.PublicRoute,
+	"scim-get-user":                    toolutil.PublicRoute,
+	"scim-replace-user":                toolutil.PublicRoute,
+	"scim-patch-user":                  toolutil.PublicRoute,
+	"scim-delete-user":                 toolutil.PublicRoute,
+	"scim-list-groups":                 toolutil.PublicRoute,
+	"scim-create-group":                toolutil.PublicRoute,
+	"scim-get-group":                   toolutil.PublicRoute,
+	"scim-replace-group":               toolutil.PublicRoute,
+	"scim-patch-group":                 toolutil.PublicRoute,
+	"scim-delete-group":                toolutil.PublicRoute,
 	// The X-API-Key parameter is the credential.
 	"pairEnvironment": toolutil.ParameterCredential,
 	// Proxied to remote environments, which Arcane does only for an

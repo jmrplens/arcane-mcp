@@ -58,6 +58,10 @@ func TestUsage_V321Notes(t *testing.T) {
 		{image.ActionDelete, "imageOperationTimeout"},
 		{image.ActionAttestations, "a full image ID (sha256:... or 64 hex digits) that is not local gives 404"},
 		{image.ActionSearch, "automated is always false"},
+		{image.ActionPrune, "no container uses, not even a stopped one"},
+		{image.ActionPrune, "Since Arcane v3.5.0 the images go one by one: Arcane's own helper images (volume tools, backups) are kept"},
+		{image.ActionPrune, "ends the call with an error although the images before it are gone"},
+		{image.ActionPrune, "classic image store the base of an image that stays is not removed either, but with two or more tags it loses them all and is left untagged"},
 	}
 	for _, c := range cases {
 		u := spec(t, c.id).Usage
@@ -91,11 +95,19 @@ func TestParamNotes_V321(t *testing.T) {
 		{image.ActionList, "label", "key=value"},
 		{image.ActionPatches, "order", "oldest run first"},
 		{image.ActionPatches, "status", "patching, completed or failed"},
+		// What until compares depends on Docker's image store and API
+		// version (image/service.go PruneImages at Arcane v3.5.0).
+		{image.ActionPrune, "body.until", "classic image store compares the date the image was built, so an old image pulled a moment ago goes too"},
+		{image.ActionPrune, "body.until", "containerd store compares when each tag was stored on the host"},
+		{image.ActionPrune, "body.until", "API older than 1.44"},
 	}
 	for _, c := range cases {
 		note := spec(t, c.id).ParamNotes[c.param].Description
 		if !strings.Contains(note, c.want) {
 			t.Errorf("%s %s note lacks %q: %s", c.id, c.param, c.want, note)
+		}
+		if bad := d47(note); bad != "" {
+			t.Errorf("%s %s note has %q, outside D47 text", c.id, c.param, bad)
 		}
 	}
 }
@@ -135,7 +147,7 @@ func TestConfirmNotes(t *testing.T) {
 	for _, args := range []map[string]any{{}, {"dangling": true}} {
 		note := prune.ConfirmNoteFor(args)
 		if !strings.Contains(note, "tagged ones included") || !strings.Contains(note, "body.filters.dangling=true") ||
-			!strings.Contains(note, "olderThan, only those created before body.until") || d47(note) != "" {
+			!strings.Contains(note, "olderThan, only those older than body.until, and one pulled a moment ago can count as old") || d47(note) != "" {
 			t.Errorf("image.prune ConfirmNoteFor(%v) = %q", args, note)
 		}
 	}

@@ -27,7 +27,7 @@ RUN update-ca-trust && dnf -y install --exclude='qemu-user-static*' podman syste
 
 # The agent binary of the Arcane release the estate pins (keep in step with
 # the image tags in docker-compose.yml).
-COPY --from=ghcr.io/getarcaneapp/agent:v3.4.2 /app/arcane-agent /usr/local/bin/arcane-agent
+COPY --from=ghcr.io/getarcaneapp/agent:v3.5.0 /app/arcane-agent /usr/local/bin/arcane-agent
 COPY arcane-agent.service /etc/systemd/system/arcane-agent.service
 COPY entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN chmod 0755 /usr/local/bin/entrypoint.sh && mkdir -p /app/data \

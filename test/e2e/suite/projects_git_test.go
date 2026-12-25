@@ -85,9 +85,13 @@ func projRepository(t *T, g *projGit) {
 	if msg := t.MustFail("git_repository.test", map[string]any{"id": id}, false); statusOf(msg) != 400 || !strings.Contains(strings.ToLower(msg), "auth") {
 		t.Fatalf("git_repository.test with a wrong token = %s, want 400 naming the authentication", msg)
 	}
-	// branches answers the same failure with test's message.
-	if msg := t.MustFail("git_repository.branches", map[string]any{"id": id}, false); statusOf(msg) != 400 || !strings.Contains(msg, "Failed to test git repository connection") {
+	// branches and browse_files name themselves in the same failure since
+	// Arcane v3.5.0 (#5853).
+	if msg := t.MustFail("git_repository.branches", map[string]any{"id": id}, false); statusOf(msg) != 400 || !strings.Contains(msg, "Failed to list git repository branches: ") {
 		t.Fatalf("git_repository.branches with a wrong token = %s", msg)
+	}
+	if msg := t.MustFail("git_repository.browse_files", map[string]any{"id": id, "branch": "main"}, false); statusOf(msg) != 400 || !strings.Contains(msg, "Failed to browse git repository files: ") {
+		t.Fatalf("git_repository.browse_files with a wrong token = %s", msg)
 	}
 	t.MustConfirm("git_repository.update", map[string]any{"id": id, "token": projGitToken})
 	t.Must("git_repository.test", map[string]any{"id": id})

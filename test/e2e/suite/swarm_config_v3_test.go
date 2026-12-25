@@ -35,11 +35,15 @@ func cfgPrefix(t *T) string {
 // cfgB64 is text in the padded standard base64 spec.Data takes.
 func cfgB64(text string) string { return base64.StdEncoding.EncodeToString([]byte(text)) }
 
-// cfgCreate creates a config with the given name, content and labels
-// (extra spec fields merged in), registers its delete and returns it.
+// cfgCreate creates a config with the given name, content and labels (nil
+// leaves Labels out, extra spec fields merged in), registers its delete and
+// returns it.
 func cfgCreate(t *T, name, text string, labels, extra map[string]any) map[string]any {
 	t.Helper()
-	spec := map[string]any{"Name": name, "Data": cfgB64(text), "Labels": labels}
+	spec := map[string]any{"Name": name, "Data": cfgB64(text)}
+	if labels != nil {
+		spec["Labels"] = labels
+	}
 	maps.Copy(spec, extra)
 	cfg := t.Must("swarm_config.create", map[string]any{"spec": spec})
 	id := Str(cfg, "id")
@@ -102,7 +106,7 @@ func TestSwarmConfigV3_Lifecycle(t *testing.T) {
 		tpl := cfgCreate(t, nameT, "svc={{.Service.Name}}", map[string]any{"arcane-mcp-e2e": runID},
 			map[string]any{"Templating": map[string]any{"Name": "golang"}})
 		a := cfgCreate(t, nameA, textA, map[string]any{"arcane-mcp-e2e": runID, "rev": "1"}, nil)
-		b := cfgCreate(t, nameB, textB, map[string]any{}, nil)
+		b := cfgCreate(t, nameB, textB, nil, nil) // Labels is optional since Arcane v3.5.0 (#5848)
 		idA, idB, idT := Str(a, "id"), Str(b, "id"), Str(tpl, "id")
 
 		cfgCreateRefusals(t, pre, nameA)
@@ -122,9 +126,7 @@ func cfgCreateRefusals(t *T, pre, existing string) {
 		t.Helper()
 		snWant(t, "swarm_config.create "+what, t.MustFail("swarm_config.create", map[string]any{"spec": spec}, false), wants...)
 	}
-	// This server's schema check, before the call: Labels is required by
-	// Arcane's schema, and keys are case-sensitive.
-	refuse("without Labels", map[string]any{"Name": pre + "nolabels", "Data": data}, "invalid params", "Labels")
+	// This server's schema check, before the call: keys are case-sensitive.
 	refuse("with lower-case keys", map[string]any{"name": pre + "lower", "data": data, "labels": map[string]any{}}, "invalid params")
 	// Arcane.
 	refuse("without Name", map[string]any{"Data": data, "Labels": map[string]any{}}, "config spec name is required")

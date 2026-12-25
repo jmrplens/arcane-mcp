@@ -56,7 +56,7 @@
 # /api/agents/{id}/deployment, as the UI's "deploy agent" sheet does). up.sh
 # therefore runs in two passes; see scripts/up.sh.
 #
-# Arcane v3 (this estate pins v3.4.2):
+# Arcane v3 (this estate pins v3.5.0):
 # - Every Arcane variable carries the ARCANE_ prefix. A manager or agent that
 #   finds a legacy name (APP_URL, ENCRYPTION_KEY, AGENT_TOKEN, ...) without
 #   its new one refuses to start; ANALYTICS_DISABLED and UPDATE_CHECK_DISABLED
@@ -166,7 +166,7 @@ services:
   # Primary manager. Environments: "0" = local (the "docker" daemon), plus the
   # agent, edge and swarm environments the provisioner registers.
   arcane-a:
-    image: ghcr.io/getarcaneapp/manager:v3.4.2
+    image: ghcr.io/getarcaneapp/manager:v3.5.0
     # In CI it restarts on failure: see docker-compose.restart.yml.
     environment:
       <<: *common-env
@@ -206,7 +206,7 @@ services:
   # Second, independent manager for multi-instance tests: same daemon, its own
   # database, users and API keys. Local environment only.
   arcane-b:
-    image: ghcr.io/getarcaneapp/manager:v3.4.2
+    image: ghcr.io/getarcaneapp/manager:v3.5.0
     environment:
       <<: *common-env
       DOCKER_HOST: tcp://docker:2375
@@ -236,7 +236,7 @@ services:
   # v3 removed those, and the transport is what still sets it apart from the
   # edge leg. Not published: it dials arcane-a and nothing dials it.
   arcane-agent:
-    image: ghcr.io/getarcaneapp/agent:v3.4.2
+    image: ghcr.io/getarcaneapp/agent:v3.5.0
     profiles: ["agents"]
     environment:
       <<: *agent-env
@@ -258,7 +258,7 @@ services:
   # The "edge" leg: an agent on the primary daemon with the default transport
   # (auto, which connects over gRPC on the manager's HTTP port).
   arcane-edge:
-    image: ghcr.io/getarcaneapp/agent:v3.4.2
+    image: ghcr.io/getarcaneapp/agent:v3.5.0
     profiles: ["agents"]
     environment:
       <<: *agent-env
@@ -280,7 +280,7 @@ services:
   # Agent on the Swarm manager daemon (it reports the node and cluster IDs
   # when it enrolls).
   swarm-agent:
-    image: ghcr.io/getarcaneapp/agent:v3.4.2
+    image: ghcr.io/getarcaneapp/agent:v3.5.0
     profiles: ["agents"]
     environment:
       <<: *agent-env
@@ -311,7 +311,7 @@ services:
   podman-agent:
     build:
       context: ./podman
-    image: arcane-mcp-e2e-podman:v3.4.2
+    image: arcane-mcp-e2e-podman:v3.5.0
     profiles: ["agents"]
     privileged: true
     cgroup: private

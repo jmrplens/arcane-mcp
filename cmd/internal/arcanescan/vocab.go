@@ -47,9 +47,11 @@ const dumpPackage = "zz_arcane_mcp_permdump"
 // github.com/getarcaneapp/arcane/backend/v2 to getarcane.dev/arcane/v3) and
 // maps each BuiltInRole* constant to the function that returns its
 // permissions; Scan reports the constants, so a role added upstream fails
-// the generator until it is mapped here. Each permission carries the
-// resource types ResourceTypesForPermission gives it (Arcane v3.2.0 and
-// later: an older checkout fails to build the dumper).
+// the generator until it is mapped here. The plugin user (Arcane v3.5.0) has
+// no such function: its list is repeated here (HandListedRoles) and held to
+// the source by cmd/gen_permissions. Each permission carries the
+// resource types ResourceTypesForPermission gives it. A checkout older than
+// Arcane v3.5.0 fails to build the dumper.
 const dumpSource = `package main
 
 import (
@@ -82,6 +84,7 @@ func main() {
 		authz.BuiltInRoleDeployer:      authz.BuiltInDeployerPermissions(),
 		authz.BuiltInRoleMonitor:       authz.BuiltInMonitorPermissions(),
 		authz.BuiltInRoleViewer:        authz.BuiltInViewerPermissions(),
+		authz.BuiltInRolePluginUser:    {authz.PermPluginsList, authz.PermPluginsRead, authz.PermPluginsExecute},
 	}
 	if err := json.NewEncoder(os.Stdout).Encode(out); err != nil {
 		os.Exit(1)
@@ -93,7 +96,12 @@ func main() {
 const authzImport = "ARCANE_BACKEND_MODULE/pkg/authz"
 
 // DumpedRoles is the number of BuiltInRole* constants dumpSource maps.
-const DumpedRoles = 6
+const DumpedRoles = 7
+
+// HandListedRoles are the ids of the roles whose permissions dumpSource
+// lists itself, because pkg/authz has no function for them: each must equal
+// the list Arcane's source writes (Result.RoleLists).
+var HandListedRoles = []string{"role_plugin_user"}
 
 // LoadVocabulary runs the dumper inside the backend module of the checkout
 // at root, with go (the go command to use, "go" when empty). The program is

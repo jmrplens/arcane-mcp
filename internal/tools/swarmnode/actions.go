@@ -19,15 +19,24 @@ const (
 // looks the node up itself.
 const nodeIDNote = "ID of the swarm node, the id field of `swarm_node.list` on the manager's environment."
 
-// nodeIDBindingNote describes nodeId on the agent binding and deployment
-// actions, where Arcane stores and compares the string as given (no Docker
-// lookup resolves a prefix or a hostname), so it must be the full ID.
-const nodeIDBindingNote = "Full ID of the swarm node, the id field of `swarm_node.list` on the manager's environment. Arcane stores and matches it as given, so a prefix or a hostname does not work here."
+// nodeIDBindingNote describes nodeId on agent_binding_set, which compares it
+// with the node ID the agent reports, and on agent_deployment_delete, which
+// looks it up in Arcane's own records: neither asks Docker, so it must be
+// the full ID.
+const nodeIDBindingNote = "Full ID of the swarm node, the id field of `swarm_node.list` on the manager's environment. Arcane matches it as given, so a prefix or a hostname does not work here."
 
-// environmentCascade is what Arcane v3.2.1 deletes with an environment
-// (backend/internal/environment/service.go:532-590, DeleteEnvironment), which
+// nodeIDResolvedNote describes nodeId on agent_deployment_create, which
+// works on the node Docker answers with, whatever names it.
+const nodeIDResolvedNote = "ID of the swarm node, the id field of `swarm_node.list` on the manager's environment. Since Arcane v3.5.0 its hostname or a unique prefix of its ID works too: Arcane asks Docker for the node and uses its full ID."
+
+// nodeIDDetachNote describes nodeId on agent_binding_delete, which asks
+// Docker only for a nodeId that no visible environment is bound to.
+const nodeIDDetachNote = "ID of the swarm node, the id field of `swarm_node.list` on the manager's environment. Since Arcane v3.5.0 its hostname or a unique prefix of its ID works too while the node is in the swarm. For a node removed from the swarm pass the full ID."
+
+// environmentCascade is what Arcane v3.5.0 deletes with an environment
+// (backend/internal/environment/service.go:556, DeleteEnvironment), which
 // agent_deployment_delete and agent_binding_set's replaceDeployment reach.
-const environmentCascade = "its GitOps syncs, federated credentials with their service users, the global variables scoped to it alone, its enrollment token and its role assignments"
+const environmentCascade = "its GitOps syncs, federated credentials with their service users, the global variables and (since Arcane v3.5.0) variable providers scoped to it alone, its enrollment token and its role assignments"
 
 // overlay refines the generated declarations of the swarm_node domain: discovery
 // hints, narrative, and handlers for actions with behavior of their own.
@@ -42,8 +51,8 @@ var overlay = toolutil.Overlay{
 	ActionList: {
 		Usage: "The starting point for every nodeId: call it on the environment of a swarm manager. Outside a swarm Arcane answers 409 Swarm mode is not enabled, on a worker 403 Swarm manager access required. " +
 			"Each node has id, hostname, name (the node spec's name, when one is set), role, availability, status (ready or down), address, managerStatus (leader or manager), managerAddress, reachability, labels, engineVersion, platform, version and agent: which Arcane environment covers the node, with state (none, pending, offline, connected, mismatched or ambiguous), bindingKind (local, environment or dedicated), environmentId and, while no environment is bound to the node, candidates (enabled agent environments whose agent reports this node). " +
-			"On an agent's environment the node that agent runs on shows bindingKind local with environmentId 0, meaning that agent itself, not the manager's local environment. " +
-			"search matches hostname, id, role, status or availability. Sort by hostname, role, status, availability, created or updated. Paginate with start and limit (default 20).",
+			"While no environment is bound to it, the node the named environment runs on shows bindingKind local with that environment's own ID in environmentId. Once one is bound, as swarm_node.agent_deployment_create does, it shows that one instead, except on the manager's local environment (0), whose own node always shows local and 0. The named environment is never listed as a candidate." +
+			"search matches hostname, id, role, status or availability. Sort by hostname, role, status, availability, created or updated, and since Arcane v3.5.0 by engineVersion. Paginate with start and limit (default 20).",
 		Aliases:        []string{"docker node ls", "cluster nodes"},
 		RelatedActions: []string{ActionGet, ActionTasks, ActionUpdate, "swarm.join_tokens"},
 		Example:        map[string]any{"search": "worker", "sort": "hostname", "order": "asc"},
@@ -62,7 +71,7 @@ var overlay = toolutil.Overlay{
 	},
 	ActionTasks: {
 		Usage: "nodeId from swarm_node.list, on a manager's environment. Lists the tasks Docker has scheduled on that node, including finished and shut-down ones still in task history (compare desiredState and currentState): id, name, serviceId, serviceName, nodeName, slot, desiredState, currentState, error, containerId and image. " +
-			"search matches the task name, service name, node hostname, id or currentState. Sort by service, node, state, created or updated. Use swarm_service.tasks for one service across nodes.",
+			"search matches the task name, service name, node hostname, id or currentState. Sort by service, node, state, created or updated, and since Arcane v3.5.0 by name or desiredState. Use swarm_service.tasks for one service across nodes.",
 		Aliases:        []string{"docker node ps"},
 		RelatedActions: []string{ActionList, "swarm_task.list", "swarm_service.tasks"},
 		Params: map[string]toolutil.ParamNote{
@@ -142,10 +151,10 @@ var overlay = toolutil.Overlay{
 	},
 	ActionAgentBindingDelete: {
 		Usage: "Clears every visible environment bound to the node under this manager environment (nodeId from swarm_node.list, environmentId is the manager's environment). The environments themselves, their agents and tokens are kept, and a legacy hidden registration is not touched (use swarm_node.agent_deployment_delete). " +
-			"Arcane does not ask Docker, so it answers success for any nodeId, a node outside the swarm and a node with no binding included.",
+			"A nodeId that no visible environment is bound to is looked up in the swarm first, so a hostname or an ID prefix finds its node. Success does not prove there was a binding: a node with none and a node the swarm does not know answer it too. When the environment cannot look the node up, the call fails with its reason (409 outside a swarm, 403 on a worker, 503 for an agent that is not connected).",
 		RelatedActions: []string{ActionGet, ActionAgentBindingSet, ActionAgentDeploymentDelete},
 		Params: map[string]toolutil.ParamNote{
-			"nodeId": {Description: nodeIDBindingNote, Example: exampleNodeID},
+			"nodeId": {Description: nodeIDDetachNote, Example: exampleNodeID},
 		},
 		Example:     map[string]any{"nodeId": exampleNodeID},
 		NoNextSteps: "The answer is only a confirmation message: the binding is cleared and the environment itself is kept as it was.",
@@ -156,13 +165,13 @@ var overlay = toolutil.Overlay{
 			"Every call mints a new single-use enrollment token bound to the environment (named after it in environment.enrollment_token_list), replacing the environment's previous enrollment token: one still unused stops working, while an agent that already enrolled keeps its own agent token. The result holds dockerRun, dockerCompose, enrollmentToken, environmentId and the node's agent status.",
 		RelatedActions: []string{ActionList, ActionAgentBindingDelete, "environment.delete", "environment.enrollment_token_list", ActionGet},
 		Params: map[string]toolutil.ParamNote{
-			"nodeId": {Description: nodeIDBindingNote, Example: exampleNodeID},
+			"nodeId": {Description: nodeIDResolvedNote, Example: exampleNodeID},
 		},
 		Example:   map[string]any{"nodeId": exampleNodeID},
 		NextSteps: []string{"Run the returned dockerRun or dockerCompose on the node's host. They hold a single-use enrollment token, so keep them private. Once the agent connects, agent.state turns connected in `swarm_node.get`."},
 	},
 	ActionAgentDeploymentDelete: {
-		Usage: "Deletes the node's legacy hidden (dedicated) agent environment under this manager environment, with everything an environment deletion takes. Arcane v3.2.1 no longer creates hidden environments: agent_deployment_create makes a visible one, which this leaves (undo it with environment.delete and its environmentId). " +
+		Usage: "Deletes the node's legacy hidden (dedicated) agent environment under this manager environment, with everything an environment deletion takes. Arcane creates no hidden environments itself: agent_deployment_create makes a visible one, which this leaves (undo it with environment.delete and its environmentId). " +
 			"nodeId from swarm_node.list. Arcane does not ask Docker, so it answers success for any nodeId, and when the node has no hidden registration.",
 		RelatedActions: []string{"environment.delete", ActionAgentBindingDelete, ActionGet},
 		ConfirmNote:    &toolutil.ConfirmNote{Text: "Deletes the node's hidden agent environment, if any, with " + environmentCascade + ", and disconnects its agent for good."},
@@ -174,7 +183,7 @@ var overlay = toolutil.Overlay{
 	},
 	ActionAgentsReconcile: {
 		Usage: "Binds every node of the swarm that exactly one visible, enabled agent environment reports as its own (agent.candidates with one entry) to that environment, without rebinding: a node already bound, an ambiguous node (several candidates), a mismatched one and a candidate already bound to another node are left as they are. " +
-			"Call on the manager's environment. The local environment is never a candidate, but on an agent's environment that agent reports its own node and is bound to it. " +
+			"Call on the manager's environment, which is never a candidate itself: this call does not bind the node it runs on, whose result names that environment (bindingKind local in swarm_node.get) unless another one is already bound to the node. " +
 			"results lists every node with nodeId, state and environmentId (state connected for a node it just bound) and, for one still unbound, candidates to resolve with swarm_node.agent_binding_set.",
 		RelatedActions: []string{ActionList, ActionAgentBindingSet, ActionGet},
 		Example:        map[string]any{},

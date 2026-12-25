@@ -67,6 +67,8 @@ func TestUsage_V321Notes(t *testing.T) {
 		"error holds only Docker's error, empty for a task that has not failed (such as a running one)",
 		"The past tasks of one slot share its name, so tell them apart by id",
 		"search matches task name, service name, node hostname, task ID or current state",
+		// Arcane v3.5.0 taskPagination (#5822).
+		"sort accepts service, node, state, created or updated, and since Arcane v3.5.0 name, nodeName, currentState and desiredState",
 		// ensureSwarmManager through mapSwarmServiceError.
 		"an engine outside a swarm fails with 409 Swarm mode is not enabled, and a worker node with 403 Swarm manager access required",
 		"On a remote environment its agent answers from its own engine",

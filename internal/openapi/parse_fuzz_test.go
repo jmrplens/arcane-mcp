@@ -322,7 +322,7 @@ func readServed(doc []byte) served {
 
 // parseSeeds are the documents of the package's tests and, cut from the
 // vendored document, one small document per kind of operation (a JSON body,
-// multipart files, an octet-stream body, header and cookie parameters, an
+// multipart files, an octet-stream body, a ZIP body, header and cookie parameters, an
 // environment sub-resource, a public route) with the components it
 // references.
 func parseSeeds(tb testing.TB) [][]byte {
@@ -348,6 +348,7 @@ func parseSeeds(tb testing.TB) [][]byte {
 		"json":      func(_ string, op map[string]any) bool { return bodyType(op) == "application/json" },
 		"multipart": func(_ string, op map[string]any) bool { return bodyType(op) == "multipart/form-data" },
 		"raw":       func(_ string, op map[string]any) bool { return bodyType(op) == "application/octet-stream" },
+		"zip":       func(_ string, op map[string]any) bool { return bodyType(op) == "application/zip" },
 		"header":    func(_ string, op map[string]any) bool { return paramIn(op, "header") },
 		"cookie":    func(_ string, op map[string]any) bool { return paramIn(op, "cookie") },
 		"env": func(path string, _ map[string]any) bool {
@@ -360,7 +361,7 @@ func parseSeeds(tb testing.TB) [][]byte {
 		paths = append(paths, p)
 	}
 	sort.Strings(paths)
-	for _, kind := range []string{"json", "multipart", "raw", "header", "cookie", "env", "public"} {
+	for _, kind := range []string{"json", "multipart", "raw", "zip", "header", "cookie", "env", "public"} {
 		for _, path := range paths {
 			method, op := firstMatch(doc.Paths[path], func(op map[string]any) bool { return kinds[kind](path, op) })
 			if op == nil {

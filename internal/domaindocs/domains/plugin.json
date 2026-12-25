@@ -1,0 +1,30 @@
+{
+	"overview": {
+		"en": [
+			"Plugins extend Arcane with code of their own: a plugin is a native program that Arcane runs beside itself on the manager and on every enabled agent, with commands, sometimes a page in the web interface, and sometimes hooks and schedules that run by themselves. Start from `plugin.list`, which shows the plugins of an environment, whether each one runs and what it was granted, or from `plugin.store_list`, which shows the plugin registries the manager knows and what they offer. `plugin.registry_change` adds, enables, disables or removes a registry, and `plugin.import` stores a package from a ZIP without running it. `plugin.install` installs or updates one, `plugin.call` runs one of its commands, and `plugin.page_get` reads the source of its page. Everything but the list, the page and the commands needs a global administrator.",
+			"Installing a plugin is running somebody else's program: the permissions it is granted limit what it does through Arcane's API and nothing else, so `plugin.install` asks for confirmation every time, naming the permissions, the background permissions and the public paths of the call. `plugin.call` asks every time too, because Arcane does not say what a command does, and it never sends the reserved method with which a plugin's page runs Arcane operations: each operation has its own action here. `plugin.uninstall` deletes the plugin's files, settings, stored data and roles, on every agent when it was distributed, and `plugin.sign_in_provider_set` chooses the plugin that signs visitors in, so both ask as well, and so does removing a registry. A plugin's schedule runs now with `job.run`, which also asks, on [Jobs](/arcane-mcp/reference/tools/job/), a command that runs as an activity is followed on [Activity](/arcane-mcp/reference/tools/activity/), and the roles that hold a plugin's own permissions are on [Roles](/arcane-mcp/reference/tools/role/)."
+		],
+		"es": [
+			"Los plugins amplían Arcane con código propio: un plugin es un programa nativo que Arcane ejecuta junto a sí mismo en el gestor y en todos los agentes habilitados, con comandos, a veces una página en la interfaz web, y a veces hooks y programaciones que se ejecutan solos. Empieza por `plugin.list`, que muestra los plugins de un entorno, si cada uno está en marcha y qué se le concedió, o por `plugin.store_list`, que muestra los registros de plugins que conoce el gestor y lo que ofrecen. `plugin.registry_change` añade, habilita, deshabilita o quita un registro, y `plugin.import` guarda un paquete desde un ZIP sin ejecutarlo. `plugin.install` instala o actualiza uno, `plugin.call` ejecuta uno de sus comandos, y `plugin.page_get` lee el código de su página. Todo menos la lista, la página y los comandos necesita un administrador global.",
+			"Instalar un plugin es ejecutar el programa de otra persona: los permisos que se le conceden limitan lo que hace a través de la API de Arcane y nada más, así que `plugin.install` pide confirmación siempre, y nombra los permisos, los permisos en segundo plano y las rutas públicas de la llamada. `plugin.call` también la pide siempre, porque Arcane no dice qué hace un comando, y nunca envía el método reservado con el que la página de un plugin ejecuta operaciones de Arcane: cada operación tiene aquí su propia acción. `plugin.uninstall` borra los archivos, los ajustes, los datos guardados y los roles del plugin, en todos los agentes si se había distribuido, y `plugin.sign_in_provider_set` elige el plugin que inicia la sesión de los visitantes, así que las dos preguntan también, y lo mismo quitar un registro. La programación de un plugin se ejecuta al momento con `job.run`, que también pregunta, en [Tareas](/arcane-mcp/es/reference/tools/job/), un comando que se ejecuta como actividad se sigue en [Actividad](/arcane-mcp/es/reference/tools/activity/), y los roles que tienen los permisos propios de un plugin están en [Roles](/arcane-mcp/es/reference/tools/role/)."
+		]
+	},
+	"questions": {
+		"en": [
+			"Which plugins are installed, and are they all running?",
+			"What does the plugin store offer, and which of my plugins have an update?",
+			"What can the dns-sync plugin do on its own, without anyone calling it?",
+			"Install the dns-sync plugin after showing me its permissions",
+			"Run the refresh command of the dns-sync plugin",
+			"Uninstall the dns-sync plugin everywhere"
+		],
+		"es": [
+			"¿Qué plugins hay instalados, y están todos en marcha?",
+			"¿Qué ofrece la tienda de plugins, y cuáles de los míos tienen una actualización?",
+			"¿Qué puede hacer el plugin dns-sync por su cuenta, sin que nadie lo llame?",
+			"Instala el plugin dns-sync después de enseñarme sus permisos",
+			"Ejecuta el comando refresh del plugin dns-sync",
+			"Desinstala el plugin dns-sync en todas partes"
+		]
+	}
+}

@@ -224,7 +224,7 @@ func TestRealMain_Modes(t *testing.T) {
 	}
 	// Updating every domain also removes a file of no domain.
 	write(t, filepath.Join(dir, "nodomain.json"), `{"note":"n","actions":{}}`)
-	if code, out := run("-update"); code != 0 || !strings.Contains(out, "wrote 53 file(s)") {
+	if code, out := run("-update"); code != 0 || !strings.Contains(out, "wrote 55 file(s)") {
 		t.Fatalf("update: %d %s", code, out)
 	}
 	if _, err := os.Stat(filepath.Join(dir, "nodomain.json")); !os.IsNotExist(err) {

@@ -43,7 +43,7 @@ func TestCore_BuildWorkspaceAndImageRoundTrip(t *testing.T) {
 		coreBuildExportRoundTrip(t, tag, imgID)
 
 		coreBuildWorkspaceErrors(t, dir)
-		coreBuildNoRollback(t, dir)
+		coreBuildRollback(t, dir)
 
 		// Remove the workspace folder.
 		coreBuildChange(t, map[string]any{"operation": "delete", "relativePath": dir, "recursive": true})
@@ -164,18 +164,31 @@ func coreBuildWorkspaceErrors(t *T, dir string) {
 	}
 }
 
-// coreBuildNoRollback pins that Arcane v3.2.1 does not roll a build
-// workspace manifest back (pkg/workspace/tree.go Apply): the second of two
-// create_folder changes of one path fails with 409 and the first stays.
-func coreBuildNoRollback(t *T, dir string) {
+// coreBuildRollback pins that Arcane v3.5.0 undoes a build workspace
+// manifest that fails (pkg/workspace/tree.go Apply, #5869): the second of
+// two create_folder changes of one path fails with 409 and the first is
+// gone, and so is a file's new content written before a failing change.
+func coreBuildRollback(t *T, dir string) {
 	t.Helper()
 	sub := dir + "/twice"
 	rev := Str(t.Must("build.workspace_get", nil), "fileTreeRevision")
 	change := map[string]any{"operation": "create_folder", "relativePath": sub}
 	manifest := coreJSON(map[string]any{"fileTreeRevision": rev, "fileChanges": []any{change, change}})
 	mustFailWithStatus(t, "build.workspace_update", map[string]any{"manifest": manifest}, true, 409)
-	if FindItem(coreBuildFiles(t), "relativePath", sub) == nil {
-		t.Fatalf("build.workspace_update rolled back %s: Arcane v3.2.1 keeps the changes before the failing one", sub)
+	if FindItem(coreBuildFiles(t), "relativePath", sub) != nil {
+		t.Fatalf("a refused build.workspace_update left %s, want its changes undone", sub)
+	}
+
+	hello := map[string]any{"relativePath": dir + "/hello.txt"}
+	before := Str(t.Must("build.workspace_file_get", hello), "content")
+	manifest = coreJSON(map[string]any{"fileTreeRevision": rev, "fileChanges": []any{
+		map[string]any{"operation": "update_file", "relativePath": dir + "/hello.txt", "uploadIndex": 0},
+		map[string]any{"operation": "create_folder", "relativePath": dir},
+	}})
+	files := []any{map[string]any{"filename": "hello.txt", "content": "overwritten\n"}}
+	mustFailWithStatus(t, "build.workspace_update", map[string]any{"manifest": manifest, "files": files}, true, 409)
+	if after := Str(t.Must("build.workspace_file_get", hello), "content"); before == "" || after != before {
+		t.Fatalf("hello.txt after a refused build.workspace_update = %q, want %q", after, before)
 	}
 }
 

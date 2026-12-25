@@ -35,6 +35,9 @@ type Refinement struct {
 	// (see ActionSpec.ConfirmNote).
 	ConfirmNote *ConfirmNote
 	Idempotent  *bool
+	// ArgsCheck refuses arguments the input schema accepts (see
+	// ActionSpec.ArgsCheck).
+	ArgsCheck func(args map[string]any) error
 	// ArgumentRefusals are appended to the action's (see
 	// ActionSpec.ArgumentRefusals).
 	ArgumentRefusals []ArgumentRefusal
@@ -128,6 +131,9 @@ func (r Refinement) applyTo(s *ActionSpec) {
 	}
 	if r.Idempotent != nil {
 		s.Idempotent = *r.Idempotent
+	}
+	if r.ArgsCheck != nil {
+		s.ArgsCheck = r.ArgsCheck
 	}
 	s.ArgumentRefusals = append(s.ArgumentRefusals, r.ArgumentRefusals...)
 	if len(r.Rendering.Columns) > 0 {

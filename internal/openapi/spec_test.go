@@ -670,6 +670,50 @@ func TestParse_InvalidDocuments_ReturnError(t *testing.T) {
 	}
 }
 
+func TestIsRawBody(t *testing.T) {
+	for ct, want := range map[string]bool{
+		"application/octet-stream": true, "application/zip": true,
+		"application/json": false, "multipart/form-data": false, "text/plain": false, "": false,
+	} {
+		if got := openapi.IsRawBody(ct); got != want {
+			t.Errorf("IsRawBody(%q) = %v, want %v", ct, got, want)
+		}
+	}
+}
+
+// Every raw body type takes its bytes as content or contentBase64 and keeps
+// the type to send them under, and JSON wins when an operation takes both.
+func TestParse_RawBodies(t *testing.T) {
+	for _, ct := range []string{"application/octet-stream", "application/zip"} {
+		doc := `{"paths":{"/x":{"post":{"operationId":"raw","requestBody":{"required":true,"content":{"` + ct + `":{"schema":{"type":"string","format":"binary"}}}}},
+		  "put":{"operationId":"both","requestBody":{"content":{"` + ct + `":{},"application/json":{"schema":{"type":"string"}}}}}}}}`
+		s, err := openapi.Parse([]byte(doc))
+		if err != nil {
+			t.Fatalf("%s: Parse: %v", ct, err)
+		}
+		op, _ := s.Operation("raw")
+		if op.BodyContentType != ct || !op.BodyRequired {
+			t.Errorf("%s: body type = %q, required %v", ct, op.BodyContentType, op.BodyRequired)
+		}
+		for _, name := range []string{openapi.FileContent, openapi.FileContentBase64} {
+			if b := bindingOf(op, name); b == nil || b.In != openapi.InRaw {
+				t.Errorf("%s: %s binding = %+v, want a raw body", ct, name, b)
+			}
+			jsontree.Obj(t, op.InputSchema(), "properties", name)
+		}
+		if both, _ := s.Operation("both"); both.BodyContentType != "application/json" {
+			t.Errorf("%s beside JSON: body type = %q, want JSON", ct, both.BodyContentType)
+		}
+	}
+	s, err := openapi.Parse([]byte(`{"paths":{"/x":{"post":{"operationId":"either","requestBody":{"content":{"application/zip":{},"application/octet-stream":{}}}}}}}`))
+	if err != nil {
+		t.Fatalf("Parse: %v", err)
+	}
+	if op, _ := s.Operation("either"); op.BodyContentType != "application/octet-stream" {
+		t.Errorf("both raw types: body type = %q, want the plain stream", op.BodyContentType)
+	}
+}
+
 func TestParse_BodyEdgeCases(t *testing.T) {
 	doc := `{"paths":{
 	  "/a/{name}": {"post": {"operationId": "collide", "parameters": [{"name": "name", "in": "path", "required": true}],

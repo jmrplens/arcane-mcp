@@ -32,7 +32,7 @@ func spec(t *testing.T, id string) *toolutil.ActionSpec {
 // single-use enrollment token, never a credential an enrolled agent holds.
 func TestDestructive_Classification(t *testing.T) {
 	destructive := map[string]string{
-		environment.ActionDelete:                "disconnects its agent for good",
+		environment.ActionDelete:                "the global variables and (since Arcane v3.5.0) variable providers scoped to it alone, its enrollment token and the role assignments scoped to it, and disconnects its agent for good",
 		environment.ActionEnroll:                "the environment is pending again",
 		environment.ActionEnrollmentTokenDelete: "can no longer enroll",
 	}
@@ -65,17 +65,17 @@ func TestUsage_V321Notes(t *testing.T) {
 		environment.ActionGet:                      {"lastDisconnectReason", "keeps the first reason given", "restarted by user"},
 		environment.ActionCreate:                   {"only name and enabled", "starts pending", "the ID appended"},
 		environment.ActionUpdate:                   {"refuses its agent token", "re-tested in the background"},
-		environment.ActionDelete:                   {"federated credentials", "scoped to it alone", "bound enrollment token", "role assignments", "cannot be deleted (400)"},
+		environment.ActionDelete:                   {"federated credentials", "global variables and (since Arcane v3.5.0) variable providers scoped to it alone", "bound enrollment token", "role assignments", "cannot be deleted (400)"},
 		environment.ActionTest:                     {"since Arcane v3.4.2, it answers with the probe's reason as the error's detail", "503 for docker ping failed", "agent reported that its Docker daemon is not responsive", "500 for the environment rejected the access token", "older releases answer 500 unexpected error occurred", "stays pending"},
 		environment.ActionVersion:                  {"502", "a pending one stays pending"},
 		environment.ActionDeploymentSnippets:       {"single-use enrollment token", "ARCANE_APP_URL", "ARCANE_AGENT_TRANSPORT=auto", "one still unused stops working", "No private key ever leaves the agent"},
 		environment.ActionMtlsBundleDownload:       {"<name>-<id>.pem", "private key is not in it"},
 		environment.ActionMtlsFileDownload:         {"ca.crt", "agent.crt", "no private key"},
-		environment.ActionPair:                     {"not in pending status", "not linked to an environment", "401"},
+		environment.ActionPair:                     {"not in pending status", "not linked to an environment", "401", "since Arcane v3.5.0, the plugins the manager distributes"},
 		environment.ActionEnroll:                   {"environment goes back to pending", "invalid enrollment token", "Nothing is spent", "Agent when it is empty"},
 		environment.ActionEnrollmentTokenSecretGet: {"environments:pair"},
 		environment.ActionTunnelRestart:            {"restarted by user", "30 seconds", "409"},
-		environment.ActionSync:                     {"finished activity", "even when nothing changed", "500"},
+		environment.ActionSync:                     {"finished activity", "even when nothing changed", "since Arcane v3.5.0, the plugins it distributes", "with 503 and the reason, such as agent is not connected", "older than v3.5.0 answers 500", "for the local environment \"0\""},
 	} {
 		u := spec(t, id).Usage
 		for _, want := range wants {

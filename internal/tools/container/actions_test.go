@@ -352,6 +352,27 @@ func TestDelete_ConfirmNote_OnlyWithVolumes(t *testing.T) {
 		if got := strings.Contains(note, "named volumes"); got != tc.want {
 			t.Errorf("ConfirmNoteFor(%v) = %q, want the note: %v", tc.args, note, tc.want)
 		}
+		if got := strings.Contains(note, "backup policies of the named volumes removed go too"); got != tc.want {
+			t.Errorf("ConfirmNoteFor(%v) = %q, want the backup policies named: %v", tc.args, note, tc.want)
+		}
+	}
+	// Docker removes the anonymous volumes with the container, before
+	// Arcane's own volume delete, the one that clears policies, reaches them
+	// (container/service.go DeleteContainer at Arcane v3.5.0).
+	if !strings.Contains(s.Usage, "the backup policies of the named volumes removed go too, while those of the anonymous ones and every existing backup stay") {
+		t.Errorf("container.delete usage does not say what happens to backup policies and backups: %s", s.Usage)
+	}
+}
+
+// TestGenerateCompose_References: names and short IDs name a container too
+// (container/handler.go GenerateCompose at Arcane v3.5.0).
+func TestGenerateCompose_References(t *testing.T) {
+	s := spec(t, container.ActionGenerateCompose)
+	if want := "since Arcane v3.5.0 takes names and short IDs too and answers 404"; !strings.Contains(s.Usage, want) {
+		t.Errorf("usage lacks %q: %s", want, s.Usage)
+	}
+	if note := s.ParamNotes["containerIds"].Description; !strings.Contains(note, "a name or a short ID works too") {
+		t.Errorf("containerIds note = %q", note)
 	}
 }
 

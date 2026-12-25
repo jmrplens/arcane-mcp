@@ -112,8 +112,10 @@ func v321PolicySelection(t *T, gone string) {
 }
 
 // v321RemoteOnlyBackup starts a backup that leaves out environment 0 and
-// selects no agent: it runs only as an activity, and no run is stored on the
-// manager.
+// selects no agent: it runs only as an activity, which ends with success and
+// says that nothing matched (Arcane v3.5.0, remoteBackupSummary.outcome in
+// backend/internal/system/children/backup/service.go), and no run is stored
+// on the manager.
 func v321RemoteOnlyBackup(t *T, gone string) {
 	t.Helper()
 	started := t.Must("backup.create", map[string]any{
@@ -124,10 +126,15 @@ func v321RemoteOnlyBackup(t *T, gone string) {
 	if !strings.HasPrefix(backupID, "system-") || actID == "" || Str(started, "status") != "running" {
 		t.Fatalf("backup.create (remote only) = %v", started)
 	}
+	var ended map[string]any
 	t.Eventually(60*time.Second, "the remote-only backup activity to finish", func() bool {
-		st := Str(t.Must("activity.get", map[string]any{"activityId": actID}), "activity.status")
+		ended = t.Must("activity.get", map[string]any{"activityId": actID})
+		st := Str(ended, "activity.status")
 		return st != "running" && st != "queued" && st != ""
 	})
+	if Str(ended, "activity.status") != "success" || Str(ended, "activity.latestMessage") != "No environment matched the backup selection" {
+		t.Fatalf("the activity of a backup that selects no environment = %v, want success saying that none matched", ended["activity"])
+	}
 	if FindItem(Items(t.Must("backup.list", map[string]any{"limit": 100})), "id", backupID) != nil {
 		t.Fatalf("remote-only system backup %s is listed in backup.list", backupID)
 	}

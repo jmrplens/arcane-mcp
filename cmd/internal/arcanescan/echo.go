@@ -417,7 +417,7 @@ func callChain(c *ast.CallExpr) []string {
 
 // expand binds a range variable that call's arguments read to each element
 // of the slice literal its range iterates over (a struct literal's fields,
-// or any other element as the variable's value: Arcane main's SCIM /Me
+// or any other element as the variable's value: Arcane's SCIM /Me
 // operations, one per method of a []string literal), when the range is
 // over such a literal, a local or package-level variable holding one or a
 // call of a function that returns one; otherwise it returns sc alone. It
@@ -575,7 +575,7 @@ type element struct {
 // a slice literal a local (or a package-level variable) holds: a struct
 // literal by its fields (Arcane v3.2.0 registers its pprof operations over
 // a local slice of anonymous structs), any other element as a value
-// (Arcane main's SCIM /Me operations range over a []string of methods).
+// (Arcane's SCIM /Me operations range over a []string of methods).
 func (ix *index) elements(e ast.Expr, sc *scope) []element {
 	lit, csc, pkg := ix.sliceLiteral(e, sc)
 	if lit == nil {

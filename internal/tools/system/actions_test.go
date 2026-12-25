@@ -108,8 +108,8 @@ func TestUsage_ArcaneV321(t *testing.T) {
 		{system.ActionDockerInfo, []string{"gitCommit, goVersion and buildTime", "cgroup limits", "500"}, nil},
 		{system.ActionDiskUsage, []string{"unusedImagesBytes", "buildCacheBytes", "unusedVolumesBytes", "stoppedContainersBytes", "images all, volumes all, containers stopped and buildCache unused", "fails the call with 500"}, []string{"docker system df"}},
 		{system.ActionHealth, []string{"503", "status ok"}, nil},
-		{system.ActionUpgradeCheck, []string{"not that a newer version exists", "error true", "Podman Quadlet", "local Docker disabled"}, nil},
-		{system.ActionUpgrade, []string{"registry credentials", "over TCP", "alias arcane-upgrader", "label=disable", "targetVersion does not change it", "after the pull, before the upgrader starts", "409", "500"}, []string{"joins Arcane's user-defined network with the alias"}},
+		{system.ActionUpgradeCheck, []string{"not that a newer version exists", "error true", "Podman Quadlet", "local Docker disabled", "since Arcane v3.5.0, Arcane run as a Docker Swarm service", "An older Arcane or agent run as a Swarm service answers canUpgrade true"}, nil},
+		{system.ActionUpgrade, []string{"registry credentials", "over TCP", "alias arcane-upgrader", "label=disable", "targetVersion does not change it", "after the pull, before the upgrader starts", "409", "an Arcane run from a Podman Quadlet unit or, since Arcane v3.5.0, as a Docker Swarm service", "An older Arcane or agent does not refuse as a Swarm service and would replace the container of its task", "500"}, []string{"joins Arcane's user-defined network with the alias"}},
 		{system.ActionUpgradeJobStart, []string{"up to 16 at a time", "skipped_offline", "v3.2.0 and later ignore. On those older releases", "400 naming it", "409", "no environments to upgrade"}, []string{"does not answer is skipped"}},
 		{system.ActionUpgradeJobGet, []string{"pending_restart", "environmentName", "skipped_offline", "404 no upgrade job found", "system:read"}, []string{"an agent answers 400"}},
 		{system.ActionUpgradeProgress, []string{"replay true", "without restarting the instance", "last 15 minutes", "percent 100"}, nil},
@@ -144,6 +144,35 @@ func TestUsage_ArcaneV321(t *testing.T) {
 	for _, id := range []string{system.ActionStats, system.ActionMetrics} {
 		if d := spec(t, id).Description; !strings.Contains(d, "its Arcane instance's own network traffic") {
 			t.Errorf("%s description passes Arcane's network traffic off as the host's: %q", id, d)
+		}
+	}
+}
+
+// TestPruneAllParamNotes: what a prune keeps and what the cutoff of images
+// compares (image/service.go PruneImages and children/prune/service.go
+// pruneContainers at Arcane v3.5.0). Only images have an age that depends on
+// the image store.
+func TestPruneAllParamNotes(t *testing.T) {
+	notes := spec(t, system.ActionPruneAll).ParamNotes
+	for _, c := range []struct{ param, want string }{
+		{"containers.mode", "since Arcane v3.5.0 a stopped container that a Podman quadlet manages is kept"},
+		{"images", "a stopped one included, is kept"},
+		{"images", "since Arcane v3.5.0 neither is its backup image"},
+		{"images", "the base of an image that stays is not removed, but with two or more tags it loses them all"},
+		{"images.until", "compares the date the image was built, so an old image pulled a moment ago goes too"},
+		{"images.until", "when each tag was stored on the host"},
+	} {
+		note := notes[c.param].Description
+		if !strings.Contains(strings.ToLower(note), strings.ToLower(c.want)) {
+			t.Errorf("%s note lacks %q: %s", c.param, c.want, note)
+		}
+		if r := d47(note); r >= 0 {
+			t.Errorf("%s note has %q, outside D47 text", c.param, r)
+		}
+	}
+	for _, param := range []string{"containers.until", "networks.until", "buildCache.until"} {
+		if note := notes[param].Description; note == "" || strings.Contains(note, "image") {
+			t.Errorf("%s note = %q, want the cutoff without the image store", param, note)
 		}
 	}
 }
