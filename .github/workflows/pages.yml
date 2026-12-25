@@ -31,6 +31,11 @@ on:
       - "llms-full.txt"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
+    inputs:
+      indexnow_all:
+        description: "Tell IndexNow about every page, not only the changed ones"
+        type: boolean
+        default: false
 
 # Workflow-wide: a read token and nothing else. The build job runs
 # third-party code (pnpm install), so the Pages credential and the OIDC
@@ -48,6 +53,8 @@ jobs:
     name: Build docs
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      indexnow_urls: ${{ steps.indexnow.outputs.urls }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -78,6 +85,17 @@ jobs:
       - run: pnpm run check
         working-directory: site
 
+      # Compares with the site now live, so it goes before the deploy. A
+      # failure here does not stop the deploy: with no manifest in this build,
+      # the next one sends every page.
+      - name: List the changed pages for IndexNow
+        id: indexnow
+        continue-on-error: true
+        run: node scripts/indexnow.mjs list
+        working-directory: site
+        env:
+          INDEXNOW_ALL: ${{ inputs.indexnow_all }}
+
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
         with:
           path: site/dist
@@ -103,6 +121,31 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
+
+  # Tells IndexNow (Bing, Yandex and others) which pages changed. A refusal is
+  # a warning on the run (site/scripts/indexnow.mjs), and without the secret
+  # the step is skipped. The job holds the key, so it installs nothing and runs
+  # that one script, which needs only the runner's own Node. A list that was
+  # not sent, or whose run was cancelled after its deploy, is not sent again
+  # by the next one: dispatch this workflow with indexnow_all.
+  indexnow:
+    name: Tell IndexNow
+    needs: [build, deploy]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    env:
+      INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Send the changed pages
+        if: env.INDEXNOW_KEY != ''
+        run: node site/scripts/indexnow.mjs submit
+        env:
+          URLS: ${{ needs.build.outputs.indexnow_urls }}
 
   # GitHub Pages lets a site set none of its own response headers, so the
   # security headers (Content-Security-Policy with frame-ancestors,

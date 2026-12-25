@@ -435,6 +435,53 @@ func TestWorkflows_PushToMain_NeedsNoSetup(t *testing.T) {
 	}
 }
 
+// TestPages_IndexNow_ListsBeforeTheDeployAndSendsAfter: every break here is
+// silent. A list made after the upload leaves its manifest out of the site,
+// one sent before the deploy names pages that are not live, and a value that
+// is not handed on is an empty list.
+func TestPages_IndexNow_ListsBeforeTheDeployAndSendsAfter(t *testing.T) {
+	type job struct {
+		Needs   any               `yaml:"needs"`
+		Outputs map[string]string `yaml:"outputs"`
+		Steps   []struct {
+			ID     string `yaml:"id"`
+			ciStep `yaml:",inline"`
+		} `yaml:"steps"`
+	}
+	var wf struct {
+		Jobs struct {
+			Build    job `yaml:"build"`
+			IndexNow job `yaml:"indexnow"`
+		} `yaml:"jobs"`
+	}
+	load(t, ".github/workflows/pages.yml", &wf)
+	list, upload := -1, -1
+	for i, s := range wf.Jobs.Build.Steps {
+		if s.ID == "indexnow" {
+			list = i
+			if s.Env["INDEXNOW_ALL"] != "${{ inputs.indexnow_all }}" {
+				t.Errorf("the list does not read the dispatch input: %q", s.Env)
+			}
+		}
+		if strings.HasPrefix(s.Uses, "actions/upload-pages-artifact@") {
+			upload = i
+		}
+	}
+	if list < 0 || upload < list {
+		t.Errorf("the list is step %d and the upload step %d, want the list first", list, upload)
+	}
+	if got := wf.Jobs.Build.Outputs["indexnow_urls"]; got != "${{ steps.indexnow.outputs.urls }}" {
+		t.Errorf("build gives indexnow_urls = %q", got)
+	}
+	if got := fmt.Sprint(wf.Jobs.IndexNow.Needs); got != "[build deploy]" {
+		t.Errorf("indexnow needs %s, want [build deploy]", got)
+	}
+	steps := wf.Jobs.IndexNow.Steps
+	if got := steps[len(steps)-1].Env["URLS"]; got != "${{ needs.build.outputs.indexnow_urls }}" {
+		t.Errorf("indexnow sends %q", got)
+	}
+}
+
 // TestSetupProblems_UnguardedJobs_Named tries the rule on jobs no workflow
 // here has.
 func TestSetupProblems_UnguardedJobs_Named(t *testing.T) {

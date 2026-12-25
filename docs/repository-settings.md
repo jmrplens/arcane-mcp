@@ -286,10 +286,16 @@ gh api -X POST "repos/$R/environments/sonar-forks/deployment-branch-policies" -f
 If the variable was set after the first push to `main`, publish the site with
 `gh workflow run pages.yml -R "$R"`.
 
+After a deploy, `pages.yml` tells IndexNow which pages changed when the
+repository has the secret `INDEXNOW_KEY`
+([GOVERNANCE.md](../GOVERNANCE.md#secrets-and-credentials)); without it that
+step is skipped. `gh secret set INDEXNOW_KEY -R "$R"` asks for the value.
+
 Check:
 
 ```bash
 gh variable get PAGES_ENABLED -R "$R"
+gh secret list -R "$R"
 gh api "repos/$R/pages" --jq .build_type
 gh api "repos/$R/environments" --jq '.environments[].name'
 for name in github-pages release sonar-forks; do

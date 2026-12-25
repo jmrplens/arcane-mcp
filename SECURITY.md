@@ -531,12 +531,13 @@ documentation.
   (`test/e2e/.estate.json`, `test/e2e/.edge.env`) are git-ignored, and test
   fixtures carry invented values. The only fixed logins are the throwaway
   defaults of local test containers.
-- The workflows read four GitHub Actions secrets, the same ones
-  gitlab-mcp-server uses for the same channels: `DOCKERHUB_USERNAME` and
+- The workflows read five GitHub Actions secrets, the same ones
+  gitlab-mcp-server uses for the same purposes: `DOCKERHUB_USERNAME` and
   `DOCKERHUB_TOKEN` (the image on Docker Hub), `TAP_DEPLOY_KEY_B64` (the
-  Homebrew tap) and `WINGET_TOKEN` (winget pull requests). While one is not
+  Homebrew tap), `WINGET_TOKEN` (winget pull requests) and `INDEXNOW_KEY`
+  (telling search engines which pages of the site changed). While one is not
   defined, the job that reads it skips that part (Docker Hub, the tap,
-  winget). npm, PyPI, NuGet
+  winget, IndexNow). npm, PyPI, NuGet
   and the MCP Registry take the release workflow's OIDC identity, and signing
   is keyless, so neither needs a stored token. What each secret is, who can read it and how
   it is rotated is in

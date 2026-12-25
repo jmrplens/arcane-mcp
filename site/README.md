@@ -9,7 +9,7 @@ by `.github/workflows/pages.yml`.
 cd site
 pnpm install
 pnpm run dev      # http://localhost:4321/arcane-mcp/
-pnpm test         # the tests of src/lib
+pnpm test         # the tests of src/lib and of scripts/indexnow.mjs
 pnpm run build    # parity checks, then the static site in dist/ (needs the network, see "Structured data")
 pnpm run check    # after a build: the built pages (see "Checks")
 ```
@@ -38,6 +38,7 @@ Node 26 (see `.node-version`) and pnpm (the version in `package.json`'s
 | `scripts/check-i18n-parity.mjs` | Fails the build when a page lacks its twin |
 | `scripts/check-home.mjs` | Fails the build when the two landing pages are not twins, or have a number typed by hand |
 | `scripts/check-dist.mjs` | Checks the built pages |
+| `scripts/indexnow.mjs` | Tells search engines which pages a deploy changed (see "IndexNow") |
 
 ## Rules for pages
 
@@ -226,7 +227,7 @@ engine makes of it: for that, paste a page in
 
 | Command | Holds |
 | --- | --- |
-| `pnpm test` | The code in `src/lib` |
+| `pnpm test` | The code in `src/lib`, and `scripts/indexnow.mjs` |
 | `pnpm run build` | Page parity, twin landing pages with no typed number, links and anchors, figures that exist |
 | `pnpm run check` | On `dist/`: headings, names of links and buttons, a twin per page, script policies, structured data (`scripts/check-dist.mjs`), and valid HTML whose ARIA references, `for` and `list` name ids that exist (`html-validate`) |
 | `make check` | Figures, tool reference, action IDs, code blocks and links between languages, contrast |
@@ -238,6 +239,24 @@ may have changed since. The rules that
 `no-redundant-role`: a stacked table restates its roles because `display:
 block` takes them away. It turns on `no-missing-references`, which the
 recommended set leaves out.
+
+## IndexNow
+
+After a deploy, `pages.yml` tells [IndexNow](https://www.indexnow.org/) (Bing,
+Yandex and others) which pages are new, changed or gone.
+`scripts/indexnow.mjs` compares the build with the site live before the deploy,
+through `indexnow.json`, a file each deploy publishes with a digest of every
+page in the sitemap. The digest is of the page's Markdown twin without its
+date, so a new asset or a change in the maintainer's document sends nothing.
+With no live file to compare with, every page is sent.
+
+A refusal is a warning on the run and never fails the deploy. The next run does
+not send that list again, nor the one of a run cancelled after its deploy; to
+send every page:
+
+```bash
+gh workflow run pages.yml -f indexnow_all=true
+```
 
 ## Header and menu
 

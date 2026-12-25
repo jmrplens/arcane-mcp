@@ -79,10 +79,11 @@ check them.
 ## Secrets and credentials
 
 The project's automation uses the credentials below. The stored ones are the
-same secrets gitlab-mcp-server uses for the same channels, and are kept in the
-repository's `release` environment, which only the release jobs of a tag push
-enter. While one is not defined, the job that reads it skips that part and the
-rest of the release goes on. Publishing
+same secrets gitlab-mcp-server uses for the same purposes. Those of a release
+are kept in the repository's `release` environment, which only the release jobs
+of a tag push enter; `INDEXNOW_KEY` is a secret of the repository. While one is
+not defined, the job that reads it skips that part and the rest of the run goes
+on. Publishing
 to npm, PyPI, nuget.org and the MCP Registry needs none, since each trusts the
 release workflow's OIDC identity, signing is keyless, and the image reaches
 GHCR with the job's own token.
@@ -92,12 +93,12 @@ GHCR with the job's own token.
 | `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN` | The Docker Hub account and an access token that pushes the image and its description | The `build` and `sign-attest` jobs of `publish-image.yml`, called by `release.yml` |
 | `TAP_DEPLOY_KEY_B64` | The private half of a deploy key with write access to `jmrplens/homebrew-tap` | The `homebrew` job of `publish-homebrew.yml`, called by `release.yml` |
 | `WINGET_TOKEN` | A GitHub token of the maintainer's that pushes branches to the `jmrplens/winget-pkgs` fork and opens pull requests against `microsoft/winget-pkgs` | The `submit` job of `publish-winget.yml`, called by `release.yml` |
+| `INDEXNOW_KEY` | The key that lets the site tell IndexNow (Bing, Yandex and others) which pages changed. It opens nothing else, and the protocol makes it public: `docs.jmrp.io` serves it in a file at its root, from another repository | The `indexnow` job of `pages.yml` |
 | None: not stored | A short-lived SonarCloud token that can only analyse this project. SonarCloud issues it to each run in exchange for the job's GitHub OIDC token | The `sonarcloud` jobs of `sonar.yml` and, for a fork's pull request, `sonar-fork.yml`. Neither runs code of the repository or of the fork |
 
 gitlab-mcp-server's other secrets have no counterpart here: arcane-mcp's
-release pushes no version stamp to `main` (`RELEASE_DEPLOY_KEY_B64`), has no
-GitLab.com mirror (`GITLAB_MIRROR_SSH_KEY`, `GITLAB_API_TOKEN`), and its site
-sends no IndexNow ping (`INDEXNOW_KEY`).
+release pushes no version stamp to `main` (`RELEASE_DEPLOY_KEY_B64`) and has no
+GitLab.com mirror (`GITLAB_MIRROR_SSH_KEY`, `GITLAB_API_TOKEN`).
 
 - **Storage.** A secret is kept as an encrypted GitHub Actions secret and
   nowhere in the tree. Once set, GitHub shows its value to no one; it hands it
@@ -118,6 +119,9 @@ sends no IndexNow ping (`INDEXNOW_KEY`).
   new credential where it comes from, set it with
   `gh secret set <NAME> --env release`, run the job
   that reads it or rehearse the release, and only then revoke the old one.
+  `INDEXNOW_KEY` is set without `--env release`, once the root of
+  `docs.jmrp.io` serves the new key's file; removing the old file revokes the
+  old key, for gitlab-mcp-server too.
 - **Revocation.** A credential is revoked where it was issued (a deploy key in
   the settings of the repository it opens, a token on Docker Hub or GitHub),
   not only deleted here, since deleting the secret leaves any copy
