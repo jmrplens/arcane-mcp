@@ -30,22 +30,29 @@ func auditCheckouts(wf *workflowFile, pol policy, used map[string]bool) (finding
 				fork = true
 				findings = append(findings, auditForkCheckout(wf.path, j, s, pol)...)
 			}
-			if v, ok := s.with["persist-credentials"]; ok && v.value == "false" {
-				continue
-			}
-			if _, ok := pol.checkoutCredentials[key]; ok {
-				used[key] = true
-				continue
-			}
-			findings = append(findings, finding{file: wf.path, line: s.line, rule: ruleCheckout, msg: fmt.Sprintf(
-				"job %s: actions/checkout must set persist-credentials: false, or the job's token stays in .git/config for every later step (a job that pushes with it is declared in policy.go with its reason)", j.id,
-			)})
+			findings = append(findings, auditCredentials(wf.path, j, s, pol, used)...)
 		}
 		if _, ok := pol.forkCheckouts[key]; ok && fork {
 			used[forkKey(key)] = true
 		}
 	}
 	return findings, count
+}
+
+// auditCredentials requires a checkout step not to leave the job's token
+// behind, unless pol.checkoutCredentials names its job.
+func auditCredentials(path string, j *job, checkout *step, pol policy, used map[string]bool) []finding {
+	if v, ok := checkout.with["persist-credentials"]; ok && v.value == "false" {
+		return nil
+	}
+	key := exceptionKey(path, j.id)
+	if _, ok := pol.checkoutCredentials[key]; ok {
+		used[key] = true
+		return nil
+	}
+	return []finding{{file: path, line: checkout.line, rule: ruleCheckout, msg: fmt.Sprintf(
+		"job %s: actions/checkout must set persist-credentials: false, or the job's token stays in .git/config for every later step (a job that pushes with it is declared in policy.go with its reason)", j.id,
+	)}}
 }
 
 // forkKey is where used records that a job needs its forkCheckouts entry,

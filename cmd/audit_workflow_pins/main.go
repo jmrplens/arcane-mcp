@@ -173,6 +173,10 @@ import (
 
 const toolName = "audit_workflow_pins"
 
+// policyFile is what a finding about a declared exception names: the file of
+// this package that declares it.
+const policyFile = "policy.go"
+
 // The rules, as findings name them.
 const (
 	rulePin         = "pin"
@@ -289,7 +293,7 @@ func auditRepo(dir string, pol policy) (report, error) {
 	for _, key := range sortedKeys(pol.checkoutCredentials) {
 		if !used[key] {
 			rep.findings = append(rep.findings, finding{
-				file: "policy.go", rule: ruleCheckout,
+				file: policyFile, rule: ruleCheckout,
 				msg: fmt.Sprintf("checkoutCredentials declares %s, which no checkout needs: remove it", key),
 			})
 		}
@@ -297,7 +301,7 @@ func auditRepo(dir string, pol policy) (report, error) {
 	for _, key := range sortedKeys(pol.forkCheckouts) {
 		if !used[forkKey(key)] {
 			rep.findings = append(rep.findings, finding{
-				file: "policy.go", rule: ruleCheckout,
+				file: policyFile, rule: ruleCheckout,
 				msg: fmt.Sprintf("forkCheckouts declares %s, which checks out no fork's tree: remove it", key),
 			})
 		}
@@ -305,7 +309,7 @@ func auditRepo(dir string, pol policy) (report, error) {
 	for _, key := range sortedKeys(pol.taggedImages) {
 		if !used[key] {
 			rep.findings = append(rep.findings, finding{
-				file: "policy.go", rule: ruleImage,
+				file: policyFile, rule: ruleImage,
 				msg: fmt.Sprintf("taggedImages declares %s, which no credentialed job runs: remove it", key),
 			})
 		}
