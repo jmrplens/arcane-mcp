@@ -428,6 +428,23 @@ func checkUploadPyPISteps(t *testing.T, steps []step) (checkedOut, downloaded, c
 	return checkedOut, downloaded, checked, published
 }
 
+// TestCI_PyPIUploadTools_InstalledOnEveryRun: ci.yml installs the upload's
+// lock with the script that uploads, on every run (the release gate included),
+// with a read token and no secret. TestCIVerdict_NeedsEveryJob makes the
+// verdict wait for it.
+func TestCI_PyPIUploadTools_InstalledOnEveryRun(t *testing.T) {
+	var wf ciWorkflow
+	load(t, ".github/workflows/ci.yml", &wf)
+	job := wf.Jobs["pypi-upload-tools"]
+	if job.If != "" || job.Permissions != nil || writes(wf.Permissions) || job.Environment != nil || len(job.Env) != 0 {
+		t.Errorf("pypi-upload-tools: if %q, permissions %v, environment %v, env %v: it runs always and holds nothing", job.If, job.Permissions, job.Environment, job.Env)
+	}
+	if len(job.Steps) != 2 || !strings.HasPrefix(job.Steps[0].Uses, "actions/checkout@") ||
+		job.Steps[1].Run != "bash scripts/upload-pypi.sh --install-only" || job.Steps[1].If != "" || len(job.Steps[1].Env) != 0 {
+		t.Errorf("pypi-upload-tools runs %+v, want a checkout and the upload script's install", job.Steps)
+	}
+}
+
 // TestUploadPyPI_Script_RefusesBeforeAnyTool holds scripts/upload-pypi.sh's
 // checks that run before it installs anything: the wheel directory must hold
 // exactly the six wheels of the version, and an upload needs the job's OIDC
@@ -490,9 +507,11 @@ func TestUploadPyPI_Script_RefusesBeforeAnyTool(t *testing.T) {
 		{"a stray file", nil, []string{wheels(t, append(slices.Clone(six), "notes.txt")...), version, "--dry-run"}, 1, "notes.txt"},
 		{"a hidden file", nil, []string{wheels(t, append(slices.Clone(six), ".attestation")...), version, "--dry-run"}, 1, ".attestation"},
 		{"six wheels reach the install", identity, []string{wheels(t, six...), version}, 1, "/nonexistent"},
+		{"the tools alone fail with their lock", nil, []string{"--install-only"}, 1, "/nonexistent"},
+		{"the tools alone take nothing else", identity, []string{"--install-only", wheels(t, six...), version}, 2, "Usage"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			if c.name == "six wheels reach the install" && runtime.GOOS == "windows" {
+			if c.out == "/nonexistent" && runtime.GOOS == "windows" {
 				// The venv the script makes keeps its python in Scripts\ there;
 				// the upload runs on the Linux runner only.
 				t.Skip("the release uploads to PyPI from Linux only")

@@ -5,6 +5,7 @@
     "no-deprecated-attr": "off",
     "no-implicit-button-type": "off",
     "no-inline-style": "off",
+    "no-missing-references": "error",
     "no-redundant-role": "off",
     "presentation-role-style": "off",
     "text-content": "off",

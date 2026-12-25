@@ -314,9 +314,11 @@ most container setups a proxy ends TLS and the process cannot see it.
 
 Every pull request and every push to `main` checks each lockfile that git
 tracks against OSV.dev, and a weekly run does it again for the source, the
-binaries and the image, since an advisory can appear in a week without
-changes. An advisory can be set aside only with a reason and a date at most
-six months ahead, and one for a malicious package never can.
+binaries and two images, the published one and the one `main` would build,
+since an advisory can appear in a week without changes and a fix on `main`
+does not reach an image already published. An advisory can be set aside only
+with a reason and a date at most six months ahead, and one for a malicious
+package never can.
 
 ## D54: The major version follows Arcane's
 

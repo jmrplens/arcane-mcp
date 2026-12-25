@@ -60,6 +60,8 @@ const PAGES = [
 	"https://glama.ai/mcp/servers/jmrplens/arcane-mcp",
 	"https://lobehub.com/mcp/jmrplens-arcane-mcp",
 	"https://grok-build.directory/plugins/arcane-mcp",
+	"https://pkg.go.dev/github.com/jmrplens/arcane-mcp/v3",
+	`https://mcptoplist.com/server/${encodeURIComponent(REGISTRY_NAME)}`,
 ];
 
 const KEYWORDS = "Model Context Protocol, MCP, Arcane, Docker, Docker Compose, Podman, AI assistants, self-hosting";

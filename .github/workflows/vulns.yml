@@ -2,10 +2,12 @@
 # databases since the last push, when nobody pushes. ci.yml runs govulncheck
 # and the OSV scan on every change too; this workflow asks again on a quiet
 # week, and adds what ci.yml does not run: govulncheck over the release's
-# binaries as they are built (stripped, every platform) and Trivy over the
-# container image built from this commit.
+# binaries as they are built (stripped, every platform) and Trivy over two
+# container images: the published one, for both of its platforms, and the one
+# built from this commit.
 #
-# Read-only and credential-free: nothing is pushed, signed or uploaded.
+# Read-only and credential-free: nothing is pushed, signed or uploaded, and
+# the published image is read from its registry without a login.
 # Tools are pinned releases checked against their SHA-256 before they run
 # (Trivy is downloaded by hand, never through Aqua's actions, whose tags were
 # force-pushed in GHSA-69fq-xp46-6x23); bump a version with its digest, from
@@ -77,8 +79,11 @@ jobs:
       - name: Scan the lockfiles
         run: OSV_SCANNER="$RUNNER_TEMP/osv-scanner" bash scripts/osv-scan.sh
 
+  # Two images: the one people pull, which nothing else looks at again once it
+  # is published, and the one main would build now. Either can be affected
+  # while the other is clean, so each is judged whatever the other gave.
   image:
-    name: Container image (Trivy)
+    name: Container images (Trivy)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -88,12 +93,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      # The runner's own Docker builds the image for linux/amd64 from the
-      # Dockerfile as the release builds it (its base images are pinned by
-      # digest); nothing is pushed.
-      - name: Build the image
-        run: docker build --tag arcane-mcp:scan --build-arg VERSION=scan .
       - name: Trivy ${{ env.TRIVY_VERSION }}
+        id: trivy
         run: |
           set -euo pipefail
           tarball="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
@@ -101,9 +102,22 @@ jobs:
             "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/${tarball}"
           echo "${TRIVY_SHA256}  $RUNNER_TEMP/$tarball" | sha256sum -c -
           tar -xzf "$RUNNER_TEMP/$tarball" -C "$RUNNER_TEMP" trivy
+      # The tag is resolved to its digest and both platforms are scanned under
+      # the policy of the last step; the job's summary names each digest and
+      # its verdict. A registry that does not answer fails the step.
+      - name: Scan the published image
+        run: TRIVY_BIN="$RUNNER_TEMP/trivy" bash scripts/scan-published-image.sh ghcr.io/jmrplens/arcane-mcp:latest
+      # The runner's own Docker builds the image for linux/amd64 from the
+      # Dockerfile as the release builds it (its base images are pinned by
+      # digest); nothing is pushed.
+      - name: Build the image from this commit
+        id: build
+        if: ${{ !cancelled() && steps.trivy.outcome == 'success' }}
+        run: docker build --tag arcane-mcp:scan --build-arg VERSION=scan .
       # The distroless OS packages and the Go binary's modules; fixed
       # vulnerabilities of medium severity and above fail the job.
-      - name: Scan the image
+      - name: Scan the image from this commit
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
           "$RUNNER_TEMP/trivy" image --exit-code 1 --ignore-unfixed --scanners vuln \
             --severity MEDIUM,HIGH,CRITICAL --no-progress arcane-mcp:scan

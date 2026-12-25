@@ -169,7 +169,7 @@ test("code in an aside only gets the prefix of the quote", () => {
 	);
 });
 
-test("a twin opens with its page,and its links work away from the site", () => {
+test("a twin opens with its page, and its links work away from the site", () => {
 	const text = twin({
 		title: "T",
 		description: "%%actions%% actions",

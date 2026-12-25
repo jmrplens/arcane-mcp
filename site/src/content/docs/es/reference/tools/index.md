@@ -13,7 +13,7 @@ arcane-mcp expone **549 acciones en 55 dominios** para Arcane v3.5.0. La página
 
 Los títulos y las descripciones son los del propio Arcane, tomados de su documento OpenAPI o de las acciones escritas a mano en este servidor, y se mantienen en inglés.
 
-| Dominio | Acciones | Lectura | Escritura | Destructivas | Meta-herramienta |
+| Dominio | Total | Leen | Escriben | Destruyen | Meta-herramienta |
 | --- | ---: | ---: | ---: | ---: | --- |
 | [`activity`](/arcane-mcp/es/reference/tools/activity/) | 4 | 2 | 1 | 1 | `arcane_activity` |
 | [`api_key`](/arcane-mcp/es/reference/tools/api_key/) | 8 | 3 | 2 | 3 | `arcane_api_key` |

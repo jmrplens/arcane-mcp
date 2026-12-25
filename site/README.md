@@ -228,7 +228,7 @@ engine makes of it: for that, paste a page in
 | --- | --- |
 | `pnpm test` | The code in `src/lib` |
 | `pnpm run build` | Page parity, twin landing pages with no typed number, links and anchors, figures that exist |
-| `pnpm run check` | On `dist/`: headings, names of links and buttons, a twin per page, script policies, structured data (`scripts/check-dist.mjs`), and valid HTML (`html-validate`) |
+| `pnpm run check` | On `dist/`: headings, names of links and buttons, a twin per page, script policies, structured data (`scripts/check-dist.mjs`), and valid HTML whose ARIA references, `for` and `list` name ids that exist (`html-validate`) |
 | `make check` | Figures, tool reference, action IDs, code blocks and links between languages, contrast |
 
 CI's `site` job runs the first three on every pull request. `pages.yml` runs
@@ -236,7 +236,8 @@ CI's `site` job runs the first three on every pull request. `pages.yml` runs
 may have changed since. The rules that
 `.htmlvalidate.json` turns off are about markup that Starlight writes, except
 `no-redundant-role`: a stacked table restates its roles because `display:
-block` takes them away.
+block` takes them away. It turns on `no-missing-references`, which the
+recommended set leaves out.
 
 ## Header and menu
 

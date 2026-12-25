@@ -280,6 +280,21 @@ jobs:
       - name: Scan the lockfiles
         run: OSV_SCANNER="$RUNNER_TEMP/osv-scanner" bash scripts/osv-scan.sh
 
+  # The tools that upload to PyPI, installed from their hash-pinned lock by the
+  # script and the runner's python3 that a release uses. A release needs them
+  # only after its GitHub release is published, so a lock that does not install
+  # has to fail here first. Nothing is uploaded and there is no identity.
+  pypi-upload-tools:
+    name: PyPI upload tools install
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Install the hash-pinned tools
+        run: bash scripts/upload-pypi.sh --install-only
+
   # One result for the whole workflow, so a ruleset requires this check
   # instead of a list of names. It needs every other job (test/release fails
   # on one left out) and passes when each of them did. The jobs that judge
@@ -302,6 +317,7 @@ jobs:
       - lint
       - govulncheck
       - dependency-vulns
+      - pypi-upload-tools
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

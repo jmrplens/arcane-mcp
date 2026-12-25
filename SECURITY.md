@@ -502,13 +502,19 @@ documentation.
   its reason and a review date at most six months ahead, after which it blocks
   again. A second pass honours no allow list and fails on any malicious-package
   (`MAL-`) advisory, which is never set aside: the package is removed. `make
-  check-dependency-vulns` runs the same scan locally (D53).
+  check-dependency-vulns` runs the same scan locally (D53). The pip lock is
+  also installed on each of those runs, hashes required, as a release
+  installs it.
 - **Every week.** `.github/workflows/vulns.yml` (Mondays, read-only, no
   credential) asks again when nobody pushes: `govulncheck` over the source and
   over the six release binaries as the release builds them, the OSV scan, and
-  Trivy, a pinned release checked against its SHA-256, over the container
-  image built from the commit, failing on a fixed vulnerability of medium
-  severity or above in its packages or the binary's modules (D53).
+  Trivy, a pinned release checked against its SHA-256, over two container
+  images: the published `ghcr.io/jmrplens/arcane-mcp:latest`, resolved to its
+  digest, for linux/amd64 and linux/arm64 (`scripts/scan-published-image.sh`),
+  and the one built from the commit for linux/amd64. Each fails on a fixed
+  vulnerability of medium severity or above in its packages or the binary's
+  modules, and a published image that could not be read fails as not judged
+  (D53).
 - **Dependabot security updates** and vulnerability alerts are part of the
   repository's settings
   ([docs/repository-settings.md](docs/repository-settings.md)): an advisory

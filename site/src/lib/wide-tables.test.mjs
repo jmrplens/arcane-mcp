@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { classify, rehypeWideTables } from "./wide-tables.mjs";
@@ -26,6 +27,17 @@ test("a table wider than the column stacks at every width", () => {
 	// 720 px less one gap of 24 is 92.8 characters, 24 of them for the prose.
 	assert.equal(classify([["A", "B"], ["x".repeat(68), prose]]), "narrow");
 	assert.equal(classify([["A", "B"], ["x".repeat(69), prose]]), "always");
+});
+
+test("the table of domains keeps its columns on a desktop in both languages", () => {
+	for (const locale of ["", "es/"]) {
+		const page = new URL(`../content/docs/${locale}reference/tools/index.md`, import.meta.url);
+		const text = readFileSync(page, "utf8").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[`*]/g, "");
+		const rows = [...text.matchAll(/^\| (.+) \|$/gm)].map(([, row]) => row.split(" | "));
+		assert.ok(rows.length > 50, `${locale}: ${rows.length} rows`);
+		// The second row is the one of dashes.
+		assert.equal(classify(rows.toSpliced(1, 1)), "narrow", `${locale}reference/tools/`);
+	}
 });
 
 const element = (tagName, ...children) => ({ type: "element", tagName, properties: {}, children });

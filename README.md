@@ -149,13 +149,7 @@ Everything else is at **[docs.jmrp.io/arcane-mcp](https://docs.jmrp.io/arcane-mc
 <!-- One paragraph per group, inside a div as at the top. Each group's title
      ends in a <br>: without it the title is the first word of its paragraph,
      and on a narrow screen it wraps in among the badges instead of standing
-     above them.
-
-     Left out until the page each one links to exists. On 2026-12-25 pkg.go.dev
-     and MCP Toplist answered 404 for this server:
-[![Go Reference](https://pkg.go.dev/badge/github.com/jmrplens/arcane-mcp/v3.svg)](https://pkg.go.dev/github.com/jmrplens/arcane-mcp/v3)
-[![MCP Toplist](https://mcptoplist.com/badge/io.github.jmrplens%2Farcane-mcp.svg)](https://mcptoplist.com/server/io.github.jmrplens%2Farcane-mcp)
--->
+     above them. -->
 <div align="center">
 
 **Packages**<br>
@@ -167,12 +161,14 @@ Everything else is at **[docs.jmrp.io/arcane-mcp](https://docs.jmrp.io/arcane-mc
 [![GitHub Container Registry](https://img.shields.io/badge/ghcr.io-jmrplens%2Farcane--mcp-2496ED?style=flat&logo=github&logoColor=white)](https://github.com/jmrplens/arcane-mcp/pkgs/container/arcane-mcp)
 [![Docker Hub](https://img.shields.io/docker/v/jmrplens/arcane-mcp?sort=semver&style=flat&logo=docker&logoColor=white&label=Docker%20Hub)](https://hub.docker.com/r/jmrplens/arcane-mcp)
 [![Docker pulls](https://img.shields.io/docker/pulls/jmrplens/arcane-mcp?style=flat&logo=docker&logoColor=white&label=Docker%20pulls)](https://hub.docker.com/r/jmrplens/arcane-mcp)
+[![Go Reference](https://pkg.go.dev/badge/github.com/jmrplens/arcane-mcp/v3.svg)](https://pkg.go.dev/github.com/jmrplens/arcane-mcp/v3)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 **Directories**<br>
 [![Glama MCP Score](https://glama.ai/mcp/servers/jmrplens/arcane-mcp/badges/score.svg)](https://glama.ai/mcp/servers/jmrplens/arcane-mcp)
 [![LobeHub](https://lobehub.com/badge/mcp/jmrplens-arcane-mcp)](https://lobehub.com/mcp/jmrplens-arcane-mcp)
 [![Grok Build Directory](https://img.shields.io/badge/Grok_Build-Directory-000000?style=flat)](https://grok-build.directory/plugins/arcane-mcp)
+[![MCP Toplist](https://mcptoplist.com/badge/io.github.jmrplens%2Farcane-mcp.svg)](https://mcptoplist.com/server/io.github.jmrplens%2Farcane-mcp)
 
 </div>
 

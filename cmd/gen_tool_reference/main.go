@@ -217,7 +217,10 @@ var locales = []locale{
 		indexIntro: func(actions, domains int, version string) string {
 			return fmt.Sprintf("arcane-mcp expone **%d acciones en %d dominios** para Arcane %s. La página de cada dominio empieza con para qué sirve el dominio y unas preguntas de ejemplo donde están escritas, y recoge todas sus acciones con una línea de comportamiento (si leen o escriben, si son idempotentes o destructivas y el acceso que necesitan), una tabla de sus parámetros (tipo, si es obligatorio, valor por defecto o valores admitidos, y lo que significan), una llamada de ejemplo y los siguientes pasos donde están escritos, la herramienta que las alcanza en las superficies meta e individual, las rutas de Arcane que cubren y lo que Arcane exige a la credencial que las llama: los permisos y dónde deben concederse, los roles predefinidos que los tienen, las credenciales que pueden funcionar y lo que su manejador comprueba además de la ruta. En la superficie dinámica, la predeterminada, todas se ejecutan con `arcane_execute_action` y su ID canónico.\n\nLos títulos y las descripciones son los del propio Arcane, tomados de su documento OpenAPI o de las acciones escritas a mano en este servidor, y se mantienen en inglés.", actions, domains, version)
 		},
-		indexColumns: [6]string{"Dominio", "Acciones", "Lectura", "Escritura", "Destructivas", "Meta-herramienta"},
+		// Short words: with longer ones the table is wider than its column on a
+		// desktop, and it stacks (site/src/lib/wide-tables.test.mjs) or scrolls.
+		// The last column is as wide as arcane_federated_credential.
+		indexColumns: [6]string{"Dominio", "Total", "Leen", "Escriben", "Destruyen", "Meta-herramienta"},
 		domainDescription: func(domain string, n int) string {
 			return fmt.Sprintf("Las %d acciones de arcane-mcp del dominio %s.", n, domain)
 		},

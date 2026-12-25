@@ -7,6 +7,11 @@
 #
 # Usage:
 #   scripts/upload-pypi.sh <wheel-dir> <version> [--dry-run]
+#   scripts/upload-pypi.sh --install-only
+#
+# --install-only is the install of step 2 and nothing else: the tools start
+# and say their version. ci.yml runs it on every change, so a lock that no
+# longer installs is found before a release needs it.
 #
 # release.yml's upload-pypi job runs it on the wheels publish-pypi.yml built,
 # validated and recorded the SHA-256 of (D37's handoff: the job holds the
@@ -48,7 +53,34 @@ REQUEST_URL="${ACTIONS_ID_TOKEN_REQUEST_URL:-}"
 REQUEST_TOKEN="${ACTIONS_ID_TOKEN_REQUEST_TOKEN:-}"
 unset ACTIONS_ID_TOKEN_REQUEST_URL ACTIONS_ID_TOKEN_REQUEST_TOKEN PYPI_TOKEN TWINE_PASSWORD TWINE_USERNAME
 
-USAGE="Usage: $0 <wheel-dir> <version> [--dry-run]"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# UPLOAD_PYPI_REQUIREMENTS exists for test/release only (a path that cannot
+# be installed, so a test stops before any network). No workflow sets it; the
+# lock is always the one committed beside the script.
+REQUIREMENTS="${UPLOAD_PYPI_REQUIREMENTS:-$ROOT/.github/requirements/pypi-upload.txt}"
+
+# install_tools puts the hash-pinned tools in a venv of the runner's python3
+# and names its interpreter in PY.
+install_tools() {
+  VENVDIR="$(mktemp -d)"
+  trap 'rm -rf "$VENVDIR"' EXIT
+  python3 -m venv "$VENVDIR/venv"
+  PY="$VENVDIR/venv/bin/python"
+  "$PY" -m pip install --require-hashes --only-binary :all: --quiet --disable-pip-version-check -r "$REQUIREMENTS"
+}
+
+USAGE="Usage: $0 <wheel-dir> <version> [--dry-run] | --install-only"
+if [ "${1:-}" = --install-only ]; then
+  if [ $# -ne 1 ]; then
+    echo "$USAGE" >&2
+    exit 2
+  fi
+  install_tools
+  "$PY" -m twine --version
+  "$PY" -m pypi_attestations --version
+  echo "upload-pypi: the hash-pinned tools install and start; nothing was checked, signed, minted or uploaded"
+  exit 0
+fi
 WHEELDIR="${1:?$USAGE}"
 VERSION="${2:?$USAGE}"
 shift 2
@@ -68,11 +100,6 @@ case "$VERSION" in
     ;;
 esac
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-# UPLOAD_PYPI_REQUIREMENTS exists for test/release only (a path that cannot
-# be installed, so a test stops before any network). No workflow sets it; the
-# lock is always the one committed beside the script.
-REQUIREMENTS="${UPLOAD_PYPI_REQUIREMENTS:-$ROOT/.github/requirements/pypi-upload.txt}"
 UPLOAD_URL="https://upload.pypi.org/legacy/"
 AUDIENCE_URL="https://pypi.org/_/oidc/audience"
 MINT_URL="https://pypi.org/_/oidc/mint-token"
@@ -114,12 +141,8 @@ if [ "${#WHEELS[@]}" -ne 6 ]; then
   exit 1
 fi
 
-# 2. The hash-pinned tools, in a venv of the runner's python3.
-VENVDIR="$(mktemp -d)"
-trap 'rm -rf "$VENVDIR"' EXIT
-python3 -m venv "$VENVDIR/venv"
-PY="$VENVDIR/venv/bin/python"
-"$PY" -m pip install --require-hashes --only-binary :all: --quiet --disable-pip-version-check -r "$REQUIREMENTS"
+# 2. The hash-pinned tools, and the wheels held to twine's check.
+install_tools
 "$PY" -m twine check --strict "${WHEELS[@]}"
 
 if [ "$DRY_RUN" = 1 ]; then
