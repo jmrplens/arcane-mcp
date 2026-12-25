@@ -54,7 +54,14 @@ Each bundle is the version of the release it is attached to: keep the file of th
 
 ## Verify it
 
-The bundles are built after `checksums.txt` is signed, so they are not in it; each has its own build provenance attestation (`gh attestation verify arcane-mcp-darwin.mcpb --repo jmrplens/arcane-mcp`), and the MCP Registry entry pins the three per-system bundles by SHA-256. See [Verifying a release](/arcane-mcp/operations/security/#verifying-a-release).
+The bundles are built after `checksums.txt` is signed, so they are not in it. The MCP Registry entry pins the three per-system bundles by SHA-256, and each bundle has its own build provenance attestation:
+
+```bash
+gh attestation verify arcane-mcp-darwin.mcpb --repo jmrplens/arcane-mcp \
+  --signer-workflow jmrplens/arcane-mcp/.github/workflows/release.yml
+```
+
+See [Verifying a release](/arcane-mcp/operations/security/#verifying-a-release).
 
 ## Update and uninstall
 

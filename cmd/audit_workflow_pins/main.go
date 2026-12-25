@@ -55,7 +55,11 @@
 //     image, setup-buildx-action's driver-opts image=, unless the driver
 //     starts no builder) are given one, since their defaults are tags; and
 //     the actions of containerActions, which run an image their SHA pin does
-//     not fix (pypa/gh-action-pypi-publish), are refused there.
+//     not fix (pypa/gh-action-pypi-publish), are refused there, unless
+//     policy.go declares one for that job with its reason
+//     (ossf/scorecard-action in scorecard.yml). The job is then held to a
+//     token that writes nothing but id-token, to cache-mode: none and to no
+//     secret, and a declaration no job uses is itself a finding.
 //   - cache: a credentialed job uses no Actions cache, which any run of the
 //     repository can write, through what this audit knows: actions/cache
 //     (and its restore and save) is refused; setup-go sets cache: false,
@@ -251,7 +255,8 @@ func auditRepo(dir string, pol policy) (report, error) {
 	if err != nil {
 		return rep, err
 	}
-	code := codeAuditor{root: filepath.Dir(filepath.Dir(dir)), pol: pol}
+	used := map[string]bool{}
+	code := codeAuditor{root: filepath.Dir(filepath.Dir(dir)), pol: pol, used: used}
 	// Every workflow is parsed before any is judged: the trigger rule reads
 	// a reusable workflow's events off the workflows that call it.
 	docs := make([]*yaml.Node, len(files))
@@ -270,7 +275,6 @@ func auditRepo(dir string, pol policy) (report, error) {
 		wfs[i] = workflowFromNode(file, docs[i])
 	}
 	events := workflowEvents(wfs)
-	used := map[string]bool{}
 	for i, wf := range wfs {
 		// Each file's alias findings come first, then its rules', as when
 		// every file was parsed and judged in one pass.
@@ -282,6 +286,14 @@ func auditRepo(dir string, pol policy) (report, error) {
 			rep.findings = append(rep.findings, finding{
 				file: "policy.go", rule: ruleCheckout,
 				msg: fmt.Sprintf("checkoutCredentials declares %s, which no checkout needs: remove it", key),
+			})
+		}
+	}
+	for _, key := range sortedKeys(pol.taggedImages) {
+		if !used[key] {
+			rep.findings = append(rep.findings, finding{
+				file: "policy.go", rule: ruleImage,
+				msg: fmt.Sprintf("taggedImages declares %s, which no credentialed job runs: remove it", key),
 			})
 		}
 	}

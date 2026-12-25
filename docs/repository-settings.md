@@ -176,6 +176,9 @@ with a "Bypassed rule violations" notice, which is expected.
   `.github/dependabot.yml`.
 - `codeql.yml` scans the code when the variable `CODEQL_ENABLED` is `true`.
   CodeQL's default setup stays off, because it conflicts with that workflow.
+- `scorecard.yml` waits for the same variable. It publishes the OpenSSF
+  Scorecard result that the README's badge shows, and uploads its findings to
+  code scanning. It runs on `main` only, so it is never a required check.
 - `sonar.yml` sends the analysis to SonarCloud without a stored token. That
   needs two settings there, not here: the project is bound to this repository,
   and the organization has "Enable secretless analysis for GitHub Actions" on.

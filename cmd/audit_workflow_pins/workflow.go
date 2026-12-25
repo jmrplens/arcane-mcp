@@ -15,6 +15,7 @@ import (
 type workflowFile struct {
 	path        string
 	permissions *yaml.Node // nil when the workflow sets none
+	cacheMode   *yaml.Node // cache-mode:, nil when the workflow sets none
 	on          *yaml.Node // the triggers; nil when the workflow sets none
 	env         map[string]scalar
 	jobs        []*job
@@ -60,6 +61,7 @@ func workflowFromNode(path string, doc *yaml.Node) *workflowFile {
 	}
 	root := doc.Content[0]
 	wf.permissions = mapGet(root, "permissions")
+	wf.cacheMode = mapGet(root, "cache-mode")
 	wf.on = mapGet(root, "on")
 	wf.env = scalarMap(mapGet(root, "env"))
 	jobs := mapGet(root, "jobs")

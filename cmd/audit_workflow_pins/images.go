@@ -20,8 +20,10 @@ var ghaCache = regexp.MustCompile(`\btype=gha\b`)
 var imageDigest = regexp.MustCompile(`^(?:docker://)?[^@\s]+@sha256:[0-9a-f]{64}$`)
 
 // containerActions are actions that run a container image the SHA pin of
-// the action does not fix, so a credentialed job may not use them at all.
+// the action does not fix, so a credentialed job may not use them, except
+// where policy.taggedImages declares one (tagged_images.go).
 var containerActions = map[string]string{
+	"ossf/scorecard-action":       "its action.yaml runs docker://ghcr.io/ossf/scorecard-action at its release tag, a registry tag ossf can move",
 	"pypa/gh-action-pypi-publish": "its composite step writes a container action whose image is docker://ghcr.io/pypa/gh-action-pypi-publish:<ref>, a registry tag pypa can move: upload with steps of our own (scripts/upload-pypi.sh)",
 	"hadolint/hadolint-action":    "a Docker action built from its Dockerfile, whose base image is a tag",
 }
@@ -76,7 +78,7 @@ func (a codeAuditor) auditCredentialedSteps(wf *workflowFile, j *job, ctx string
 		act := s.action()
 		where := fmt.Sprintf("%s: %s", ctx, act)
 		if why, ok := containerActions[act]; ok {
-			findings = append(findings, finding{file: wf.path, line: s.line, rule: ruleImage, msg: where + ": " + why})
+			findings = append(findings, a.containerAction(wf, j, s, where, why)...)
 		}
 		if in, ok := imageInputs[act]; ok && (in.skip == nil || !in.skip(s.with)) {
 			findings = append(findings, stepImage(wf.path, s, in, where)...)

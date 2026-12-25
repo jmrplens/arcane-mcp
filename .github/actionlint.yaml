@@ -2,6 +2,10 @@
 # SPDX-License-Identifier: MIT
 
 paths:
+  .github/workflows/scorecard.yml:
+    ignore:
+      # As below.
+      - 'unexpected key "cache-mode" for "workflow" section'
   .github/workflows/upstream-drift.yml:
     ignore:
       # A key of GitHub's that actionlint (up to 1.7.12) does not know yet.

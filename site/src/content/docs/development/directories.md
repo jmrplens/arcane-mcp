@@ -42,15 +42,19 @@ Every name that contains `arcane` (for an image, `arcane-mcp`) must be one this 
 
 `npx --no-install` runs what is installed beside it and fetches nothing, so it is not judged. `server.json`'s own names must sit in a namespace the owner holds: the npm scope `@jmrp.io/`, the `jmrplens` namespace of the image registries and, on PyPI and NuGet, which have no namespaces, the prefix `jmrplens-`.
 
-The README shows the badges of Glama, LobeHub and Grok Build Directory. Those of MCP Toplist, which does not list the server yet, and SonarCloud are written in an HTML comment until what each one shows exists: a badge for a listing that does not exist renders as an error. The SonarCloud project exists, and its badge waits for the first analysis of `main`, which `sonar.yml` publishes without a stored token.
+## Badges in the README
+
+The row at the top of the README answers what a reader checks first: the release, CI, SonarCloud's coverage and quality gate, and the OpenSSF Scorecard. The **Packages and listings** section, near the end, holds one row for the packages and one for the directories: Glama, LobeHub and the Grok Build Directory.
+
+A badge shows only once the page it links to exists: one for a listing that does not exist renders as an error. LobeHub and the Grok Build Directory refuse automated requests, so open their pages in a browser to check. Until the page exists, the badge waits in an HTML comment, as those of pkg.go.dev and MCP Toplist do above the packages. The SonarCloud badges read the analysis of `main` that `sonar.yml` publishes without a stored token, and the Scorecard badge reads the results that `scorecard.yml` publishes on every push to `main` and once a week.
 
 ## Listings the owner submits
 
 The text of a listing on a website (its description, with the counts it quotes) is refreshed by hand from time to time, not at each release.
 
 1. **MCP Registry:** nothing to do; `publish-registry.yml` publishes every newest release.
-2. **[Glama](https://glama.ai/mcp/servers/jmrplens/arcane-mcp):** Glama created the listing by itself. It was then claimed, signed in to GitHub as `jmrplens` (Glama checks the claim against `glama.json`), and given a build configuration, with which Glama starts the server and scores it.
+2. **[Glama](https://glama.ai/mcp/servers/jmrplens/arcane-mcp):** Glama created the listing by itself. It was then claimed, signed in to GitHub as `jmrplens` (Glama checks the claim against `glama.json`), and given a build configuration, with which Glama starts the server and scores it. The README's badge shows that score.
 3. **[LobeHub Marketplace](https://lobehub.com/mcp/jmrplens-arcane-mcp):** the first listing was made from a machine with Node.js 22 or later, with `npx -y @lobehub/market-cli@0.3.0 login`, `npx -y @lobehub/market-cli@0.3.0 github connect` (both interactive) and `npx -y @lobehub/market-cli@0.3.0 plugin publish https://github.com/jmrplens/arcane-mcp`. It needs that version: the GitHub connection 0.0.50 asks for no longer publishes. After each later release, `make publish-lobehub` (it checks the manifest and runs `plugin update`). The listing is `jmrplens-arcane-mcp`.
 4. **[Grok Build Directory](https://grok-build.directory/plugins/arcane-mcp):** the new home of Cursor Directory. The repository was submitted there, signed in with GitHub.
-5. **MCP Toplist:** it lists servers from the MCP Registry, so the first registry publish should be enough; add its badge once the server appears.
+5. **MCP Toplist:** it lists servers from the MCP Registry, so the first registry publish should be enough; show its badge once the server's page there opens (the badge image can answer before the page does).
 6. **Claude Desktop's extension directory:** a separate submission form for the `.mcpb` extension. It asks for a privacy policy ([Privacy](/arcane-mcp/privacy/)) and for test credentials: a reachable Arcane and an API key the reviewers can use. Whether to run such an Arcane, and what that key may do (a read-only key on a throwaway instance), is the owner's decision; until then, the extension is offered from the releases only.

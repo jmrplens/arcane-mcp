@@ -125,15 +125,12 @@ func trackedText(t *testing.T, path string) []byte {
 	return text
 }
 
-// TestDecisions_EveryCitedNumber_HasAHeading reads every text file git
-// tracks: a reader who meets D47 in a comment finds it in docs/decisions.md.
-func TestDecisions_EveryCitedNumber_HasAHeading(t *testing.T) {
+// trackedFiles lists the files git tracks, and skips the test where there is
+// no list.
+func trackedFiles(t *testing.T) []string {
+	t.Helper()
 	if _, err := os.Stat(filepath.Join(root, ".git")); errors.Is(err, fs.ErrNotExist) {
 		t.Skip("not a git checkout: there is no list of tracked files")
-	}
-	explained := explainedDecisions(trackedText(t, decisionsPage))
-	if !slices.IsSorted(explained) || len(slices.Compact(slices.Clone(explained))) != len(explained) {
-		t.Errorf("%s: the headings are D%v, want one per decision, in order", decisionsPage, explained)
 	}
 	cmd := exec.CommandContext(t.Context(), "git", "ls-files", "-z")
 	cmd.Dir = root
@@ -141,8 +138,19 @@ func TestDecisions_EveryCitedNumber_HasAHeading(t *testing.T) {
 	if err != nil {
 		t.Fatalf("git ls-files: %v", err)
 	}
+	return strings.Split(strings.TrimRight(string(list), "\x00"), "\x00")
+}
+
+// TestDecisions_EveryCitedNumber_HasAHeading reads every text file git
+// tracks: a reader who meets D47 in a comment finds it in docs/decisions.md.
+func TestDecisions_EveryCitedNumber_HasAHeading(t *testing.T) {
+	files := trackedFiles(t)
+	explained := explainedDecisions(trackedText(t, decisionsPage))
+	if !slices.IsSorted(explained) || len(slices.Compact(slices.Clone(explained))) != len(explained) {
+		t.Errorf("%s: the headings are D%v, want one per decision, in order", decisionsPage, explained)
+	}
 	read := 0
-	for path := range strings.SplitSeq(strings.TrimRight(string(list), "\x00"), "\x00") {
+	for _, path := range files {
 		if !readsDecisions(path) {
 			continue
 		}

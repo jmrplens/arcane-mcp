@@ -42,15 +42,19 @@ Cada nombre que contiene `arcane` (en una imagen, `arcane-mcp`) tiene que ser un
 
 `npx --no-install` ejecuta lo que está instalado a su lado y no descarga nada, así que no se juzga. Los nombres del propio `server.json` tienen que estar en un espacio de nombres del propietario: el ámbito de npm `@jmrp.io/`, el espacio `jmrplens` de los registros de imágenes y, en PyPI y NuGet, que no tienen espacios de nombres, el prefijo `jmrplens-`.
 
-El README muestra los distintivos de Glama, LobeHub y Grok Build Directory. El de MCP Toplist, que aún no lista el servidor, y el de SonarCloud están escritos en un comentario HTML hasta que exista lo que muestra cada uno: el distintivo de un listado que no existe se muestra como un error. El proyecto de SonarCloud ya existe, y su distintivo espera al primer análisis de `main`, que `sonar.yml` publica sin ningún token guardado.
+## Distintivos del README
+
+La fila de arriba del README responde a lo primero que mira quien llega: la versión publicada, la CI, la cobertura y el control de calidad de SonarCloud, y la puntuación de OpenSSF Scorecard. La sección **Packages and listings**, casi al final, tiene una fila para los paquetes y otra para los directorios: Glama, LobeHub y Grok Build Directory.
+
+Un distintivo solo se muestra cuando existe la página a la que enlaza: el de un listado que no existe se muestra como un error. LobeHub y Grok Build Directory rechazan las peticiones automáticas, así que comprueba sus páginas abriéndolas en un navegador. Hasta que exista la página, el distintivo espera en un comentario HTML, como los de pkg.go.dev y MCP Toplist encima de los paquetes. Los distintivos de SonarCloud leen el análisis de `main` que `sonar.yml` publica sin ningún token guardado, y el de Scorecard lee los resultados que `scorecard.yml` publica en cada push a `main` y una vez por semana.
 
 ## Listados que envía el propietario
 
 El texto de un listado en una web (su descripción, con las cifras que cita) se actualiza a mano de vez en cuando, no en cada versión.
 
 1. **MCP Registry:** nada que hacer; `publish-registry.yml` publica cada versión más reciente.
-2. **[Glama](https://glama.ai/mcp/servers/jmrplens/arcane-mcp):** Glama creó el listado por su cuenta. Después se reclamó con la sesión de GitHub de `jmrplens` (Glama comprueba la reclamación contra `glama.json`) y se le dio una configuración de compilación, con la que Glama arranca el servidor y lo puntúa.
+2. **[Glama](https://glama.ai/mcp/servers/jmrplens/arcane-mcp):** Glama creó el listado por su cuenta. Después se reclamó con la sesión de GitHub de `jmrplens` (Glama comprueba la reclamación contra `glama.json`) y se le dio una configuración de compilación, con la que Glama arranca el servidor y lo puntúa. El distintivo del README muestra esa puntuación.
 3. **[LobeHub Marketplace](https://lobehub.com/mcp/jmrplens-arcane-mcp):** el primer listado se hizo desde una máquina con Node.js 22 o posterior, con `npx -y @lobehub/market-cli@0.3.0 login`, `npx -y @lobehub/market-cli@0.3.0 github connect` (ambas interactivas) y `npx -y @lobehub/market-cli@0.3.0 plugin publish https://github.com/jmrplens/arcane-mcp`. Hace falta esa versión: la conexión con GitHub que pide la 0.0.50 ya no sirve para publicar. Tras cada versión posterior, `make publish-lobehub` (comprueba el manifiesto y ejecuta `plugin update`). El listado es `jmrplens-arcane-mcp`.
 4. **[Grok Build Directory](https://grok-build.directory/plugins/arcane-mcp):** la nueva dirección de Cursor Directory. El repositorio se envió allí, con la sesión de GitHub.
-5. **MCP Toplist:** lista los servidores del MCP Registry, así que la primera publicación en el registro debería bastar; añade su distintivo cuando aparezca el servidor.
+5. **MCP Toplist:** lista los servidores del MCP Registry, así que la primera publicación en el registro debería bastar; muestra su distintivo cuando se abra allí la página del servidor (la imagen del distintivo puede responder antes que la página).
 6. **Directorio de extensiones de Claude Desktop:** un formulario de envío aparte para la extensión `.mcpb`. Pide una política de privacidad ([Privacidad](/arcane-mcp/es/privacy/)) y credenciales de prueba: un Arcane accesible y una clave de API que puedan usar los revisores. Si mantener ese Arcane, y qué puede hacer esa clave (una clave de solo lectura en una instancia desechable), lo decide el propietario; hasta entonces, la extensión se ofrece solo desde las versiones publicadas.

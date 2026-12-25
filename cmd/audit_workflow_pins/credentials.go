@@ -324,6 +324,9 @@ var scriptRef = regexp.MustCompile(`(?:^|[\s"'=(])(?:\./)?((?:[A-Za-z0-9_.-]+/)*
 type codeAuditor struct {
 	root string
 	pol  policy
+	// used collects the pol.taggedImages entries that excused a step, so
+	// stale ones can be reported.
+	used map[string]bool
 }
 
 // audit returns the run-time-code findings of wf.

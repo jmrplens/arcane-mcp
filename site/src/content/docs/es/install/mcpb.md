@@ -54,7 +54,14 @@ Cada paquete es la versión de la publicación a la que va adjunto: guarda el fi
 
 ## Verificarlo
 
-Los paquetes se construyen después de firmar `checksums.txt`, así que no están en él; cada uno tiene su propia atestación de procedencia de compilación (`gh attestation verify arcane-mcp-darwin.mcpb --repo jmrplens/arcane-mcp`), y la entrada del MCP Registry fija los tres paquetes por sistema con su SHA-256. Consulta [Verificar una versión](/arcane-mcp/es/operations/security/#verificar-una-versión).
+Los paquetes se construyen después de firmar `checksums.txt`, así que no están en él. La entrada del MCP Registry fija los tres paquetes por sistema con su SHA-256, y cada paquete tiene su propia atestación de procedencia de compilación:
+
+```bash
+gh attestation verify arcane-mcp-darwin.mcpb --repo jmrplens/arcane-mcp \
+  --signer-workflow jmrplens/arcane-mcp/.github/workflows/release.yml
+```
+
+Consulta [Verificar una versión](/arcane-mcp/es/operations/security/#verificar-una-versión).
 
 ## Actualizar y desinstalar
 

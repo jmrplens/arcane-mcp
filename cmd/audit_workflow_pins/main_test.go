@@ -849,7 +849,9 @@ func TestParseWorkflow_OddShapes(t *testing.T) {
 	}
 }
 
-func TestRealMain_Directory_ExitCodes(t *testing.T) {
+// TestRun_Directory_ExitCodes runs under an empty policy, because the
+// repository's own declares jobs these workflows do not have.
+func TestRun_Directory_ExitCodes(t *testing.T) {
 	clean := "permissions: {}\njobs:\n  j:\n    steps:\n      - uses: actions/checkout@" + sha + " # v7\n        with:\n          persist-credentials: false\n"
 	good := repo(t, clean, goodDependabot, nil)
 	writeFile(t, filepath.Dir(good), "workflows/b.yaml", "jobs:\n  j:\n    permissions: {}\n    uses: ./.github/workflows/a.yml\n")
@@ -880,9 +882,9 @@ func TestRealMain_Directory_ExitCodes(t *testing.T) {
 		{[]string{"extra"}, 2, "unexpected"},
 	} {
 		var stdout, stderr bytes.Buffer
-		code := realMain(c.args, &stdout, &stderr)
+		code := run(c.args, &stdout, &stderr, policy{})
 		if code != c.code || !strings.Contains(stdout.String()+stderr.String(), c.out) {
-			t.Errorf("realMain(%q) = %d, %q%q; want %d and %q", c.args, code, stdout.String(), stderr.String(), c.code, c.out)
+			t.Errorf("run(%q) = %d, %q%q; want %d and %q", c.args, code, stdout.String(), stderr.String(), c.code, c.out)
 		}
 	}
 }
@@ -898,7 +900,7 @@ func TestRepositoryWorkflows_Clean(t *testing.T) {
 
 // TestRepoPolicy_Reasons holds every declared exception to a reason.
 func TestRepoPolicy_Reasons(t *testing.T) {
-	for _, m := range []map[string]string{repoPolicy.checkoutCredentials, repoPolicy.readOnlySecrets} {
+	for _, m := range []map[string]string{repoPolicy.checkoutCredentials, repoPolicy.readOnlySecrets, repoPolicy.taggedImages} {
 		for k, why := range m {
 			if strings.TrimSpace(why) == "" {
 				t.Errorf("%s has no reason", k)

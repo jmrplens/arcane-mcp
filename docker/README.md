@@ -62,7 +62,8 @@ Images are signed keyless with cosign by the release workflow and carry SLSA bui
 cosign verify jmrplens/arcane-mcp:X.Y.Z \
   --certificate-identity "https://github.com/jmrplens/arcane-mcp/.github/workflows/publish-image.yml@refs/tags/vX.Y.Z" \
   --certificate-oidc-issuer "https://token.actions.githubusercontent.com"
-gh attestation verify oci://ghcr.io/jmrplens/arcane-mcp:X.Y.Z --repo jmrplens/arcane-mcp
+gh attestation verify oci://ghcr.io/jmrplens/arcane-mcp:X.Y.Z --repo jmrplens/arcane-mcp \
+  --signer-workflow jmrplens/arcane-mcp/.github/workflows/publish-image.yml
 ```
 
 The license and the third-party notices are in `/usr/share/licenses/arcane-mcp/` inside the image. MIT licensed.

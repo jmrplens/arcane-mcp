@@ -159,8 +159,10 @@ Each raw binary has an SPDX SBOM next to it (`<binary>.sbom.json`), and `THIRD_P
 cosign verify ghcr.io/jmrplens/arcane-mcp:X.Y.Z \
   --certificate-identity "https://github.com/jmrplens/arcane-mcp/.github/workflows/publish-image.yml@refs/tags/vX.Y.Z" \
   --certificate-oidc-issuer "https://token.actions.githubusercontent.com"
-gh attestation verify oci://ghcr.io/jmrplens/arcane-mcp:X.Y.Z --repo jmrplens/arcane-mcp
 gh attestation verify oci://ghcr.io/jmrplens/arcane-mcp:X.Y.Z --repo jmrplens/arcane-mcp \
+  --signer-workflow jmrplens/arcane-mcp/.github/workflows/publish-image.yml
+gh attestation verify oci://ghcr.io/jmrplens/arcane-mcp:X.Y.Z --repo jmrplens/arcane-mcp \
+  --signer-workflow jmrplens/arcane-mcp/.github/workflows/publish-image.yml \
   --predicate-type https://spdx.dev/Document
 ```
 
@@ -169,7 +171,8 @@ The certificate names `publish-image.yml`, not `release.yml`: a reusable workflo
 **Claude Desktop extensions** (`.mcpb`). They are built after `checksums.txt` is signed, so they have their own provenance attestation, and the MCP Registry entry pins the three per-system bundles by SHA-256 (and the image by digest):
 
 ```bash
-gh attestation verify arcane-mcp-linux.mcpb --repo jmrplens/arcane-mcp
+gh attestation verify arcane-mcp-linux.mcpb --repo jmrplens/arcane-mcp \
+  --signer-workflow jmrplens/arcane-mcp/.github/workflows/release.yml
 ```
 
 **npm** (`@jmrp.io/arcane-mcp` and its six platform packages). They are published through npm trusted publishing with provenance, and the binaries inside are held to the signed `checksums.txt` before publishing:
@@ -202,7 +205,7 @@ Where each channel installs its command is on its [install page](/arcane-mcp/ins
 
 - **Reproducible builds.** Two builds of the same commit give byte-identical binaries and archives; every release run rebuilds the binaries from a fresh checkout and refuses to publish if one differs from `checksums.txt`.
 - **Pinned CI.** Every GitHub Action is pinned to a full commit SHA (a check fails on anything else), and the tools the release job downloads are pinned to exact versions and checked against their checksums.
-- **Checked continuously.** CI runs `govulncheck`, the linters (`gosec` among them) and the tests; every fuzz target runs on every pull request and every push to `main`, and for longer once a week; Dependabot proposes updates to Go modules, the site's npm packages, the PyPI upload tools, GitHub Actions and container image digests, each after a cooldown of at least seven days. CodeQL has a workflow of its own, which runs once a repository variable turns it on. The [dependency, secrets, licence and static-analysis policies](https://github.com/jmrplens/arcane-mcp/blob/main/SECURITY.md#policies) are in the security policy.
+- **Checked continuously.** CI runs `govulncheck`, the linters (`gosec` among them) and the tests; every fuzz target runs on every pull request and every push to `main`, and for longer once a week; Dependabot proposes updates to Go modules, the site's npm packages, the PyPI upload tools, GitHub Actions and container image digests, each after a cooldown of at least seven days. CodeQL has a workflow of its own, which runs once a repository variable turns it on. The same variable turns on [OpenSSF Scorecard](https://scorecard.dev/viewer/?uri=github.com/jmrplens/arcane-mcp), which rates the repository's supply-chain practices on every push to `main` and once a week, and publishes the result. The [dependency, secrets, licence and static-analysis policies](https://github.com/jmrplens/arcane-mcp/blob/main/SECURITY.md#policies) are in the security policy.
 - **Dependencies held to the advisory databases.** Every lockfile the repository tracks (Go modules, the documentation site's pnpm lock, the hash-pinned pip lock of the PyPI upload) is scanned with OSV-Scanner on every pull request, on every push to `main` and once a week: any advisory fails CI unless `osv-scanner.toml` sets it aside with its reason and a review date at most six months ahead, and a second pass with no allow list fails on any malicious-package (`MAL-`) advisory. Once a week, govulncheck also reads the six release binaries as they are built, and Trivy scans the container image built from the same commit. `make check-dependency-vulns` runs the OSV scan locally.
 - **Small image.** The container image is the static binary on a distroless base pinned by digest, running as a non-root user, with no shell or package manager.
 

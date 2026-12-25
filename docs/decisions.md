@@ -249,7 +249,10 @@ worth more than several tested in part.
 pinned by commit, no credential left behind by a checkout, every download
 checked against a digest before use, and no unpinned code or shared cache in a
 job that can write or publish. A workflow is the shortest way into a release,
-so these rules are a gate and not a convention.
+so these rules are a gate and not a convention. An exception is declared in
+`policy.go` with its reason. There is one: the OpenSSF Scorecard action, whose
+image only a tag names, in a job that can write nothing but its own OIDC
+identity.
 
 ## D45: Updates wait seven days
 

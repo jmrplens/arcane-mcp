@@ -279,19 +279,32 @@ func pushesToMain(t *testing.T) map[string]ciWorkflow {
 	return found
 }
 
-// setupProblems says what a job needs that a new repository does not have: a
-// job that writes to the repository or enters an environment waits for a
-// repository variable, one that only proves its identity to a service runs in
-// this repository alone, and a step beside a secret waits for the secret,
-// which only the job's env can hand to its condition.
+// guardProblem says what is wrong with when a job runs, or nothing: one that
+// writes to the repository or enters an environment waits for a repository
+// variable, and one that only proves its identity to a service waits for one
+// too or runs in this repository alone.
+func guardProblem(job ciJob) string {
+	switch {
+	case variableSet.MatchString(job.If):
+		return ""
+	case onlyIdentity(job.Permissions) && job.Environment == nil:
+		if onlyHere.MatchString(job.If) {
+			return ""
+		}
+		return fmt.Sprintf("it proves its identity to a service in any repository (if: %q)", job.If)
+	case writes(job.Permissions) || job.Environment != nil:
+		return fmt.Sprintf("it writes or enters an environment without waiting for a repository variable (if: %q)", job.If)
+	}
+	return ""
+}
+
+// setupProblems says what a job needs that a new repository does not have: it
+// has to be guarded (guardProblem), and a step beside a secret waits for the
+// secret, which only the job's env can hand to its condition.
 func setupProblems(job ciJob) []string {
 	var problems []string
-	if onlyIdentity(job.Permissions) && job.Environment == nil {
-		if !onlyHere.MatchString(job.If) {
-			problems = append(problems, fmt.Sprintf("it proves its identity to a service in any repository (if: %q)", job.If))
-		}
-	} else if (writes(job.Permissions) || job.Environment != nil) && !variableSet.MatchString(job.If) {
-		problems = append(problems, fmt.Sprintf("it writes or enters an environment without waiting for a repository variable (if: %q)", job.If))
+	if problem := guardProblem(job); problem != "" {
+		problems = append(problems, problem)
 	}
 	for name, value := range job.Env {
 		if !secretRef.MatchString(value) {
@@ -341,7 +354,8 @@ func TestWorkflows_PushToMain_NeedsNoSetup(t *testing.T) {
 		}
 	}
 	slices.Sort(waiting)
-	if want := []string{"codeql.yml analyze", "pages.yml deploy"}; !slices.Equal(waiting, want) {
+	want := []string{"codeql.yml analyze", "pages.yml deploy", "scorecard.yml analysis", "scorecard.yml code-scanning"}
+	if !slices.Equal(waiting, want) {
 		t.Errorf("jobs waiting for a repository variable: %q, want %q", waiting, want)
 	}
 }
@@ -372,11 +386,17 @@ func TestSetupProblems_UnguardedJobs_Named(t *testing.T) {
 			}
 		})
 	}
-	if got := setupProblems(ciJob{
-		If: "vars.TOKEN_ENABLED == 'true'", Permissions: map[string]any{"pages": "write"}, Environment: "site",
-		Env:   map[string]string{"TOKEN": token},
-		Steps: []ciStep{{Uses: "actions/checkout@x"}, {If: "env.TOKEN != ''", Env: map[string]string{"G": "${{ secrets.GITHUB_TOKEN }}"}}},
-	}); len(got) != 0 {
-		t.Errorf("a guarded job has problems: %q", got)
+	for _, job := range []ciJob{
+		{
+			If: "vars.TOKEN_ENABLED == 'true'", Permissions: map[string]any{"pages": "write"}, Environment: "site",
+			Env:   map[string]string{"TOKEN": token},
+			Steps: []ciStep{{Uses: "actions/checkout@x"}, {If: "env.TOKEN != ''", Env: map[string]string{"G": "${{ secrets.GITHUB_TOKEN }}"}}},
+		},
+		{If: "vars.CODEQL_ENABLED == 'true'", Permissions: map[string]any{"id-token": "write"}},
+		{If: "github.repository == 'jmrplens/arcane-mcp' && (github.event_name == 'push' || github.ref == 'x')", Permissions: map[string]any{"id-token": "write"}},
+	} {
+		if got := setupProblems(job); len(got) != 0 {
+			t.Errorf("a job guarded by %q has problems: %q", job.If, got)
+		}
 	}
 }

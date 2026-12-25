@@ -596,6 +596,12 @@ the list only when a release binary starts linking them.
 - **CodeQL** scans Go, JavaScript/TypeScript and the workflows on every pull
   request, every push to `main` and once a week, when the repository variable
   `CODEQL_ENABLED` is `true` (`.github/workflows/codeql.yml`).
+- **OpenSSF Scorecard** rates the repository's settings, workflows and
+  releases on every push to `main` and once a week, under the same variable
+  (`.github/workflows/scorecard.yml`). The result is public on
+  [scorecard.dev](https://scorecard.dev/viewer/?uri=github.com/jmrplens/arcane-mcp).
+  Its container image is named by a tag, so its job holds no secret, no cache
+  and no write permission but its OIDC identity (D44).
 - **Fuzzing.** Every fuzz target runs for 30 seconds on every pull request and
   every push to `main`, and for 20 minutes each week. A failing input is committed as a
   regression seed (`.github/workflows/fuzz.yml`).

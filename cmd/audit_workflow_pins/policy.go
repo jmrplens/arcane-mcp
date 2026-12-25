@@ -14,6 +14,14 @@ type policy struct {
 	// readOnlySecrets names the secrets that cannot write anything, each
 	// with the reason. Any other secret a job reads makes it credentialed.
 	readOnlySecrets map[string]string
+	// taggedImages names the jobs that may run an action of
+	// containerActions while they hold a credential
+	// ("<workflow file>/<job id> <owner>/<repo>"), each with the reason its
+	// image is not named by digest and who accepts the identity the job can
+	// mint. The audit holds such a job to a token that writes nothing but
+	// id-token, to cache-mode: none and to no secret. An entry no job uses
+	// is a finding.
+	taggedImages map[string]string
 }
 
 // repoPolicy is this repository's policy.
@@ -25,6 +33,9 @@ var repoPolicy = policy{
 	readOnlySecrets: map[string]string{
 		"GITHUB_TOKEN":       "what it may do is the job's permissions block, which the write-permission half of the rule judges",
 		"DOCKERHUB_USERNAME": "an account name, not a credential",
+	},
+	taggedImages: map[string]string{
+		"scorecard.yml/analysis ossf/scorecard-action": "the OpenSSF results API takes a run's results only from a job whose every step uses an action it approves, and a step that names the image by digest is not one, so the action pinned by its commit is the form that publishes. The identity the job can mint names scorecard.yml: npm, PyPI and nuget.org refuse it, because their trusted publishers name release.yml and the release environment, and so does every cosign and gh attestation command this repository runs or documents, because each names release.yml or publish-image.yml as the signer (test/release holds the documented ones to that). The job has no attestations: write either, so it cannot add an attestation to the repository. The MCP Registry accepts it, since its GitHub login gives io.github.jmrplens/* to any workflow of the owner's repositories, and nothing here can narrow that",
 	},
 }
 

@@ -326,6 +326,7 @@ jobs:
       # step after these two, attached to the release as
       # arcane-mcp.intoto.jsonl.
       # Verify: gh attestation verify <file> --repo jmrplens/arcane-mcp
+      #   --signer-workflow jmrplens/arcane-mcp/.github/workflows/release.yml
       #   (or offline: --bundle arcane-mcp.intoto.jsonl)
       - name: Attest build provenance
         id: attest-assets
