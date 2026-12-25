@@ -10,7 +10,7 @@ cd site
 pnpm install
 pnpm run dev      # http://localhost:4321/arcane-mcp/
 pnpm test         # the tests of src/lib
-pnpm run build    # parity checks, then the static site in dist/
+pnpm run build    # parity checks, then the static site in dist/ (needs the network, see "Structured data")
 pnpm run check    # after a build: the built pages (see "Checks")
 ```
 
@@ -32,7 +32,7 @@ Node 26 (see `.node-version`) and pnpm (the version in `package.json`'s
 | `src/components/Head.astro` | What the site adds to each page's `<head>`: X/Twitter title, links to the page's Markdown twin and to `llms.txt`, schema.org data |
 | `src/components/Header.astro`, `ThemeToggle.astro`, `Footer.astro` | What the site changes in Starlight's own header and footer |
 | `src/routeData.ts` | Gives the landing pages and the 404 the navigation menu, and descriptions their figures |
-| `src/lib/` | The site's own build code, with its tests beside it: `figures.mjs`, `typed-figures.mjs`, `markdown.mjs` (what is code in a page's source, by remark), `wide-tables.mjs`, `twin.mjs`, `structured-data.mjs`, `after-build.mjs` |
+| `src/lib/` | The site's own build code, with its tests beside it: `figures.mjs`, `typed-figures.mjs`, `markdown.mjs` (what is code in a page's source, by remark), `wide-tables.mjs`, `twin.mjs`, `canonical-person.mjs`, `structured-data.mjs`, `after-build.mjs` |
 | `src/pages/[...path].md.ts` | The Markdown twin of every page |
 | `src/styles/` | `brand.css` (palette and tokens), `typography.css`, `tables.css`, `sidebar.css`, `splash-menu.css`, `home.css` |
 | `scripts/check-i18n-parity.mjs` | Fails the build when a page lacks its twin |
@@ -142,16 +142,98 @@ needs nothing. A table of short cells keeps its columns.
   built site (`pnpm run preview`; `pnpm run dev` has no policy). An inline
   `onclick="..."` never runs: use a `<script>`.
 
+## Structured data
+
+Each page's `<head>` describes it in schema.org terms (JSON-LD), one graph per
+page, written by `src/lib/structured-data.mjs`:
+
+| Page | Its graph |
+| --- | --- |
+| The two landing pages | `WebPage`, and the whole nodes of the site, the software, its source code and the maintainer |
+| Any other | `TechArticle` (`APIReference` under `reference/tools/`), `BreadcrumbList`, and short nodes of the site, the software and the maintainer: type, name and address |
+| The FAQ | Also a `FAQPage` with the page's own questions and answers |
+| The 404 page | None |
+
+What another place already says is read there:
+
+- **The maintainer** is the document
+  [`person.jsonld`](https://github.com/jmrplens/jmrp.io/blob/main/public/identity/person.jsonld)
+  of his own site, which `src/lib/canonical-person.mjs` reads from GitHub as
+  the build (or `pnpm run dev`) starts, once, and to which it adds this
+  project's topics. There is no copy here. After four attempts without an
+  answer, or with one that is not the `Person` `https://jmrp.io/#person`, the
+  build stops and says so: **it needs the network**. The footer takes the
+  addresses of his profiles from the same document. A change there reaches this
+  site with its next build.
+- **The version and its dates** are the newest release's heading on the
+  changelog page. The commit that is tagged has it, so between that commit and
+  the end of the release workflow the site is ahead of the downloads.
+  `VERSION` and `server.json` are not used: they can name a release that is
+  still being prepared.
+- **The features, and the descriptions of the site and of each page,** are the
+  pages' text, with its figures.
+
+The site, the software, its source code and the maintainer are each one thing
+with one `@id`, so **the two landing pages write each of those nodes the same,
+to the byte**, and the short nodes of the other pages repeat part of it. What
+that means for a value that has a language:
+
+| Value | In the shared node | Why |
+| --- | --- | --- |
+| The descriptions of the software and of the site, its requirements, its features | Both languages, each text tagged (`@value`, `@language`) | They are sentences: neither language stands for the other |
+| The category, the keywords | English | One is a term that other sites compare as it is written, the other one string joined by commas |
+| `installUrl`, `releaseNotes` | The English page | One address is enough: that page links its Spanish twin |
+| A page's title, description, language, address and Markdown twin | Not there: in the page's own `WebPage` | They are the page's, not the software's |
+
+The software's description is also **the text in the maintainer's
+[list of projects](https://jmrp.io/projects/)**, character for character. That
+list describes this node too, and its repository has a script that compares
+the two (`check-software-drift.mjs`): change it in both places or in neither.
+For that reason it says "more than 500" and not the exact figure, and
+`pnpm test` fails if that stops being true. The script compares the name, the
+categories, the operating systems, the language, the licence and the
+repository as well, and takes a `publisher` for a contradiction, because that
+list gives none.
+
+The rest is typed and kept by hand, above all:
+
+| Where | What | Change it when |
+| --- | --- | --- |
+| `PAGES` in `structured-data.mjs` | The project's page on each registry and directory | One appears or goes |
+| `TEXT`, in both languages | The software's description and its requirements (the Arcane version in them is a figure) | What the server needs or covers changes |
+| `KEYWORDS`, `SYSTEMS`, `LANGUAGE`, `LICENSE`, `NAME`, `REGISTRY_NAME`, `IMAGE` | The keywords, the operating systems, the programming language, the licence's address, the name, the name in the MCP Registry, the social image and its size | Any of them changes |
+| `SPEAKABLE` | The parts of a landing page a voice assistant may read aloud, as CSS selectors | The landing page's structure changes |
+| `structuredData()` | The category, the price (free) and the addresses made from the repository's or the site's | Any of them changes |
+| `SUBJECTS` and `TOPICS` in `canonical-person.mjs` | What the software is about and the maintainer's topics, with their Wikidata identifiers | The project covers something new |
+| `Footer.astro` | The maintainer's name, which profiles to show and the address of his list of projects | Any of them changes |
+
+There is no rating: nobody has given one. The landing pages have no `FAQPage`,
+because they show no questions with their answers. Their `datePublished` is the
+first release's date, as the software's is.
+
+`pnpm run check` fails on a page whose graph does not parse, refers to a node
+it does not have, describes another page or language, has a maintainer other
+than `https://jmrp.io/#person`, an empty value or a figure's name, on a FAQ
+with a question more or less than its page, and on a `SPEAKABLE` selector that
+finds no text. It also fails when the two landing pages differ in a node they
+share, when another page says something else of one, and on a page that has the
+software's former identifier, `https://docs.jmrp.io/arcane-mcp/#software`: it is
+`https://github.com/jmrplens/arcane-mcp#software`. It does not judge what a search
+engine makes of it: for that, paste a page in
+[validator.schema.org](https://validator.schema.org/).
+
 ## Checks
 
 | Command | Holds |
 | --- | --- |
 | `pnpm test` | The code in `src/lib` |
 | `pnpm run build` | Page parity, twin landing pages with no typed number, links and anchors, figures that exist |
-| `pnpm run check` | On `dist/`: headings, names of links and buttons, a twin per page, script policies (`scripts/check-dist.mjs`), and valid HTML (`html-validate`) |
+| `pnpm run check` | On `dist/`: headings, names of links and buttons, a twin per page, script policies, structured data (`scripts/check-dist.mjs`), and valid HTML (`html-validate`) |
 | `make check` | Figures, tool reference, action IDs, code blocks and links between languages, contrast |
 
-CI's `site` job runs the first three on every pull request. The rules that
+CI's `site` job runs the first three on every pull request. `pages.yml` runs
+`pnpm run check` again before it publishes, because the maintainer's document
+may have changed since. The rules that
 `.htmlvalidate.json` turns off are about markup that Starlight writes, except
 `no-redundant-role`: a stacked table restates its roles because `display:
 block` takes them away.

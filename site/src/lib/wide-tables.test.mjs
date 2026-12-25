@@ -4,7 +4,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { structuredData, trailOf } from "./structured-data.mjs";
 import { classify, rehypeWideTables } from "./wide-tables.mjs";
 
 const prose = "x ".repeat(40).trim();
@@ -59,50 +58,4 @@ test("the plugin leaves other tables as they are", () => {
 		assert.equal(tree.children[0], table);
 		assert.deepEqual(table.properties, {});
 	}
-});
-
-const titles = new Map([
-	["index/", "Home page"],
-	["testing/", "Testing"],
-	["es/reference/tools/", "Referencia"],
-]);
-
-test("the trail of a page names only pages that exist", () => {
-	assert.deepEqual(trailOf("testing/e2e-coverage/", titles), [
-		{ name: "Home", route: "" },
-		{ name: "Testing", route: "testing/" },
-	]);
-	assert.deepEqual(trailOf("install/npm/", titles), [{ name: "Home", route: "" }]);
-	assert.deepEqual(trailOf("es/reference/tools/container/", titles), [
-		{ name: "Inicio", route: "es/" },
-		{ name: "Referencia", route: "es/reference/tools/" },
-	]);
-});
-
-const nodeOf = (page, type) =>
-	structuredData({ locale: "en", title: "T", description: "D", trail: [{ name: "Home", route: "" }], ...page })[
-		"@graph"
-	].find((node) => node["@type"] === type);
-
-test("an inner page is an article with its trail", () => {
-	const article = nodeOf({ route: "faq/", updated: "2026-12-24T00:00:00.000Z" }, "TechArticle");
-	assert.equal(article.dateModified, "2026-12-24T00:00:00.000Z");
-	assert.equal(article.encoding.contentUrl, "https://docs.jmrp.io/arcane-mcp/faq/index.md");
-	const { itemListElement } = nodeOf({ route: "faq/" }, "BreadcrumbList");
-	assert.deepEqual(
-		itemListElement.map(({ position, name, item }) => [position, name, item]),
-		[
-			[1, "Home", "https://docs.jmrp.io/arcane-mcp/"],
-			[2, "T", "https://docs.jmrp.io/arcane-mcp/faq/"],
-		],
-	);
-	assert.equal(nodeOf({ route: "faq/" }, "TechArticle").dateModified, undefined);
-	assert.equal(nodeOf({ route: "faq/" }, "WebPage"), undefined);
-});
-
-test("a home page describes the software with the figures it shows", () => {
-	const features = ["536 actions"];
-	assert.deepEqual(nodeOf({ route: "", features }, "SoftwareApplication").featureList, features);
-	assert.equal(nodeOf({ route: "es/", features }, "WebPage")["@id"], "https://docs.jmrp.io/arcane-mcp/es/#webpage");
-	assert.equal(nodeOf({ route: "", features }, "TechArticle"), undefined);
 });

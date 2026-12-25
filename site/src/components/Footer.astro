@@ -4,7 +4,23 @@
 
 // Starlight's footer, then who maintains the project and that it is not
 // Arcane's: the two things a reader who lands on an inner page cannot see.
+// The maintainer's name links his site and is followed by some of his
+// profiles, at the addresses his own document gives (canonical-person.mjs):
+// the visible side of the Person in the page's structured data. The list of his
+// projects closes the line, without rel="me": it is a page, not a profile.
 import Default from "@astrojs/starlight/components/Footer.astro";
+import person from "virtual:canonical-person";
+
+const PROFILES = {
+	"github.com": "GitHub",
+	"www.linkedin.com": "LinkedIn",
+	"mstdn.jmrp.io": "Mastodon",
+	"scholar.google.com": "Google Scholar",
+};
+const profiles = Object.entries(PROFILES).flatMap(([host, name]) => {
+	const href = person.sameAs?.find((address) => new URL(address).hostname === host);
+	return href ? [{ href, name }] : [];
+});
 
 const spanish = Astro.locals.starlightRoute.lang === "es";
 const text = spanish
@@ -12,11 +28,13 @@ const text = spanish
 			by: "Mantenido por",
 			notice:
 				"Proyecto independiente de la comunidad: no está afiliado al proyecto Arcane ni cuenta con su respaldo.",
+			projects: { href: "https://jmrp.io/es/projects/", name: "Todos los proyectos" },
 		}
 	: {
 			by: "Maintained by",
 			notice:
 				"An independent community project, not affiliated with or endorsed by the Arcane project.",
+			projects: { href: "https://jmrp.io/projects/", name: "All projects" },
 		};
 ---
 
@@ -24,8 +42,9 @@ const text = spanish
 <div class="am-maintainer print:hidden">
 	<p>{text.notice}</p>
 	<p>
-		{text.by} <a href="https://jmrp.io" rel="author">José M. Requena Plens</a>
-		{" · "}<a href="https://github.com/jmrplens/arcane-mcp">GitHub</a>
+		{text.by} <a href={person.url} rel="me author">José M. Requena Plens</a>
+		{profiles.map(({ href, name }) => <>{" · "}<a href={href} rel="me">{name}</a></>)}
+		{" · "}<a href={text.projects.href}>{text.projects.name}</a>
 	</p>
 </div>
 

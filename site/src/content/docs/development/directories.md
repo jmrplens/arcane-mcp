@@ -52,6 +52,8 @@ A badge shows only once the page it links to exists: one for a listing that does
 
 The text of a listing on a website (its description, with the counts it quotes) is refreshed by hand from time to time, not at each release.
 
+Once a listing has its own page, add its address to `PAGES` in `site/src/lib/structured-data.mjs`: this site's [structured data](/arcane-mcp/testing/#the-documentation-sites-structured-data) says that page is about the same software.
+
 1. **MCP Registry:** nothing to do; `publish-registry.yml` publishes every newest release.
 2. **[Glama](https://glama.ai/mcp/servers/jmrplens/arcane-mcp):** Glama created the listing by itself. It was then claimed, signed in to GitHub as `jmrplens` (Glama checks the claim against `glama.json`), and given a build configuration, with which Glama starts the server and scores it. The README's badge shows that score.
 3. **[LobeHub Marketplace](https://lobehub.com/mcp/jmrplens-arcane-mcp):** the first listing was made from a machine with Node.js 22 or later, with `npx -y @lobehub/market-cli@0.3.0 login`, `npx -y @lobehub/market-cli@0.3.0 github connect` (both interactive) and `npx -y @lobehub/market-cli@0.3.0 plugin publish https://github.com/jmrplens/arcane-mcp`. It needs that version: the GitHub connection 0.0.50 asks for no longer publishes. After each later release, `make publish-lobehub` (it checks the manifest and runs `plugin update`). The listing is `jmrplens-arcane-mcp`.

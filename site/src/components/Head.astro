@@ -8,11 +8,13 @@
 // indexed and gets none of the rest: it is no page of the site.
 import Default from "@astrojs/starlight/components/Head.astro";
 import { getCollection } from "astro:content";
+import person from "virtual:canonical-person";
 import { filled } from "../data/home/content.ts";
 import { en } from "../data/home/en.ts";
 import { es } from "../data/home/es.ts";
-import { fillText } from "../lib/figures.mjs";
-import { structuredData, trailOf } from "../lib/structured-data.mjs";
+import { fillMarkdown, fillText } from "../lib/figures.mjs";
+import { questions } from "../lib/markdown.mjs";
+import { featuresOf, releaseOf, structuredData, trailOf } from "../lib/structured-data.mjs";
 
 const base = "/arcane-mcp/";
 const { entry, lang, lastUpdated } = Astro.locals.starlightRoute;
@@ -27,16 +29,24 @@ let data = "";
 if (!notFound) {
 	const pages = await getCollection("docs");
 	const titles = new Map(pages.map(({ id, data }) => [`${id}/`, data.title]));
-	const home = filled(lang === "es" ? es : en);
+	const changelog = pages.find(({ id }) => id === "changelog")?.body ?? "";
+	const describe = (page: string, locale: string) =>
+		fillText(pages.find(({ id }) => id === page)?.data.description ?? "", locale);
 	data = JSON.stringify(
 		structuredData({
 			route,
-			locale: lang,
+			locale: lang === "es" ? "es" : "en",
 			title,
 			description,
 			updated: lastUpdated?.toISOString(),
-			features: hero && home.figures.items.map(({ value, label }) => `${value} ${label}`),
+			person,
+			home: hero && {
+				descriptions: { en: describe("index", "en"), es: describe("es", "es") },
+				features: { en: featuresOf(filled(en)), es: featuresOf(filled(es)) },
+				...releaseOf(changelog),
+			},
 			trail: trailOf(route, titles),
+			faq: /^(es\/)?faq\/$/.test(route) ? questions(fillMarkdown(entry.body ?? "", lang)) : undefined,
 		}),
 	).replaceAll("<", "\\u003c");
 }

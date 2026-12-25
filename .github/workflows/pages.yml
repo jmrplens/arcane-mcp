@@ -73,6 +73,11 @@ jobs:
         env:
           ASTRO_TELEMETRY_DISABLED: "1"
 
+      # CI checked this commit's pages, but the build has just read the
+      # maintainer's identity document again, and it may have changed since.
+      - run: pnpm run check
+        working-directory: site
+
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
         with:
           path: site/dist

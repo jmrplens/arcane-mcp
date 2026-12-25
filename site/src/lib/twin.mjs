@@ -96,7 +96,7 @@ const absolute = (markdown) =>
 	);
 
 /** The HTML the landing pages' text uses, as Markdown. */
-function inline(html) {
+export function inline(html) {
 	const text = html
 		.replace(/<code>(.*?)<\/code>/g, "`$1`")
 		.replace(/<strong>(.*?)<\/strong>/g, "**$1**")

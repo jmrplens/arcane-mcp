@@ -67,6 +67,42 @@ export function lines(markdown, mdx = false) {
 export const outsideCode = (markdown, change) =>
 	rewrite(markdown, find(markdown, ["code", "inlineCode"]), same, change);
 
+const INLINE = new Set(["paragraph", "heading", "strong", "emphasis", "delete", "link"]);
+
+/** The words of a node without its markup. One this does not know stops the build. */
+function words(node) {
+	const { type, value, children } = node;
+	if (type === "text" || type === "inlineCode" || type === "code") return value;
+	if (type === "break") return "\n";
+	if (INLINE.has(type)) return children.map(words).join("");
+	if (type === "root" || type === "listItem") return children.map(words).join("\n");
+	if (type === "list") {
+		return children.map((item, i) => `${node.ordered ? `${node.start + i}.` : "-"} ${words(item)}`).join("\n");
+	}
+	throw new Error(`src/lib/markdown.mjs has no plain text for a ${type} node`);
+}
+
+/**
+ * Markdown as plain text: what schema.org takes for a text.
+ * @param {string} markdown
+ */
+export const plainText = (markdown) => words(parser.parse(markdown));
+
+/**
+ * The questions of a page that is a list of them: each second-level heading,
+ * and what follows it up to the next one, as plain text.
+ * @param {string} markdown
+ * @returns {{ question: string, answer: string }[]}
+ */
+export function questions(markdown) {
+	const found = [];
+	for (const node of parser.parse(markdown).children) {
+		if (node.type === "heading" && node.depth === 2) found.push([words(node)]);
+		else found.at(-1)?.push(words(node));
+	}
+	return found.map(([question, ...answer]) => ({ question, answer: answer.join("\n") }));
+}
+
 /**
  * A document without its HTML comments; one shown in code stays.
  * @param {string} markdown

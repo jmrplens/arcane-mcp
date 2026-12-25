@@ -52,6 +52,8 @@ Un distintivo solo se muestra cuando existe la página a la que enlaza: el de un
 
 El texto de un listado en una web (su descripción, con las cifras que cita) se actualiza a mano de vez en cuando, no en cada versión.
 
+Cuando un listado tenga su propia página, añade su dirección a `PAGES` en `site/src/lib/structured-data.mjs`: los [datos estructurados](/arcane-mcp/es/testing/#los-datos-estructurados-del-sitio-de-documentación) de este sitio dicen que esa página trata del mismo software.
+
 1. **MCP Registry:** nada que hacer; `publish-registry.yml` publica cada versión más reciente.
 2. **[Glama](https://glama.ai/mcp/servers/jmrplens/arcane-mcp):** Glama creó el listado por su cuenta. Después se reclamó con la sesión de GitHub de `jmrplens` (Glama comprueba la reclamación contra `glama.json`) y se le dio una configuración de compilación, con la que Glama arranca el servidor y lo puntúa. El distintivo del README muestra esa puntuación.
 3. **[LobeHub Marketplace](https://lobehub.com/mcp/jmrplens-arcane-mcp):** el primer listado se hizo desde una máquina con Node.js 22 o posterior, con `npx -y @lobehub/market-cli@0.3.0 login`, `npx -y @lobehub/market-cli@0.3.0 github connect` (ambas interactivas) y `npx -y @lobehub/market-cli@0.3.0 plugin publish https://github.com/jmrplens/arcane-mcp`. Hace falta esa versión: la conexión con GitHub que pide la 0.0.50 ya no sirve para publicar. Tras cada versión posterior, `make publish-lobehub` (comprueba el manifiesto y ejecuta `plugin update`). El listado es `jmrplens-arcane-mcp`.
